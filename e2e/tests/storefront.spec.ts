@@ -51,7 +51,7 @@ test.describe('Parduotuvė ir užsakymas', () => {
       [{ name: '6 vnt.', priceCents: 1200 }],
       {
         description: 'Su migdolų kremu ir aviečių džemu.',
-        allergens: ['kiaušiniai', 'migdolai', 'pienas'],
+        allergens: ['eggs', 'milk', 'gluten'],
       },
     );
     const plain = await createProduct(`Be alergenų ${Date.now()}`);
@@ -63,7 +63,7 @@ test.describe('Parduotuvė ir užsakymas', () => {
     await expect(card).toContainText('Su migdolų kremu ir aviečių džemu.');
     const reveal = card.locator('.allergen-reveal');
     await expect(reveal).toHaveAttribute('data-shown', 'false');
-    await expect(reveal).toHaveText('Alergenai: kiaušiniai, migdolai, pienas');
+    await expect(reveal).toHaveText('Alergenai: glitimas (kviečiai), kiaušiniai, pienas');
 
     await addToCart(page, tartItem!, 1);
     await expect(reveal).toHaveAttribute('data-shown', 'true');
@@ -76,7 +76,7 @@ test.describe('Parduotuvė ir užsakymas', () => {
     await page.getByRole('link', { name: 'Užsakyti', exact: true }).click();
     const lines = page.locator('.cart-line');
     await expect(lines.filter({ hasText: tartItem!.productName })).toContainText(
-      'Alergenai: kiaušiniai, migdolai, pienas',
+      'Alergenai: glitimas (kviečiai), kiaušiniai, pienas',
     );
     await expect(
       lines.filter({ hasText: plainItem!.productName }).locator('.allergens'),

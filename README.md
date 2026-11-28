@@ -68,6 +68,17 @@ pnpm turbo run build --filter=@desert-web/api
 pnpm --filter @desert-web/api products:add
 ```
 
+### Alergenai
+
+Alergenai saugomi kaip ES 14 alergenų kodai (`ALLERGENS` faile `packages/shared/src/allergens.ts`: `gluten`, `eggs`, `milk`, `nuts` …), o svetainė juos rodo lietuviškai. Admin formoje jie pasirenkami varnelėmis. Seni laisvo teksto įrašai („Pieno produktai“, „milk“) nieko nesulaužo: svetainė juos rodo kaip yra, o admin forma parodo „Senas įrašas …“.
+
+Senus įrašus į kodus paverčia `allergens:migrate` (ne pre-deploy dalis, paleidžiama rankiniu būdu; produkcijoje per `railway ssh`):
+
+```bash
+pnpm --filter @desert-web/api allergens:migrate            # dry run: ataskaita kiekvienam produktui
+pnpm --filter @desert-web/api allergens:migrate --apply    # įrašo; neatpažinti įrašai paliekami
+```
+
 | Aplikacija | Adresas                                                                 |
 | ---------- | ----------------------------------------------------------------------- |
 | web        | http://localhost:3000                                                   |

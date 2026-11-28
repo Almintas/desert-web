@@ -1,10 +1,17 @@
 'use client';
 
 import {
+  ALLERGEN_FORM_ORDER,
+  ALLERGEN_LABELS,
+  ALLERGEN_OFFICIAL_NAMES,
+  type AllergenCode,
   centsToInput,
+  COMMON_ALLERGEN_COUNT,
+  migrateAllergens,
   PRODUCT_IMAGE_ACCEPT,
   PRODUCT_IMAGE_MAX_COUNT,
   parseEurToCents,
+  productTextWarnings,
 } from '@desert-web/shared';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -65,6 +72,20 @@ function FieldError({ message, id }: { message?: string; id?: string }) {
   ) : null;
 }
 
+/** Neblokuojantys rašybos įspėjimai (productTextWarnings): reikšmė nekeičiama. */
+function TextWarnings({ value }: { value: string }) {
+  const warnings = productTextWarnings(value);
+  if (warnings.length === 0) return null;
+  return (
+    <span className="field-warning" role="status">
+      {warnings.join(' ')}
+    </span>
+  );
+}
+
+const COMMON_ALLERGENS = ALLERGEN_FORM_ORDER.slice(0, COMMON_ALLERGEN_COUNT);
+const OTHER_ALLERGENS = ALLERGEN_FORM_ORDER.slice(COMMON_ALLERGEN_COUNT);
+
 export function ProductForm({ productId, initial, categories }: Props) {
   const action = saveProductAction.bind(null, productId);
   const [state, dispatch, pending] = useActionState<ProductFormState, FormData>(action, {});
@@ -77,7 +98,35 @@ export function ProductForm({ productId, initial, categories }: Props) {
   const [name, setName] = useState(initial?.name ?? '');
   const [category, setCategory] = useState(initial?.category ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
-  const [allergens, setAllergens] = useState(initial?.allergens.join(', ') ?? '');
+  // Seni laisvo teksto alergenai: atpažinti iš karto pažymimi, kiti parodomi įspėjime.
+  const legacy = migrateAllergens(initial?.allergens ?? []);
+  const [allergens, setAllergens] = useState<ReadonlySet<AllergenCode>>(
+    () =>
+      new Set(
+        legacy.result.filter((v): v is AllergenCode =>
+          ALLERGEN_FORM_ORDER.includes(v as AllergenCode),
+        ),
+      ),
+  );
+  const toggleAllergen = (code: AllergenCode, on: boolean) =>
+    setAllergens((set) => {
+      const next = new Set(set);
+      if (on) next.add(code);
+      else next.delete(code);
+      return next;
+    });
+  const allergenBox = (code: AllergenCode) => (
+    <label key={code} className="checkbox" title={ALLERGEN_OFFICIAL_NAMES[code]}>
+      <input
+        type="checkbox"
+        name={FIELD.allergens}
+        value={code}
+        checked={allergens.has(code)}
+        onChange={(e) => toggleAllergen(code, e.target.checked)}
+      />
+      {ALLERGEN_LABELS[code]}
+    </label>
+  );
   // eslint-disable-next-line react-hooks/refs -- eilučių raktų skaitiklis; lazy initializer vykdomas tik pirmo render metu
   const [variants, setVariants] = useState<VariantRow[]>(() =>
     initial
@@ -228,10 +277,12 @@ export function ProductForm({ productId, initial, categories }: Props) {
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={120}
+            placeholder="pvz., Pistacijų macarons"
             required
             aria-invalid={Boolean(errors.name)}
             aria-describedby={describedBy('name')}
           />
+          <TextWarnings value={name} />
           <FieldError message={errors.name} id={describedBy('name')} />
         </label>
         <div className="grid-2">
@@ -254,19 +305,6 @@ export function ProductForm({ productId, initial, categories }: Props) {
             </datalist>
             <FieldError message={errors.category} id={describedBy('category')} />
           </label>
-          <label>
-            Alergenai
-            <input
-              name={FIELD.allergens}
-              value={allergens}
-              onChange={(e) => setAllergens(e.target.value)}
-              placeholder="pienas, kiaušiniai, riešutai"
-              aria-invalid={Boolean(errors.allergens)}
-              aria-describedby={describedBy('allergens')}
-            />
-            <span className="hint">Atskirk kableliais.</span>
-            <FieldError message={errors.allergens} id={describedBy('allergens')} />
-          </label>
         </div>
         <label>
           Aprašymas
@@ -276,11 +314,41 @@ export function ProductForm({ productId, initial, categories }: Props) {
             onChange={(e) => setDescription(e.target.value)}
             rows={4}
             maxLength={5000}
+            placeholder="pvz., Traški kriauklelė ir švelnus pistacijų kremas. Laikyti šaldytuve, suvalgyti per 3 dienas."
             aria-invalid={Boolean(errors.description)}
             aria-describedby={describedBy('description')}
           />
+          <TextWarnings value={description} />
           <FieldError message={errors.description} id={describedBy('description')} />
         </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Alergenai</legend>
+        <p className="hint">
+          Pažymėk visus produkte esančius alergenus (ES 14 alergenų sąrašas). Pirkėjai juos mato
+          prie prekės.
+        </p>
+        {legacy.result.some((v) => !ALLERGEN_FORM_ORDER.includes(v as AllergenCode)) ||
+        legacy.mapped.length > 0 ? (
+          <div className="alert warning">
+            {legacy.mapped.map(([text, code]) => (
+              <p key={text}>
+                Senas įrašas: „{text}“ – pažymėjome „{ALLERGEN_LABELS[code]}“, patikrink.
+              </p>
+            ))}
+            {legacy.unknown.map((text) => (
+              <p key={text}>
+                Senas įrašas: „{text}“ – pasirink iš sąrašo. Išsaugojus šis įrašas bus pašalintas.
+              </p>
+            ))}
+          </div>
+        ) : null}
+        <p className="allergen-group-title">Dažniausi</p>
+        <div className="allergen-grid">{COMMON_ALLERGENS.map(allergenBox)}</div>
+        <p className="allergen-group-title">Kiti</p>
+        <div className="allergen-grid">{OTHER_ALLERGENS.map(allergenBox)}</div>
+        <FieldError message={errors.allergens} />
       </fieldset>
 
       {productId === null ? (
@@ -392,11 +460,12 @@ export function ProductForm({ productId, initial, categories }: Props) {
                   name={`variants.${i}.name`}
                   value={row.name}
                   onChange={(e) => updateVariant(row.key, { name: e.target.value })}
-                  placeholder="pvz., 6 vnt. arba 1 kg"
+                  placeholder="pvz., 12 vnt. dėžutė arba 1 kg"
                   maxLength={100}
                   required
                   aria-invalid={Boolean(errors[`variants.${i}.name`])}
                 />
+                <TextWarnings value={row.name} />
                 <FieldError message={errors[`variants.${i}.name`]} />
               </label>
               <label>

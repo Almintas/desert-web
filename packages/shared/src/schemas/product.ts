@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ALLERGENS, sortAllergenCodes } from '../allergens';
 import { SLUG_PATTERN } from '../slug';
 import { objectIdSchema } from './common';
 import type { AdminProductImageDto, PublicProductImageDto } from './product-image';
@@ -28,10 +29,16 @@ export const productInputSchema = z.object({
     .optional(),
   description: z.string().trim().max(5000, 'Per ilgas aprašymas').default(''),
   category: z.string().trim().min(1, 'Įvesk kategoriją').max(60, 'Per ilga kategorija'),
+  /**
+   * ES 14 alergenų kodai (ALLERGENS), saugomi kanonine tvarka. Seni laisvo teksto įrašai DB
+   * lieka, kol jų nepakeičia allergens:migrate arba adminas (forma juos parodo).
+   */
   allergens: z
-    .array(z.string().trim().min(1, 'Tuščias alergenas').max(60, 'Per ilgas alergenas'))
-    .max(30, 'Per daug alergenų')
-    .default([]),
+    .array(z.enum(ALLERGENS, { error: 'Pasirink alergeną iš sąrašo' }))
+    .max(ALLERGENS.length, 'Per daug alergenų')
+    .default([])
+    .refine((a) => new Set(a).size === a.length, 'Alergenas kartojasi')
+    .transform(sortAllergenCodes),
   variants: z.array(productVariantInputSchema).min(1, 'Reikia bent vieno varianto'),
   specialOrder: z
     .object({
@@ -97,6 +104,7 @@ export interface ProductDto {
   category: string;
   /** Pagrindinė nuotrauka pirmoji. */
   images: PublicProductImageDto[];
+  /** Alergenų kodai (ALLERGENS); seni produktai gali turėti ir laisvo teksto įrašų. */
   allergens: string[];
   variants: ProductVariantDto[];
   specialOrder: { enabled: boolean; minQuantity: number };

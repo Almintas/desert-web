@@ -175,7 +175,7 @@ describe('Admin pardavimo langai: lygiagretumas', () => {
         slug: p!.slug,
         description: p!.description,
         category: p!.category,
-        allergens: p!.allergens,
+        allergens: p!.allergens as AdminProductInput['allergens'],
         specialOrder: p!.specialOrder,
         isActive: p!.isActive,
         variants: [p!.variants[0]!].map((v) => ({

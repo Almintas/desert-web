@@ -12,7 +12,7 @@ function productBody(overrides: Partial<AdminProductInput> = {}): AdminProductIn
     slug: 'sokoladinis-tortas',
     description: 'Su juoduoju šokoladu',
     category: 'Tortai',
-    allergens: ['pienas', 'kiaušiniai'],
+    allergens: ['milk', 'eggs'],
     variants: [
       { name: '1 kg', priceCents: 2500 },
       { name: '2 kg', priceCents: 4800 },
@@ -30,7 +30,7 @@ function bodyFrom(p: ProductDto, overrides: Partial<AdminProductInput> = {}): Ad
     slug: p.slug,
     description: p.description,
     category: p.category,
-    allergens: p.allergens,
+    allergens: p.allergens as AdminProductInput['allergens'],
     variants: p.variants.map((v) => ({ id: v.id, name: v.name, priceCents: v.priceCents })),
     specialOrder: p.specialOrder,
     isActive: p.isActive,
@@ -107,6 +107,17 @@ describe('Admin produktai (/admin/products)', () => {
   });
 
   describe('POST /admin/products', () => {
+    it('alergenai: tik ES 14 kodai, be pasikartojimų', async () => {
+      const unknown = await create(
+        productBody({ allergens: ['pienas'] as unknown as AdminProductInput['allergens'] }),
+      );
+      expect(unknown.status).toBe(400);
+      expect(unknown.body.issues[0]).toMatchObject({ message: 'Pasirink alergeną iš sąrašo' });
+      const duplicate = await create(productBody({ allergens: ['milk', 'milk'] }));
+      expect(duplicate.status).toBe(400);
+      expect(duplicate.body.issues[0]).toMatchObject({ message: 'Alergenas kartojasi' });
+    });
+
     it('sukuria produktą: 201 su ProductDto', async () => {
       const res = await create(productBody());
 
@@ -118,7 +129,8 @@ describe('Admin produktai (/admin/products)', () => {
         description: 'Su juoduoju šokoladu',
         category: 'Tortai',
         images: [],
-        allergens: ['pienas', 'kiaušiniai'],
+        // Kanonine ALLERGENS tvarka.
+        allergens: ['eggs', 'milk'],
         specialOrder: { enabled: true, minQuantity: 3 },
         isActive: true,
       });
@@ -270,7 +282,7 @@ describe('Admin produktai (/admin/products)', () => {
         bodyFrom(created, {
           name: 'Juodojo šokolado tortas',
           slug: 'juodojo-sokolado-tortas',
-          allergens: ['pienas'],
+          allergens: ['milk'],
           isActive: false,
           variants: [
             { id: large!.id, name: '2 kg', priceCents: 5000 },
@@ -286,7 +298,7 @@ describe('Admin produktai (/admin/products)', () => {
         id: created.id,
         name: 'Juodojo šokolado tortas',
         slug: 'juodojo-sokolado-tortas',
-        allergens: ['pienas'],
+        allergens: ['milk'],
         isActive: false,
       });
       expect(dto.variants).toHaveLength(3);

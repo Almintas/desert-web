@@ -73,10 +73,8 @@ function readProductForm(formData: FormData): {
       name: text(formData, FIELD.name),
       category: text(formData, FIELD.category),
       description: text(formData, FIELD.description),
-      allergens: text(formData, FIELD.allergens)
-        .split(',')
-        .map((a) => a.trim())
-        .filter(Boolean),
+      // Pažymėti ES 14 alergenų kodai (seni laisvo teksto įrašai neišsaugomi).
+      allergens: formData.getAll(FIELD.allergens).filter((a): a is string => typeof a === 'string'),
       variants,
       specialOrder: { enabled: specialOrderEnabled, minQuantity },
       isActive: formData.get(FIELD.isActive) === 'on',

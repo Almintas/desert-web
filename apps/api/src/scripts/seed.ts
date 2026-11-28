@@ -24,24 +24,25 @@ async function main() {
 
   const [macarons, tart] = await ProductModel.create([
     {
-      name: 'Makaronų dėžutė',
-      slug: 'makaronu-dezute',
-      description: 'Fiksuotas skonių rinkinys.',
-      category: 'macarons',
-      allergens: ['eggs', 'nuts', 'milk'],
+      name: 'Macarons rinkinys',
+      slug: 'macarons-rinkinys',
+      description:
+        'Šeši skoniai vienoje dėžutėje: pistacijų, aviečių, juodojo šokolado, vanilės, citrinų ir kavos.',
+      category: 'Macarons',
+      allergens: ['eggs', 'milk', 'nuts'],
       variants: [
-        { name: '6 vnt.', priceCents: 1200 },
-        { name: '12 vnt.', priceCents: 2200 },
+        { name: '6 vnt. dėžutė', priceCents: 1200 },
+        { name: '12 vnt. dėžutė', priceCents: 2200 },
       ],
       specialOrder: { enabled: true, minQuantity: 10 },
     },
     {
-      name: 'Citrinų tartaletė',
-      slug: 'citrinu-tartalete',
-      description: 'Trapi tešla ir citrinų kremas.',
-      category: 'tarts',
+      name: 'Citrininė tartaletė',
+      slug: 'citrinine-tartalete',
+      description: 'Trapi sviestinė tešla, gaivus citrinų kremas ir lengvai paskrudinta meringue.',
+      category: 'Tartaletės',
       allergens: ['gluten', 'eggs', 'milk'],
-      variants: [{ name: '1 vnt.', priceCents: 450 }],
+      variants: [{ name: '1 tartaletė', priceCents: 450 }],
       specialOrder: { enabled: true, minQuantity: 20 },
     },
     ...EXTRA_PRODUCTS,

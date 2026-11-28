@@ -1,4 +1,6 @@
 export * from './enums';
+export * from './allergens';
+export * from './product-text';
 export * from './money';
 export * from './time';
 export * from './slug';

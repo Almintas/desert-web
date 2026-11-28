@@ -32,7 +32,7 @@ test.describe('Prekė užsakymo puslapyje', () => {
     const cake = await createProduct(
       `Braškių sūrio pyragas ${Date.now()}`,
       [{ name: 'visas (8 gab.)', priceCents: 3200 }],
-      { description: 'Su šviežiomis braškėmis.\nLaikyti šaldytuve.', allergens: ['pienas'] },
+      { description: 'Su šviežiomis braškėmis.\nLaikyti šaldytuve.', allergens: ['milk'] },
     );
     const w = await openWindow([{ product: cake, quantity: 10 }]);
     const item = w.items[0]!;

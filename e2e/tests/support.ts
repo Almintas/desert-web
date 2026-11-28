@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { test as base, type BrowserContext, expect, type Page } from '@playwright/test';
+import type { AllergenCode } from '@desert-web/shared';
 import {
   DUMMY_TOKEN,
   FAKE_WIDGET_SCRIPT,
@@ -182,7 +183,7 @@ export async function createProduct(
   variants: { name: string; priceCents: number }[] = [{ name: '1 kg', priceCents: 2500 }],
   extra: {
     description?: string;
-    allergens?: string[];
+    allergens?: AllergenCode[];
     specialOrder?: { enabled: boolean; minQuantity: number };
   } = {},
 ): Promise<Product> {

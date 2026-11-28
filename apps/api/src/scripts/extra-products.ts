@@ -1,15 +1,17 @@
 import type { ProductInput } from '@desert-web/shared';
 
 /**
- * Papildomi pavyzdiniai desertai. Naudoja seed.ts (vystymui) ir add-products.ts
- * (prideda prie esamos DB nieko netrindamas).
+ * Papildomi pavyzdiniai desertai (tik vystymui). Naudoja seed.ts ir add-products.ts (prideda
+ * prie esamos DB nieko netrindamas; produkcijoje nepasileidžia be --allow-production).
+ * Pavadinimai ir variantai rašomi kaip tikroje parduotuvėje: „Medaus tortas“, „1 kg“,
+ * „12 vnt. dėžutė“; alergenai: ES 14 alergenų kodai (ALLERGENS).
  */
 export const EXTRA_PRODUCTS: (Omit<ProductInput, 'slug' | 'isActive'> & { slug: string })[] = [
   {
     name: 'Medaus tortas',
     slug: 'medaus-tortas',
-    description: 'Ploni medaus biskvito sluoksniai su grietinės kremu.',
-    category: 'cakes',
+    description: 'Ploni medaus biskvito sluoksniai su grietinės kremu. Geriausias kitą dieną.',
+    category: 'Tortai',
     allergens: ['gluten', 'eggs', 'milk'],
     variants: [
       { name: '1 kg', priceCents: 2800 },
@@ -18,47 +20,47 @@ export const EXTRA_PRODUCTS: (Omit<ProductInput, 'slug' | 'isActive'> & { slug: 
     specialOrder: { enabled: true, minQuantity: 3 },
   },
   {
-    name: 'Šokoladinis brownie',
-    slug: 'sokoladinis-brownie',
-    description: 'Drėgnas juodojo šokolado pyragas su graikiniais riešutais.',
-    category: 'brownies',
+    name: 'Šokoladinis pyragas su riešutais',
+    slug: 'sokoladinis-pyragas-su-riesutais',
+    description: 'Drėgnas juodojo šokolado pyragas su skrudintais graikiniais riešutais.',
+    category: 'Pyragai',
     allergens: ['gluten', 'eggs', 'milk', 'nuts'],
     variants: [
-      { name: '1 vnt.', priceCents: 350 },
-      { name: '4 vnt.', priceCents: 1300 },
+      { name: '1 gabalėlis', priceCents: 350 },
+      { name: '4 gabalėlių dėžutė', priceCents: 1300 },
     ],
     specialOrder: { enabled: true, minQuantity: 24 },
   },
   {
     name: 'Braškių sūrio pyragas',
     slug: 'braskiu-surio-pyragas',
-    description: 'Kreminis sūrio pyragas ant sausainių pagrindo su braškių padažu.',
-    category: 'cheesecakes',
+    description: 'Kreminis sūrio pyragas ant trapaus sausainių pagrindo su braškių padažu.',
+    category: 'Pyragai',
     allergens: ['gluten', 'eggs', 'milk'],
     variants: [
       { name: '1 gabalėlis', priceCents: 550 },
-      { name: 'Visas (8 gab.)', priceCents: 3600 },
+      { name: 'Visas (8 gabalėliai)', priceCents: 3600 },
     ],
     specialOrder: { enabled: false, minQuantity: 1 },
   },
   {
-    name: 'Tiramisu indelis',
-    slug: 'tiramisu-indelis',
-    description: 'Savoiardi sausainiai, espresso ir maskarponės kremas.',
-    category: 'jar-desserts',
+    name: 'Tiramisu indelyje',
+    slug: 'tiramisu-indelyje',
+    description: 'Savoiardi sausainiai, espresso kava ir maskarponės kremas su kakava.',
+    category: 'Desertai indeliuose',
     allergens: ['gluten', 'eggs', 'milk'],
-    variants: [{ name: '200 ml', priceCents: 600 }],
+    variants: [{ name: '200 ml indelis', priceCents: 600 }],
     specialOrder: { enabled: true, minQuantity: 15 },
   },
   {
-    name: 'Cinamono bandelės',
-    slug: 'cinamono-bandeles',
+    name: 'Cinamoninės bandelės',
+    slug: 'cinamonines-bandeles',
     description: 'Minkštos mielinės bandelės su cinamonu ir sūrio kremo glajumi.',
-    category: 'pastries',
+    category: 'Kepiniai',
     allergens: ['gluten', 'eggs', 'milk'],
     variants: [
-      { name: '4 vnt.', priceCents: 1000 },
-      { name: '9 vnt.', priceCents: 2000 },
+      { name: '4 vnt. dėžutė', priceCents: 1000 },
+      { name: '9 vnt. dėžutė', priceCents: 2000 },
     ],
     specialOrder: { enabled: true, minQuantity: 5 },
   },

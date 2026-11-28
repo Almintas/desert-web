@@ -167,7 +167,7 @@ test.describe('Specialus užsakymas (pirkėjas)', () => {
         { name: '1 kg', priceCents: 2500 },
         { name: '2 kg', priceCents: 4800 },
       ],
-      { specialOrder: { enabled: true, minQuantity: 5 }, allergens: ['pienas'] },
+      { specialOrder: { enabled: true, minQuantity: 5 }, allergens: ['milk'] },
     );
     const [small, big] = product.variants.map((v) => `${product.name} ${v.name}`) as [
       string,
