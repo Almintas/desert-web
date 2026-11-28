@@ -2,12 +2,12 @@ import { formatEur, type OrderAccessDto, type OrderStatus, PAYMENT_TEXT } from '
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { CopyLink } from '@/components/copy-link';
 import { PickupInfo } from '@/components/pickup-info';
 import { ApiError, apiFetch, TOO_MANY_REQUESTS_MESSAGE } from '@/lib/api';
 import { forwardedClientHeaders } from '@/lib/client-headers';
 import { formatDateTime } from '@/lib/format';
 import { getShopInfo } from '@/lib/shop-info';
-import { CopyLink } from './copy-link';
 
 // Užsakymo būsena keičiasi, o nuoroda slapta: niekada netalpinam (žr. ir proxy.ts antraštes).
 export const dynamic = 'force-dynamic';

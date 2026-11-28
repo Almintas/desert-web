@@ -1497,12 +1497,14 @@ fieldset.checkout-section.locked {
 }
 
 .status-pill.status-ready,
+.status-pill.status-confirmed,
 .status-pill.status-completed {
   background: var(--success-soft);
   border-color: #bcd8c2;
   color: var(--success);
 }
 
+.status-pill.status-rejected,
 .status-pill.status-cancelled {
   background: var(--error-soft);
   border-color: #efc2bd;
@@ -2076,4 +2078,46 @@ fieldset.checkout-section.locked {
   .special-page {
     margin: 0 auto;
   }
+}
+
+/* --- Specialus užsakymas (užklausos būsena) --- */
+
+.status-explanation {
+  margin: 0.6rem 0 0;
+}
+
+.multiline {
+  white-space: pre-line;
+}
+
+/* Užklausos numeris (SP-2026-0007) nelūžta per brūkšnelį. */
+.nowrap {
+  white-space: nowrap;
+}
+
+.special-final-total {
+  font-size: 1.2rem;
+}
+
+.special-admin-message {
+  margin-top: 1rem;
+  padding: 0.75rem 0.9rem;
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--surface-warm);
+}
+
+.special-admin-message p {
+  margin: 0;
+}
+
+.special-admin-message .special-admin-message-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 0.2rem;
+}
+
+.special-request-details {
+  margin-top: 1rem;
 }

@@ -2,8 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-/** Užsakymo nuoroda su mygtuku „Kopijuoti nuorodą“ (be Clipboard API: pažymi tekstą). */
-export function CopyLink() {
+/**
+ * Slapta puslapio nuoroda su mygtuku „Kopijuoti nuorodą“ (be Clipboard API: pažymi tekstą).
+ * Naudojama užsakymo ir specialaus užsakymo puslapiuose.
+ */
+export function CopyLink({ label = 'Užsakymo nuoroda' }: { label?: string }) {
   const [url, setUrl] = useState('');
   const [copied, setCopied] = useState<'yes' | 'manual' | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -26,7 +29,7 @@ export function CopyLink() {
   return (
     <div className="copy-link">
       <label htmlFor="order-link" className="visually-hidden">
-        Užsakymo nuoroda
+        {label}
       </label>
       <input
         ref={inputRef}

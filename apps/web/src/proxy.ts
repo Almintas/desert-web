@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 
 /**
- * Pirkėjo užsakymo puslapis (/uzsakymas/<accessToken>): nuoroda yra slaptas raktas, todėl
+ * Pirkėjo užsakymo (/uzsakymas/<accessToken>) ir specialaus užsakymo užklausos
+ * (/specialus-uzsakymas/<accessToken>) puslapiai: nuoroda yra slaptas raktas, todėl
  * ji neturi patekti į Referer, paieškos sistemas ar jokius tarpinius podėlius.
  */
 export function proxy() {
@@ -13,5 +14,5 @@ export function proxy() {
 }
 
 export const config = {
-  matcher: ['/uzsakymas/:accessToken'],
+  matcher: ['/uzsakymas/:accessToken', '/specialus-uzsakymas/:accessToken'],
 };
