@@ -9,7 +9,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Product } from '../products/product.schema';
 import { toPublicImages } from '../products/products.mapper';
-import { giftWrapAllowedOf, giftWrapOf, SaleWindow } from './sale-window.schema';
+import { giftWrapAllowedOf, giftWrapOf, pickupDatesOf, SaleWindow } from './sale-window.schema';
 
 @Injectable()
 export class SaleWindowsService {
@@ -85,6 +85,7 @@ export class SaleWindowsService {
       },
       // Kaina viešai rodoma tik kai pakavimas įjungtas.
       giftWrap: giftWrap.enabled ? { priceCents: giftWrap.priceCents } : null,
+      pickupDates: pickupDatesOf(window),
       items,
     };
   }

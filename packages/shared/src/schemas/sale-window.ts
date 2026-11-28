@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { SaleWindowStatus } from '../enums';
-import type { SaleWindowPhase } from '../sale-window';
-import { objectIdSchema } from './common';
+import { PICKUP_DATES_MAX, type SaleWindowPhase } from '../sale-window';
+import { calendarDateSchema, objectIdSchema } from './common';
 import type { PublicProductImageDto } from './product-image';
 
 /** ISO data su laiko zona (admin app ją sudaro iš Vilniaus laiko, žr. vilniusLocalToUtc). */
@@ -73,6 +73,15 @@ export const adminSaleWindowInputSchema = z
     }),
     /** Neprivaloma: be jo pakavimas išjungtas. */
     giftWrap: giftWrapInputSchema.default(() => ({ ...GIFT_WRAP_DISABLED })),
+    /**
+     * Atsiėmimo dienos („YYYY-MM-DD“, Vilniaus kalendorius), saugomos surikiuotos. Vieta ir
+     * laikas bendri (settings.pickup). Juodraštis gali neturėti; paskelbti be jų negalima
+     * (PICKUP_DATE_REQUIRED), kiekviena ne ankstesnė už uždarymo dieną (PICKUP_DATE_BEFORE_CLOSE).
+     */
+    pickupDates: z
+      .array(calendarDateSchema)
+      .max(PICKUP_DATES_MAX, `Daugiausia ${PICKUP_DATES_MAX} atsiėmimo dienos`)
+      .default([]),
     items: z
       .array(adminSaleWindowItemInputSchema)
       .min(1, 'Lange turi būti bent viena prekė')
@@ -94,6 +103,17 @@ export const adminSaleWindowInputSchema = z
         message: 'Reikia bent atsiėmimo arba pristatymo',
       });
     }
+    const seenDates = new Set<string>();
+    w.pickupDates.forEach((date, i) => {
+      if (seenDates.has(date)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['pickupDates', i],
+          message: 'Ši diena jau pridėta',
+        });
+      }
+      seenDates.add(date);
+    });
     const seen = new Set<string>();
     w.items.forEach((item, i) => {
       if (seen.has(item.variantId)) {
@@ -105,7 +125,8 @@ export const adminSaleWindowInputSchema = z
       }
       seen.add(item.variantId);
     });
-  });
+  })
+  .transform((w) => ({ ...w, pickupDates: [...w.pickupDates].sort() }));
 /** Įvestis (ką siunčia klientas: datos kaip ISO eilutės). */
 export type AdminSaleWindowInputBody = z.input<typeof adminSaleWindowInputSchema>;
 /** Po validacijos (datos kaip Date). */
@@ -120,7 +141,7 @@ export interface PublicSaleWindowItemDto {
   variantName: string;
   /** Produkto aprašymas ('' jei nėra). */
   description: string;
-  /** Alergenai, kaip įvedė adminas (mažosiomis, pvz. ['kiaušiniai', 'migdolai']); [] jei nėra. */
+  /** Alergenų kodai (ALLERGENS, rodyti per allergenLabel); [] jei nėra. */
   allergens: string[];
   /** Pagrindinės nuotraukos URL (= images[0].url) arba null. */
   imageUrl: string | null;
@@ -148,6 +169,8 @@ export interface PublicSaleWindowDto {
   };
   /** Dovanų pakavimo kaina už vienetą; null, kai lange pakavimas išjungtas. */
   giftWrap: { priceCents: number } | null;
+  /** Atsiėmimo dienos „YYYY-MM-DD“, surikiuotos; seni langai: []. */
+  pickupDates: string[];
   items: PublicSaleWindowItemDto[];
 }
 
@@ -209,5 +232,11 @@ export const SALE_WINDOW_ERROR_CODES = [
   'PRODUCT_INACTIVE',
   /** 400: variantas nepriklauso nurodytam produktui (`variantId`). */
   'VARIANT_NOT_FOUND',
+  /** 409: paskelbti (ar paskelbtą palikti) be atsiėmimo dienos negalima. */
+  'PICKUP_DATE_REQUIRED',
+  /** 400: atsiėmimo diena ankstesnė už uždarymo dieną (`pickupDate`, `closesDate`). */
+  'PICKUP_DATE_BEFORE_CLOSE',
+  /** 409: šalinamą atsiėmimo dieną jau pasirinko neatšaukti užsakymai (`pickupDates`). */
+  'PICKUP_DATE_HAS_ORDERS',
 ] as const;
 export type SaleWindowErrorCode = (typeof SALE_WINDOW_ERROR_CODES)[number];

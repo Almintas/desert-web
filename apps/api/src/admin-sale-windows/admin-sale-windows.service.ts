@@ -1,9 +1,12 @@
 import {
   type AdminSaleWindowDto,
   type AdminSaleWindowInput,
+  formatCalendarDay,
   getSaleWindowPhase,
   objectIdSchema,
+  pickupDateBeforeClose,
   type SaleWindowErrorCode,
+  shopToday,
 } from '@desert-web/shared';
 import {
   BadRequestException,
@@ -15,7 +18,7 @@ import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { type ClientSession, type Connection, type Model, Types } from 'mongoose';
 import { Order } from '../orders/order.schema';
 import { Product } from '../products/product.schema';
-import { SaleWindow, type SaleWindowItem } from '../sale-windows/sale-window.schema';
+import { pickupDatesOf, SaleWindow, type SaleWindowItem } from '../sale-windows/sale-window.schema';
 import { type OrderStats, toAdminSaleWindowDto } from './admin-sale-windows.mapper';
 
 function windowError(
@@ -34,6 +37,32 @@ const invalidStatus = (message: string) =>
   windowError(ConflictException, 'INVALID_STATUS', message);
 
 const hasOrders = (message: string) => windowError(ConflictException, 'WINDOW_HAS_ORDERS', message);
+
+const pickupDateRequired = (message: string) =>
+  windowError(ConflictException, 'PICKUP_DATE_REQUIRED', message);
+
+/** Kiekviena atsiėmimo diena ne ankstesnė už uždarymo dieną (Vilniaus kalendorius). */
+function assertPickupDatesAfterClose(pickupDates: readonly string[], closesAt: Date): void {
+  const early = pickupDateBeforeClose(pickupDates, closesAt);
+  if (!early) return;
+  const closesDate = shopToday(closesAt);
+  throw windowError(
+    BadRequestException,
+    'PICKUP_DATE_BEFORE_CLOSE',
+    `Atsiėmimo diena (${formatCalendarDay(early)}) negali būti ankstesnė už lango uždarymo dieną (${formatCalendarDay(closesDate)}).`,
+    { pickupDate: early, closesDate },
+  );
+}
+
+/** Paskelbtas langas turi turėti bent vieną atsiėmimo dieną, ir visos turi tikti. */
+function assertPublishable(pickupDates: readonly string[], closesAt: Date): void {
+  if (pickupDates.length === 0) {
+    throw pickupDateRequired(
+      'Pridėk bent vieną atsiėmimo dieną: be jos pirkėjai nežinos, kada atsiimti užsakymą.',
+    );
+  }
+  assertPickupDatesAfterClose(pickupDates, closesAt);
+}
 
 const NOT_CANCELLED = { $ne: 'cancelled' } as const;
 
@@ -91,6 +120,7 @@ export class AdminSaleWindowsService {
   }
 
   async createInSession(input: AdminSaleWindowInput, session: ClientSession): Promise<SaleWindow> {
+    assertPickupDatesAfterClose(input.pickupDates, input.closesAt);
     await this.assertItemsValid(input.items, new Set(), session);
     await this.linkProducts(input.items, session);
     const [created] = await this.saleWindowModel.create(
@@ -135,6 +165,10 @@ export class AdminSaleWindowsService {
   ): Promise<SaleWindow> {
     const stored = await this.loadEditable(id, session);
     input = keepStoredSeconds(input, stored);
+    // Paskelbtas langas: dienų negalima palikti tuščių, o pakeistas uždarymas tikrinamas.
+    if (stored.status === 'published') assertPublishable(input.pickupDates, input.closesAt);
+    else assertPickupDatesAfterClose(input.pickupDates, input.closesAt);
+    await this.assertRemovedPickupDatesUnused(stored, input.pickupDates, session);
     const storedByVariant = new Map(stored.items.map((i) => [i.variantId.toString(), i]));
     await this.assertItemsValid(input.items, new Set(storedByVariant.keys()), session);
 
@@ -202,6 +236,7 @@ export class AdminSaleWindowsService {
       if (w.closesAt <= now) {
         throw invalidStatus('Lango pabaiga jau praėjo. Pirmiau pakeisk lango laikus.');
       }
+      assertPublishable(pickupDatesOf(w), w.closesAt);
       return { status: 'published' };
     });
   }
@@ -236,6 +271,7 @@ export class AdminSaleWindowsService {
       if (w.closesAt <= now) {
         throw invalidStatus('Lango pabaiga jau praėjo. Pirmiau pakeisk uždarymo laiką.');
       }
+      assertPublishable(pickupDatesOf(w), w.closesAt);
       return { status: 'published', opensAt: now };
     });
   }
@@ -372,6 +408,35 @@ export class AdminSaleWindowsService {
       .exec();
   }
 
+  /** Šalinamos atsiėmimo dienos negali turėti neatšauktų užsakymų. */
+  private async assertRemovedPickupDatesUnused(
+    stored: SaleWindow,
+    pickupDates: readonly string[],
+    session: ClientSession,
+  ): Promise<void> {
+    const removed = pickupDatesOf(stored).filter((d) => !pickupDates.includes(d));
+    if (removed.length === 0) return;
+    const used = (
+      (await this.orderModel
+        .distinct('pickupDate', {
+          saleWindowId: stored._id,
+          status: NOT_CANCELLED,
+          pickupDate: { $in: removed },
+        })
+        .session(session)
+        .exec()) as string[]
+    ).sort();
+    if (used.length === 0) return;
+    throw windowError(
+      ConflictException,
+      'PICKUP_DATE_HAS_ORDERS',
+      used.length === 1
+        ? `Atsiėmimo dienos ${formatCalendarDay(used[0]!)} pašalinti negalima: ją jau pasirinko pirkėjai.`
+        : `Atsiėmimo dienų ${used.map(formatCalendarDay).join(', ')} pašalinti negalima: jas jau pasirinko pirkėjai.`,
+      { pickupDates: used },
+    );
+  }
+
   private async countOrders(windowId: Types.ObjectId, session: ClientSession): Promise<number> {
     return this.orderModel
       .countDocuments({ saleWindowId: windowId, status: NOT_CANCELLED })
@@ -406,6 +471,8 @@ export class AdminSaleWindowsService {
       fulfillment: { pickupAvailable: f.pickupAvailable, deliveryAvailable: f.deliveryAvailable },
       // Kaip ir prekių kainos: keičiama bet kada, užsakymai saugo kopiją.
       giftWrap: { enabled: input.giftWrap.enabled, priceCents: input.giftWrap.priceCents },
+      // Schema jau surikiavo ir patikrino unikalumą.
+      pickupDates: input.pickupDates,
     };
   }
 

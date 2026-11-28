@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import {
   type CreateOrderInput,
   type CreateOrderResponse,
+  formatCalendarDay,
   getShopYear,
   isSaleWindowOpen,
   normalizeEmail,
@@ -26,6 +27,7 @@ import { Product } from '../products/product.schema';
 import {
   giftWrapAllowedOf,
   giftWrapOf,
+  pickupDatesOf,
   SaleWindow,
   type SaleWindowItem,
 } from '../sale-windows/sale-window.schema';
@@ -188,6 +190,7 @@ export class OrdersService {
         }
 
         this.assertFulfillmentAvailable(saleWindow, input.fulfillment.method);
+        const pickupDate = this.resolvePickupDate(saleWindow, input.pickupDate);
         const lines = this.matchLines(saleWindow, input.items);
         this.assertGiftWrapAvailable(saleWindow, lines);
         this.assertStock(lines);
@@ -223,6 +226,7 @@ export class OrdersService {
                   input.fulfillment.method === 'delivery' ? input.fulfillment.address : undefined,
                 notes: input.fulfillment.notes || undefined,
               },
+              pickupDate,
               status: 'pending',
               statusHistory: [{ status: 'pending', at: now }],
               payment: { status: 'unpaid', method: PAYMENT_METHOD },
@@ -281,6 +285,29 @@ export class OrdersService {
       .lean<Pick<SaleWindow, '_id' | 'title'>>()
       .exec();
     return toOrderAccessDto(order, saleWindow);
+  }
+
+  /**
+   * Atsiėmimo diena iš lango: viena diena nustatoma automatiškai, kelių atveju pirkėjas turi
+   * pasirinkti vieną iš jų. Seni langai be dienų: be datos (pirkėjo pateikta diena netinka).
+   */
+  private resolvePickupDate(
+    saleWindow: SaleWindow,
+    requested: string | undefined,
+  ): string | undefined {
+    const dates = pickupDatesOf(saleWindow);
+    if (requested === undefined && dates.length <= 1) return dates[0];
+    if (requested !== undefined && dates.includes(requested)) return requested;
+    throw orderError(
+      BadRequestException,
+      'INVALID_PICKUP_DATE',
+      requested === undefined
+        ? 'Pasirinkite atsiėmimo dieną.'
+        : dates.length > 0
+          ? `Atsiėmimo diena netinka. Galimos dienos: ${dates.map(formatCalendarDay).join(', ')}.`
+          : 'Šiame pardavime atsiėmimo dienos pasirinkti negalima.',
+      { details: { pickupDates: dates } },
+    );
   }
 
   private assertFulfillmentAvailable(saleWindow: SaleWindow, method: 'pickup' | 'delivery'): void {

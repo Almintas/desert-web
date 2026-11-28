@@ -5,6 +5,7 @@
  * DĖMESIO: ištrina visus produktus ir pardavimo langus. Su NODE_ENV=production nepaleidžiamas,
  * nebent nurodyta --allow-production.
  */
+import { addCalendarDays, shopToday } from '@desert-web/shared';
 import mongoose from 'mongoose';
 import { Product, ProductSchema } from '../products/product.schema';
 import { SaleWindow, SaleWindowSchema } from '../sale-windows/sale-window.schema';
@@ -63,6 +64,8 @@ async function main() {
       status: 'published',
       opensAt: new Date(now - hour),
       closesAt: new Date(now + 2 * day),
+      // Atsiimti kitą dieną po uždarymo.
+      pickupDates: [addCalendarDays(shopToday(new Date(now + 2 * day)), 1)],
       fulfillment: {
         pickupAvailable: true,
         deliveryAvailable: false,
@@ -96,6 +99,11 @@ async function main() {
       status: 'published',
       opensAt: new Date(now + 10 * day),
       closesAt: new Date(now + 13 * day),
+      // Dvi atsiėmimo dienos: pirkėjas pasirenka.
+      pickupDates: [
+        addCalendarDays(shopToday(new Date(now + 13 * day)), 1),
+        addCalendarDays(shopToday(new Date(now + 13 * day)), 2),
+      ],
       fulfillment: {
         pickupAvailable: true,
         deliveryAvailable: false,

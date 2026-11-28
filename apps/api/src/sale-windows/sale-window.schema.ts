@@ -56,6 +56,9 @@ export function giftWrapOf(w: Pick<SaleWindow, 'giftWrap'>): SaleWindowGiftWrap 
   return { enabled: w.giftWrap?.enabled ?? false, priceCents: w.giftWrap?.priceCents ?? 0 };
 }
 
+/** Seni langai be `pickupDates`: tuščias sąrašas. */
+export const pickupDatesOf = (w: Pick<SaleWindow, 'pickupDates'>): string[] => w.pickupDates ?? [];
+
 /** Seni langai neturi `giftWrapAllowed`: numatyta reikšmė true. */
 export const giftWrapAllowedOf = (item: Pick<SaleWindowItem, 'giftWrapAllowed'>): boolean =>
   item.giftWrapAllowed !== false;
@@ -85,6 +88,13 @@ export class SaleWindow {
   /** Seni langai šio lauko neturi (žr. giftWrapOf). */
   @Prop({ type: SaleWindowGiftWrapSchema })
   giftWrap?: SaleWindowGiftWrap;
+
+  /**
+   * Atsiėmimo dienos „YYYY-MM-DD“ (Vilniaus kalendorius), surikiuotos. Seni langai šio lauko
+   * neturi (žr. pickupDatesOf). Vieta ir laikas bendri: settings.pickup.
+   */
+  @Prop({ type: [String], default: undefined })
+  pickupDates?: string[];
 
   createdAt!: Date;
   updatedAt!: Date;

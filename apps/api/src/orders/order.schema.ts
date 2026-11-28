@@ -160,6 +160,13 @@ export class Order {
   @Prop({ type: OrderFulfillmentSchema, required: true })
   fulfillment!: OrderFulfillment;
 
+  /**
+   * Atsiėmimo diena „YYYY-MM-DD“ (kopija iš lango pickupDates užsakymo metu). Seni užsakymai ir
+   * langai be dienų jos neturi.
+   */
+  @Prop()
+  pickupDate?: string;
+
   @Prop({ type: String, enum: [...ORDER_STATUSES], default: 'pending' })
   status!: OrderStatus;
 

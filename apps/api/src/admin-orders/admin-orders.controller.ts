@@ -51,7 +51,7 @@ export class AdminOrdersController {
   pickupList(
     @Query(new ZodValidationPipe(adminPickupListQuerySchema)) query: AdminPickupListQuery,
   ): Promise<AdminPickupOrderDto[]> {
-    return this.orders.pickupList(query.saleWindowId);
+    return this.orders.pickupList(query.saleWindowId, query.pickupDate);
   }
 
   @Get(':id')

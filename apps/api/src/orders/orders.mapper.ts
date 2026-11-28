@@ -44,6 +44,7 @@ export function toOrderDto(o: Order): OrderDto {
       address: o.fulfillment.address ?? null,
       notes: o.fulfillment.notes ?? null,
     },
+    pickupDate: o.pickupDate ?? null,
     status: o.status,
     payment: o.payment
       ? {

@@ -5,7 +5,12 @@ import {
   type OrderStatus,
   type PaymentStatus,
 } from '../enums';
-import { customerInputSchema, fulfillmentInputSchema, objectIdSchema } from './common';
+import {
+  calendarDateSchema,
+  customerInputSchema,
+  fulfillmentInputSchema,
+  objectIdSchema,
+} from './common';
 
 export const orderItemInputSchema = z
   .object({
@@ -30,6 +35,11 @@ export const createOrderInputSchema = z
     customer: customerInputSchema,
     items: z.array(orderItemInputSchema).min(1).max(50),
     fulfillment: fulfillmentInputSchema,
+    /**
+     * Atsiėmimo diena iš lango `pickupDates`. Kai lange viena diena, neprivaloma (API ją
+     * nustato pats); kai kelios, privaloma (INVALID_PICKUP_DATE).
+     */
+    pickupDate: calendarDateSchema.optional(),
     /**
      * Cloudflare Turnstile atsakymo tokenas (iki 2048 simbolių). Neprivalomas schemoje, nes
      * pakartojimui jau sukurto užsakymo (tas pats clientRequestId) jo nereikia; naujas
@@ -76,6 +86,8 @@ export interface OrderDto {
   totalCents: number;
   currency: 'EUR';
   fulfillment: { method: FulfillmentMethod; address: string | null; notes: string | null };
+  /** Atsiėmimo diena „YYYY-MM-DD“ (kopija iš lango); seni užsakymai ir langai be dienų: null. */
+  pickupDate: string | null;
   status: OrderStatus;
   payment: { status: PaymentStatus; method: string | null; paidAt: string | null } | null;
   createdAt: string;
@@ -142,6 +154,11 @@ export const ORDER_ERROR_CODES = [
    * nekeičia, todėl šis kodas nėra ORDER_ITEM_ERROR_CODES: klientas išima tik pakavimą.
    */
   'GIFT_WRAP_UNAVAILABLE',
+  /**
+   * 400: atsiėmimo dienos nėra (kai lange kelios) arba ji ne iš lango dienų.
+   * `details.pickupDates`: lango dienos.
+   */
+  'INVALID_PICKUP_DATE',
   /** 409: tas pats clientRequestId jau panaudotas kitam pirkėjui ar kitame lange. */
   'IDEMPOTENCY_CONFLICT',
   /** 403: Turnstile tokeno nėra, jis netinkamas arba pasibaigęs. */
@@ -167,8 +184,17 @@ const statusListSchema = z.preprocess(
   z.array(z.enum(ORDER_STATUSES, { error: 'Netinkama būsena' })).optional(),
 );
 
+const optionalCalendarDate = z
+  .string()
+  .trim()
+  .optional()
+  .transform((v) => v || undefined)
+  .pipe(calendarDateSchema.optional());
+
 export const adminOrderListQuerySchema = z.object({
   saleWindowId: objectIdSchema.optional(),
+  /** Atsiėmimo diena „YYYY-MM-DD“. */
+  pickupDate: optionalCalendarDate,
   status: statusListSchema,
   /** Užsakymo numeris, vardas, el. paštas arba telefonas. */
   q: z
@@ -210,6 +236,8 @@ export interface AdminOrderListItemDto {
   giftWrapQuantity: number;
   totalCents: number;
   fulfillmentMethod: FulfillmentMethod;
+  /** null: senas užsakymas ar langas be dienų. */
+  pickupDate: string | null;
   status: OrderStatus;
   saleWindow: { id: string; title: string };
 }
@@ -244,6 +272,8 @@ export interface AdminOrderDto extends OrderDto {
 
 export const adminPickupListQuerySchema = z.object({
   saleWindowId: objectIdSchema,
+  /** Tik šios atsiėmimo dienos užsakymai (be jo: visi lango užsakymai). */
+  pickupDate: optionalCalendarDate,
 });
 export type AdminPickupListQuery = z.infer<typeof adminPickupListQuerySchema>;
 
@@ -263,6 +293,7 @@ export interface AdminPickupOrderDto {
   paymentStatus: PaymentStatus;
   /** Pirkėjo pastabos (null, jei nėra). */
   notes: string | null;
+  pickupDate: string | null;
 }
 
 // --- Admin: masinis būsenos keitimas (POST /admin/orders/bulk-status) ---

@@ -1,5 +1,15 @@
 import { z } from 'zod';
 import { FULFILLMENT_METHODS } from '../enums';
+import { isCalendarDate } from '../time';
+
+/**
+ * Kalendorinė data „YYYY-MM-DD“ (be laiko), suprantama Vilniaus laiku. Saugoma ir grąžinama
+ * kaip eilutė, todėl negali pasislinkti per dieną dėl laiko zonos ar vasaros laiko.
+ */
+export const calendarDateSchema = z
+  .string({ error: 'Pasirinkite datą' })
+  .trim()
+  .refine(isCalendarDate, 'Netinkama data');
 
 export const objectIdSchema = z.string().regex(/^[a-f\d]{24}$/i, 'Netinkamas ID');
 

@@ -72,6 +72,7 @@ export class AdminOrdersService {
   async list(query: AdminOrderListQuery): Promise<AdminOrderListResponse> {
     const base: FilterQuery<Order> = {};
     if (query.saleWindowId) base.saleWindowId = new Types.ObjectId(query.saleWindowId);
+    if (query.pickupDate) base.pickupDate = query.pickupDate;
     if (query.q) base.$or = customerSearchConditions(query.q, 'orderNumber');
     const filter: FilterQuery<Order> = query.status?.length
       ? { ...base, status: { $in: query.status } }
@@ -109,14 +110,21 @@ export class AdminOrdersService {
     };
   }
 
-  /** Atsiėmimo sąrašui: visi neatšaukti lango užsakymai, surikiuoti pagal pirkėjo vardą. */
-  async pickupList(saleWindowId: string): Promise<AdminPickupOrderDto[]> {
+  /**
+   * Atsiėmimo sąrašui: neatšaukti lango užsakymai (pasirinktai atsiėmimo dienai arba visi),
+   * surikiuoti pagal pirkėjo vardą.
+   */
+  async pickupList(saleWindowId: string, pickupDate?: string): Promise<AdminPickupOrderDto[]> {
     const window = await this.saleWindowModel.exists({ _id: saleWindowId }).exec();
     if (!window) {
       throw orderError(NotFoundException, 'SALE_WINDOW_NOT_FOUND', 'Pardavimo langas nerastas');
     }
     const orders = await this.orderModel
-      .find({ saleWindowId: new Types.ObjectId(saleWindowId), status: { $ne: 'cancelled' } })
+      .find({
+        saleWindowId: new Types.ObjectId(saleWindowId),
+        status: { $ne: 'cancelled' },
+        ...(pickupDate ? { pickupDate } : {}),
+      })
       .lean<Order[]>()
       .exec();
     const collator = new Intl.Collator('lt', { sensitivity: 'base', numeric: true });

@@ -29,6 +29,7 @@ function saleWindow(items: PublicSaleWindowItemDto[]): PublicSaleWindowDto {
     closesAt: '2026-12-03T08:00:00.000Z',
     fulfillment: { pickupAvailable: true, deliveryAvailable: false },
     giftWrap: null,
+    pickupDates: ['2026-12-04'],
     items,
   };
 }

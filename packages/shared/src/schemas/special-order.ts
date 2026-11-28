@@ -6,17 +6,8 @@ import {
   type SpecialOrderStatus,
 } from '../enums';
 import { isCalendarDate } from '../time';
-import { centsSchema, customerInputSchema, objectIdSchema } from './common';
+import { calendarDateSchema, centsSchema, customerInputSchema, objectIdSchema } from './common';
 import type { PublicProductImageDto } from './product-image';
-
-/**
- * Kalendorinė data „YYYY-MM-DD“ (be laiko), suprantama Vilniaus laiku. Saugoma ir grąžinama
- * kaip eilutė, todėl negali pasislinkti per dieną dėl laiko zonos ar vasaros laiko.
- */
-export const calendarDateSchema = z
-  .string({ error: 'Pasirinkite datą' })
-  .trim()
-  .refine(isCalendarDate, 'Netinkama data');
 
 /** ISO laikas su zona (admin app jį sudaro iš Vilniaus laiko, žr. vilniusLocalToUtc). */
 const isoDateTimeSchema = z.iso

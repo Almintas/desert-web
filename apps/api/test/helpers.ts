@@ -159,6 +159,8 @@ export async function createSaleWindow(
     deliveryAvailable?: boolean;
     /** Numatyta: laukas neįrašomas (kaip seni langai), t. y. pakavimas išjungtas. */
     giftWrap?: { enabled: boolean; priceCents: number };
+    /** Numatyta: laukas neįrašomas (kaip seni langai be atsiėmimo dienų). */
+    pickupDates?: string[];
   },
 ): Promise<SaleWindow> {
   const now = Date.now();
@@ -172,6 +174,7 @@ export async function createSaleWindow(
       deliveryAvailable: options.deliveryAvailable ?? true,
     },
     ...(options.giftWrap ? { giftWrap: options.giftWrap } : {}),
+    ...(options.pickupDates ? { pickupDates: options.pickupDates } : {}),
     items: options.items.map((i) => ({
       productId: i.productId,
       variantId: i.variantId,
@@ -270,18 +273,25 @@ export function item(p: ProductFixture, variant = 0, overrides: Partial<ItemBody
   };
 }
 
+/** Atsiėmimo diena: kita diena po uždarymo (Vilniaus kalendorius). */
+export const dayAfterClose = (closesAt: string | Date): string =>
+  addCalendarDays(shopToday(closesAt), 1);
+
 export function windowBody(
   items: ItemBody[],
   overrides: Partial<AdminSaleWindowInputBody> = {},
 ): AdminSaleWindowInputBody {
+  const closesAt = overrides.closesAt ?? iso(48);
   return {
     title: 'Kalėdinis pardavimas',
     opensAt: iso(24),
-    closesAt: iso(48),
+    closesAt,
     fulfillment: {
       pickupAvailable: true,
       deliveryAvailable: false,
     },
+    // Numatyta viena diena po uždarymo, kad langą būtų galima paskelbti.
+    pickupDates: [dayAfterClose(closesAt as string | Date)],
     items,
     ...overrides,
   };
@@ -301,6 +311,7 @@ export function bodyFrom(
       deliveryAvailable: w.fulfillment.deliveryAvailable,
     },
     giftWrap: w.giftWrap,
+    pickupDates: w.pickupDates,
     items: w.items.map((i) => ({
       productId: i.productId,
       variantId: i.variantId,

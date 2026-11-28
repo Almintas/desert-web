@@ -5,7 +5,12 @@ import {
 } from '@desert-web/shared';
 import type { Product } from '../products/product.schema';
 import { toPublicImages } from '../products/products.mapper';
-import { giftWrapAllowedOf, giftWrapOf, type SaleWindow } from '../sale-windows/sale-window.schema';
+import {
+  giftWrapAllowedOf,
+  giftWrapOf,
+  pickupDatesOf,
+  type SaleWindow,
+} from '../sale-windows/sale-window.schema';
 
 export interface OrderStats {
   /** Neatšaukti užsakymai lange. */
@@ -57,6 +62,7 @@ export function toAdminSaleWindowDto(
       deliveryAvailable: f?.deliveryAvailable ?? false,
     },
     giftWrap: giftWrapOf(w),
+    pickupDates: pickupDatesOf(w),
     items,
     ordersCount: stats.ordersCount,
     createdAt: w.createdAt.toISOString(),

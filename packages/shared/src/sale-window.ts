@@ -1,4 +1,5 @@
 import type { SaleWindowStatus } from './enums';
+import { shopToday } from './time';
 
 export interface SaleWindowTiming {
   status: SaleWindowStatus;
@@ -27,4 +28,19 @@ export function getSaleWindowPhase(
   if (t < new Date(saleWindow.opensAt).getTime()) return 'upcoming';
   if (t < new Date(saleWindow.closesAt).getTime()) return 'open';
   return 'closed';
+}
+
+/** Daugiausia atsiėmimo dienų viename lange. */
+export const PICKUP_DATES_MAX = 7;
+
+/**
+ * Pirmoji atsiėmimo diena, ankstesnė už lango uždarymo dieną (Vilniaus kalendorius), arba
+ * null. Atsiimti galima tik tą dieną, kai langas užsidaro, arba vėliau.
+ */
+export function pickupDateBeforeClose(
+  pickupDates: readonly string[],
+  closesAt: Date | string,
+): string | null {
+  const closeDay = shopToday(closesAt);
+  return pickupDates.find((d) => d < closeDay) ?? null;
 }

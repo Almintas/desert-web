@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { test as base, type BrowserContext, expect, type Page } from '@playwright/test';
-import type { AllergenCode } from '@desert-web/shared';
+import { addCalendarDays, type AllergenCode, shopToday } from '@desert-web/shared';
 import {
   DUMMY_TOKEN,
   FAKE_WIDGET_SCRIPT,
@@ -207,10 +207,14 @@ const iso = (ms: number) => new Date(Date.now() + ms).toISOString();
 export async function openWindow(
   items: WindowInputItem[],
   title = `E2E langas ${unique()}`,
-  { reset = true, giftWrap }: { reset?: boolean; giftWrap?: GiftWrap } = {},
+  {
+    reset = true,
+    giftWrap,
+    pickupDates,
+  }: { reset?: boolean; giftWrap?: GiftWrap; pickupDates?: string[] } = {},
 ): Promise<SaleWindow> {
   if (reset) await resetWindows();
-  const draft = await createDraftWindow(items, title, giftWrap);
+  const draft = await createDraftWindow(items, title, giftWrap, pickupDates);
   return adminApi<SaleWindow>('POST', `/admin/sale-windows/${draft.id}/open-now`);
 }
 
@@ -236,15 +240,22 @@ type WindowInputItem = {
 /** Lango dovanų pakavimas (numatyta: išjungtas). */
 export type GiftWrap = { enabled: boolean; priceCents: number };
 
+/** Atsiėmimo diena: kita diena po uždarymo (Vilniaus kalendorius). */
+export const dayAfterClose = (closesAt: string): string => addCalendarDays(shopToday(closesAt), 1);
+
 export function createDraftWindow(
   items: WindowInputItem[],
   title = `E2E juodraštis ${unique()}`,
   giftWrap?: GiftWrap,
+  /** Numatyta: viena diena po uždarymo (paskelbti be dienos negalima). */
+  pickupDates?: string[],
 ): Promise<SaleWindow> {
+  const closesAt = iso(48 * HOUR);
   return adminApi<SaleWindow>('POST', '/admin/sale-windows', {
     title,
     opensAt: iso(HOUR),
-    closesAt: iso(48 * HOUR),
+    closesAt,
+    pickupDates: pickupDates ?? [dayAfterClose(closesAt)],
     fulfillment: {
       pickupAvailable: true,
       deliveryAvailable: false,

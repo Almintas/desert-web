@@ -22,6 +22,7 @@ export function toAdminOrderListItemDto(o: Order, titles: WindowTitles): AdminOr
     giftWrapQuantity: o.items.reduce((sum, i) => sum + (i.giftWrapQuantity ?? 0), 0),
     totalCents: o.totalCents,
     fulfillmentMethod: o.fulfillment.method,
+    pickupDate: o.pickupDate ?? null,
     status: o.status,
     saleWindow: windowRef(o, titles),
   };
@@ -43,6 +44,7 @@ export function toAdminPickupOrderDto(o: Order): AdminPickupOrderDto {
     // Seni užsakymai be payment: įvykdytas reiškia apmokėtas (apmokama atsiimant).
     paymentStatus: o.payment?.status ?? (o.status === 'completed' ? 'paid' : 'unpaid'),
     notes: o.fulfillment.notes?.trim() || null,
+    pickupDate: o.pickupDate ?? null,
   };
 }
 
