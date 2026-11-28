@@ -19,12 +19,12 @@ import {
   ConflictException,
   Injectable,
   InternalServerErrorException,
-  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { type ClientSession, type Connection, type Model, mongo } from 'mongoose';
 import { CountersService } from '../counters/counters.service';
+import { SpecialOrderNotificationsService } from '../notifications/special-order-notifications.service';
 import { Product } from '../products/product.schema';
 import { toPublicImages } from '../products/products.mapper';
 import { SettingsService } from '../settings/settings.service';
@@ -64,8 +64,6 @@ export interface CreateSpecialOrderResult {
 /** Vieši (pirkėjų) specialių užsakymų veiksmai. Admin valdymas: admin-special-orders. */
 @Injectable()
 export class SpecialOrdersService {
-  private readonly logger = new Logger(SpecialOrdersService.name);
-
   constructor(
     @InjectConnection() private readonly connection: Connection,
     @InjectModel(SpecialOrder.name) private readonly specialOrderModel: Model<SpecialOrder>,
@@ -73,6 +71,7 @@ export class SpecialOrdersService {
     private readonly settings: SettingsService,
     private readonly countersService: CountersService,
     private readonly turnstile: TurnstileService,
+    private readonly notifications: SpecialOrderNotificationsService,
   ) {}
 
   /** Formos duomenys: datų ribos ir tinkami produktai (išjungus: tuščias sąrašas). */
@@ -130,7 +129,8 @@ export class SpecialOrdersService {
 
     try {
       const { specialOrder, ...result } = await this.createOnce(input);
-      if (result.created && specialOrder) this.afterCreated(specialOrder);
+      // Laiškai tik po commit'o ir tik naujai užklausai (ne pakartojimui).
+      if (result.created && specialOrder) this.notifications.specialOrderCreated(specialOrder);
       return result;
     } catch (error) {
       // Lygiagretus to paties pateikimo dublikatas commit'ino pirmas.
@@ -140,15 +140,6 @@ export class SpecialOrdersService {
       }
       throw error;
     }
-  }
-
-  /**
-   * Plėtinio vieta (2 dalis): laiškas pardavėjui apie naują užklausą ir pirkėjui su nuoroda.
-   * Kviečiama tik po commit'o ir tik naujai užklausai.
-   */
-  private afterCreated(specialOrder: SpecialOrder): void {
-    // TODO(special-orders, 2 dalis): laiškai (pardavėjui ir pirkėjui), kaip OrderNotificationsService.
-    this.logger.log(`Special order ${specialOrder.requestNumber} requested`);
   }
 
   private async createOnce(

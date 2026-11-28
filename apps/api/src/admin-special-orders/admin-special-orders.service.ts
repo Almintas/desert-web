@@ -11,11 +11,12 @@ import {
   type SpecialOrderStatus,
   specialOrderStatusesAllowingTransitionTo,
 } from '@desert-web/shared';
-import { ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { type FilterQuery, type Model, Types } from 'mongoose';
 import { AdminAccountsService } from '../admin-auth/admin-accounts.service';
 import { customerSearchConditions } from '../common/customer-search';
+import { SpecialOrderNotificationsService } from '../notifications/special-order-notifications.service';
 import { specialOrderError } from '../special-orders/special-order-errors';
 import { SpecialOrder } from '../special-orders/special-order.schema';
 import {
@@ -55,11 +56,10 @@ function transitionMessage(from: SpecialOrderStatus, to: SpecialOrderStatus): st
 
 @Injectable()
 export class AdminSpecialOrdersService {
-  private readonly logger = new Logger(AdminSpecialOrdersService.name);
-
   constructor(
     @InjectModel(SpecialOrder.name) private readonly specialOrderModel: Model<SpecialOrder>,
     private readonly adminAccounts: AdminAccountsService,
+    private readonly notifications: SpecialOrderNotificationsService,
   ) {}
 
   /** Artimiausios pageidaujamos datos pirmos. counts skaičiuojami be būsenos filtro. */
@@ -172,7 +172,8 @@ export class AdminSpecialOrdersService {
       );
     }
 
-    this.afterStatusChange(updated, change.to);
+    // Tik po sėkmingo perėjimo: nepavykęs ar pakartotas (409) laiško nesiunčia.
+    this.notifications.specialOrderStatusChanged(updated, change.to);
     return this.toDto(updated);
   }
 
@@ -205,15 +206,5 @@ export class AdminSpecialOrdersService {
         // Apmokama atsiimant: įvykdyta užklausa reiškia, kad pirkėjas sumokėjo.
         return { 'payment.status': 'paid', 'payment.paidAt': now };
     }
-  }
-
-  /**
-   * Plėtinio vieta (2 dalis): pirkėjo laiškai apie patvirtinimą (su galutine kaina ir
-   * atsiėmimu), atmetimą ir atšaukimą. Kviečiama tik po sėkmingo perėjimo; nepavykęs
-   * perėjimas (409) čia neateina, todėl laiškas nesiunčiamas du kartus.
-   */
-  private afterStatusChange(specialOrder: SpecialOrder, to: SpecialOrderStatus): void {
-    // TODO(special-orders, 2 dalis): laiškai pirkėjui (confirmed, rejected, cancelled).
-    this.logger.log(`Special order ${specialOrder.requestNumber}: ${to}`);
   }
 }
