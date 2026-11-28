@@ -1,15 +1,12 @@
-import Link from 'next/link';
+import { LostNotice } from '@/components/lost-notice';
 
 export default function OrderNotFound() {
   return (
-    <section className="notice">
-      <h1>Užsakymas nerastas</h1>
-      <p>Patikrinkite, ar nuoroda nukopijuota visa.</p>
-      <p>
-        <Link href="/" className="button secondary">
-          Į parduotuvę
-        </Link>
+    <LostNotice title="Užsakymas nerastas">
+      <p className="lost-lead">
+        Patikrinkite, ar nuoroda nukopijuota visa. Jei užsakymą pateikėte, nuorodą rasite
+        patvirtinimo puslapyje.
       </p>
-    </section>
+    </LostNotice>
   );
 }
