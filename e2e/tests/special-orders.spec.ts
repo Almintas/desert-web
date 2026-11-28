@@ -178,6 +178,10 @@ test.describe('Specialus užsakymas (pirkėjas)', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: 'Specialus užsakymas' }),
     ).toBeVisible();
+    await expect(page.locator('.special-facts')).toContainText(
+      'Juos matysite užklausos puslapyje, kurio nuorodą gausite pateikę užklausą.',
+    );
+    await expect(page.locator('.special-facts')).not.toContainText('el. paštu');
     const card = page.locator('.special-product').filter({ hasText: product.name });
     await expect(card).toContainText('Mažiausias kiekis: 5 vnt.');
     await expect(card).toContainText('Alergenai: pienas');
@@ -241,6 +245,13 @@ test.describe('Specialus užsakymas (pirkėjas)', () => {
     await expect(page.getByText('Krikštynoms, baltos spalvos')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Išsisaugokite šią nuorodą' })).toBeVisible();
     await expect(page.getByText(who.email).first()).toBeVisible();
+    // E2E API be RESEND_API_KEY: laiškų pirkėjams nėra, todėl prašom grįžti per nuorodą.
+    const shopInfo = await (await fetch(`${env.apiUrl}/shop-info`)).json();
+    expect(shopInfo.customerEmails).toBe(false);
+    await expect(
+      page.getByText(/Kai patvirtinsime kainą ir atsiėmimo laiką, jie atsiras šiame puslapyje/),
+    ).toBeVisible();
+    await expect(page.getByText(/parašysime el\. paštu/)).toHaveCount(0);
 
     // Adminas patvirtina su kita galutine kaina.
     const admin = await page.context().newPage();

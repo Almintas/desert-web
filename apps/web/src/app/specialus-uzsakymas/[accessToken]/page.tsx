@@ -13,6 +13,7 @@ import { CopyLink } from '@/components/copy-link';
 import { ApiError, apiFetch, TOO_MANY_REQUESTS_MESSAGE } from '@/lib/api';
 import { forwardedClientHeaders } from '@/lib/client-headers';
 import { formatDateTime } from '@/lib/format';
+import { getShopInfo } from '@/lib/shop-info';
 import { SPECIAL_ORDER_PATH } from '@/lib/special-orders';
 
 // Būsena keičiasi, o nuoroda slapta: niekada netalpinam (žr. ir proxy.ts antraštes).
@@ -66,7 +67,10 @@ export default async function SpecialOrderStatusPage({
   params: Promise<{ accessToken: string }>;
 }) {
   const { accessToken } = await params;
-  const request = await loadSpecialOrder(accessToken);
+  const [request, { customerEmails }] = await Promise.all([
+    loadSpecialOrder(accessToken),
+    getShopInfo(),
+  ]);
 
   if (request === 'not-found') notFound();
   if (request === 'too-many') {
@@ -174,10 +178,20 @@ export default async function SpecialOrderStatusPage({
       {active ? (
         <section className="save-link" aria-labelledby="save-link-heading">
           <h2 id="save-link-heading">Išsisaugokite šią nuorodą</h2>
-          <p>
-            Čia visada matysite užklausos būseną. Apie kiekvieną pasikeitimą (patvirtinimą, atmetimą
-            ar atšaukimą) taip pat parašysime el. paštu <strong>{request.customer.email}</strong>.
-          </p>
+          {/* Laiškus žadam tik kai API juos tikrai siunčia (shop-info customerEmails). */}
+          {customerEmails ? (
+            <p>
+              Čia visada matysite užklausos būseną. Apie kiekvieną pasikeitimą (patvirtinimą,
+              atmetimą ar atšaukimą) taip pat parašysime el. paštu{' '}
+              <strong>{request.customer.email}</strong>.
+            </p>
+          ) : (
+            <p>
+              Čia matysite užklausos būseną. Kai patvirtinsime kainą ir atsiėmimo laiką, jie atsiras
+              šiame puslapyje, todėl išsisaugokite nuorodą ir užsukite po dienos kitos. Jei reikės,
+              susisieksime telefonu.
+            </p>
+          )}
           <CopyLink label="Užklausos nuoroda" />
         </section>
       ) : null}

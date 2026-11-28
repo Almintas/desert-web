@@ -14,6 +14,7 @@ import { ProductsModule } from './products/products.module';
 import { RateLimitModule } from './rate-limit/rate-limit.module';
 import { SaleWindowsModule } from './sale-windows/sale-windows.module';
 import { SettingsModule } from './settings/settings.module';
+import { ShopInfoModule } from './settings/shop-info.module';
 import { SpecialOrdersModule } from './special-orders/special-orders.module';
 
 @Module({
@@ -39,6 +40,7 @@ import { SpecialOrdersModule } from './special-orders/special-orders.module';
     OrdersModule,
     SpecialOrdersModule,
     SettingsModule,
+    ShopInfoModule,
     AdminAuthModule,
     AdminProductsModule,
     AdminSaleWindowsModule,

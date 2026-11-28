@@ -45,7 +45,10 @@ async function loadOrder(token: string): Promise<OrderAccessDto | 'not-found' | 
 
 export default async function OrderPage({ params }: { params: Promise<{ accessToken: string }> }) {
   const { accessToken } = await params;
-  const [order, { pickup }] = await Promise.all([loadOrder(accessToken), getShopInfo()]);
+  const [order, { pickup, customerEmails }] = await Promise.all([
+    loadOrder(accessToken),
+    getShopInfo(),
+  ]);
 
   if (order === 'not-found') notFound();
   if (order === 'too-many') {
@@ -91,10 +94,18 @@ export default async function OrderPage({ params }: { params: Promise<{ accessTo
       ) : (
         <section className="save-link" aria-labelledby="save-link-heading">
           <h2 id="save-link-heading">Išsisaugokite šią nuorodą</h2>
-          <p>
-            Laiško nesiųsime: tai vienintelė vieta, kur matysite savo užsakymą ir jo būseną.
-            Nukopijuokite nuorodą arba pasižymėkite šį puslapį.
-          </p>
+          {/* Laiškus žadam tik kai API juos tikrai siunčia (shop-info customerEmails). */}
+          {customerEmails ? (
+            <p>
+              Laišką su šia nuoroda išsiuntėme adresu <strong>{order.customer.email}</strong>. Apie
+              būsenos pasikeitimus taip pat parašysime. Nuorodą verta išsisaugoti.
+            </p>
+          ) : (
+            <p>
+              Laiško nesiųsime: tai vienintelė vieta, kur matysite savo užsakymą ir jo būseną.
+              Nukopijuokite nuorodą arba pasižymėkite šį puslapį.
+            </p>
+          )}
           <CopyLink />
         </section>
       )}

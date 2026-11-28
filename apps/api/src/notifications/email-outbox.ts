@@ -78,6 +78,15 @@ export class EmailOutbox implements OnApplicationShutdown {
     this.pending.add(task);
   }
 
+  /**
+   * Ar pirkėjų laiškai tikrai siunčiami: įjungti (CUSTOMER_EMAILS_ENABLED) ir yra siuntėjas
+   * (RESEND_API_KEY). Tos pačios sąlygos, pagal kurias run() ir deliver() siunčia laišką
+   * pirkėjui; viešai skelbiama per GET /shop-info (customerEmails).
+   */
+  customerEmailsSent(): boolean {
+    return this.customerEmailsEnabled && this.activeSender() !== null;
+  }
+
   /** Testams ir sustabdymui: palaukia, kol bus apdoroti visi fone siunčiami laiškai. */
   async whenIdle(): Promise<void> {
     while (this.pending.size > 0) await Promise.allSettled([...this.pending]);

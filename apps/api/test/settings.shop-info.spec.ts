@@ -18,12 +18,16 @@ const SAVED: ShopInfo = {
   texts: { tagline: 'Saldžiausi Kaune.', subtagline: '' },
 };
 
-/** GET /shop-info: parduotuvės informacija su atsiėmimu. */
-const PUBLIC_DEFAULT = { ...DEFAULT_SHOP_INFO, pickup: DEFAULT_PICKUP_INFO };
+/**
+ * GET /shop-info: parduotuvės informacija su atsiėmimu. Šiame faile laiškai pirkėjams
+ * išjungti (nėra RESEND_API_KEY); kombinacijos: shop-info.customer-emails.spec.ts.
+ */
+const PUBLIC_DEFAULT = { ...DEFAULT_SHOP_INFO, pickup: DEFAULT_PICKUP_INFO, customerEmails: false };
 /** Atsiėmimas neišsaugotas: vieta yra išsaugotas pardavėjo adresas. */
 const PUBLIC_SAVED = {
   ...SAVED,
   pickup: { location: 'Laisvės al. 1, Kaunas', hours: '17:00–20:00' },
+  customerEmails: false,
 };
 
 /** SAVED su pakeistu vienu lauku (pvz., ['social', 'tiktok']). */
@@ -70,7 +74,13 @@ describe('Parduotuvės informacija (nustatymai ir GET /shop-info)', () => {
       expect((await putShop(SAVED)).status).toBe(200);
       const res = await http().get('/shop-info');
       expect(res.body).toEqual(PUBLIC_SAVED);
-      expect(Object.keys(res.body).sort()).toEqual(['pickup', 'seller', 'social', 'texts']);
+      expect(Object.keys(res.body).sort()).toEqual([
+        'customerEmails',
+        'pickup',
+        'seller',
+        'social',
+        'texts',
+      ]);
     });
 
     it('trūkstami saugomi laukai pakeičiami numatytaisiais, tuščia eilutė lieka tuščia', async () => {
@@ -217,7 +227,11 @@ describe('Parduotuvės informacija (nustatymai ir GET /shop-info)', () => {
       const pickup = { location: 'Vilnius, Gedimino pr. 1', hours: 'Pirm.–penkt. 17:00–20:00' };
       expect(res.body.pickup).toEqual(pickup);
       expect(res.body.shop).toEqual(SAVED);
-      expect((await http().get('/shop-info')).body).toEqual({ ...SAVED, pickup });
+      expect((await http().get('/shop-info')).body).toEqual({
+        ...SAVED,
+        pickup,
+        customerEmails: false,
+      });
 
       // Keičiant parduotuvės informaciją atsiėmimas lieka.
       expect((await putShop(withField('seller', 'address', 'Kitur'))).body.pickup).toEqual(pickup);

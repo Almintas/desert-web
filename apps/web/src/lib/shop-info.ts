@@ -13,10 +13,14 @@ import { webEnv } from './env';
 export const SHOP_INFO_REVALIDATE_SECONDS = 60;
 const SHOP_INFO_TIMEOUT_MS = 3_000;
 
-/** Kai API nepasiekiamas ar atsakymas netinkamas. */
+/**
+ * Kai API nepasiekiamas ar atsakymas netinkamas. customerEmails: false, kad niekada
+ * nežadėtume laiško, kurio galbūt nesiųsime.
+ */
 export const FALLBACK_SHOP_INFO: ShopInfoDto = {
   ...DEFAULT_SHOP_INFO,
   pickup: DEFAULT_PICKUP_INFO,
+  customerEmails: false,
 };
 
 type Fetch = (
@@ -28,7 +32,8 @@ type Fetch = (
  * Parduotuvės informacija ir atsiėmimas iš API (GET /shop-info), talpinama 60 s. Bet kokia
  * klaida (API nepasiekiamas, ne 2xx, netinkamas atsakymas) grąžina numatytąsias reikšmes, kad
  * poraštė ir pagrindinis puslapis niekada nesulūžtų (taip pat ir build metu, kai API ar API_URL
- * nėra). Be `pickup` (senas API): numatytasis atsiėmimas pagal pardavėjo adresą.
+ * nėra). Be `pickup` (senas API): numatytasis atsiėmimas pagal pardavėjo adresą. Be
+ * `customerEmails` (senas API) ar ne true: laiškai pirkėjams laikomi išjungtais.
  */
 export async function loadShopInfo(
   fetchImpl: Fetch = fetch,
@@ -50,6 +55,7 @@ export async function loadShopInfo(
     return {
       ...shop.data,
       pickup: pickup.success ? pickup.data : defaultPickupInfo(shop.data.seller),
+      customerEmails: (body as { customerEmails?: unknown }).customerEmails === true,
     };
   } catch {
     return FALLBACK_SHOP_INFO;

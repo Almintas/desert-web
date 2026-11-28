@@ -28,6 +28,6 @@ import { SpecialOrderNotificationsService } from './special-order-notifications.
       },
     },
   ],
-  exports: [OrderNotificationsService, SpecialOrderNotificationsService],
+  exports: [EmailOutbox, OrderNotificationsService, SpecialOrderNotificationsService],
 })
 export class NotificationsModule {}

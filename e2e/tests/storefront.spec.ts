@@ -245,6 +245,9 @@ test.describe('Užsakymai admin panelėje', () => {
     // Pirkėjo puslapyje būsena atnaujinta.
     await page.goto(`${env.webUrl}/uzsakymas/${accessToken}`);
     await expect(page.getByText('Atsiimtas')).toBeVisible();
+    // E2E API be RESEND_API_KEY: laiškų pirkėjams nėra, todėl ir nežadam.
+    await expect(page.getByText(/^Laiško nesiųsime: tai vienintelė vieta/)).toBeVisible();
+    await expect(page.getByText(/Laišką su šia nuoroda išsiuntėme/)).toHaveCount(0);
   });
 
   test('atšaukus užsakymą kiekiai grąžinami į langą', async ({ page }) => {

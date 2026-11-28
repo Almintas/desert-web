@@ -11,11 +11,13 @@ const SAVED: ShopInfo = {
 const SAVED_DTO: ShopInfoDto = {
   ...SAVED,
   pickup: { location: 'Vilnius, Gedimino pr. 1', hours: 'Pirm.–penkt. 17:00–20:00' },
+  customerEmails: true,
 };
 
 const FALLBACK: ShopInfoDto = {
   ...DEFAULT_SHOP_INFO,
   pickup: { location: 'Kovo 11-osios g. 33, Kaunas', hours: '17:00–20:00' },
+  customerEmails: false,
 };
 
 const json = (body: unknown, status = 200) =>
@@ -50,6 +52,21 @@ describe('loadShopInfo', () => {
     expect(await loadShopInfo(fetchImpl, 'http://api.test')).toEqual({
       ...SAVED,
       pickup: { location: 'Kaunas', hours: '17:00–20:00' },
+      customerEmails: false,
     });
+  });
+
+  it.each([
+    ['be customerEmails (senas API)', { ...SAVED, pickup: SAVED_DTO.pickup }],
+    ['customerEmails ne boolean', { ...SAVED_DTO, customerEmails: 'true' }],
+    ['customerEmails false', { ...SAVED_DTO, customerEmails: false }],
+  ])('%s: laiškai pirkėjams laikomi išjungtais', async (_name, body) => {
+    const fetchImpl = vi.fn().mockResolvedValue(json(body));
+    expect((await loadShopInfo(fetchImpl, 'http://api.test')).customerEmails).toBe(false);
+  });
+
+  it('API nepasiekiamas: customerEmails false', async () => {
+    const fetchImpl = vi.fn().mockRejectedValue(new TypeError('fetch failed'));
+    expect((await loadShopInfo(fetchImpl, 'http://api.test')).customerEmails).toBe(false);
   });
 });

@@ -6,7 +6,7 @@ import {
   type PickupInfo,
   SELLER_FIELDS,
   type ShopInfo,
-  type ShopInfoDto,
+  type ShopInfoWithPickup,
   SOCIAL_NETWORKS,
   type SettingsDto,
   type SpecialOrderSettings,
@@ -80,7 +80,7 @@ export class SettingsService {
    * Parduotuvės informacija su atsiėmimu (viešas GET /shop-info ir laiškai). Tik skaito: kol
    * dokumento ar laukų nėra, numatytosios reikšmės.
    */
-  async shopInfo(): Promise<ShopInfoDto> {
+  async shopInfo(): Promise<ShopInfoWithPickup> {
     const settings = await this.settingsModel
       .findById(GLOBAL_SETTINGS_ID, { shop: 1, pickup: 1 })
       .lean<Settings>()

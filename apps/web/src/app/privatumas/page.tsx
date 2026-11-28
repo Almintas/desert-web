@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 export default async function PrivacyPage() {
-  const { seller } = await getShopInfo();
+  const { seller, customerEmails } = await getShopInfo();
   return (
     <article className="prose">
       <h1>Privatumas</h1>
@@ -43,16 +43,34 @@ export default async function PrivacyPage() {
       </p>
 
       <h2>El. laiškai</h2>
-      <p>
-        Užsakymo ir jo būsenos laiškus (pvz., kad užsakymas gautas ar paruoštas atsiimti), taip pat
-        specialaus užsakymo užklausos laiškus (gauta, patvirtinta, atmesta ar atšaukta) siunčiame
-        per „Resend“, el. laiškų siuntimo paslaugų teikėją. Per jį pardavėjui siunčiamas ir
-        pranešimas apie naują užsakymą ar užklausą su jūsų vardu, el. paštu, telefonu ir pastabomis.
-      </p>
-      <p>
-        Jūsų el. pašto adresą naudojame tik šiems laiškams ir susisiekti dėl užsakymo.
-        Naujienlaiškių ir reklamos nesiunčiame.
-      </p>
+      {customerEmails ? (
+        <>
+          <p>
+            Užsakymo ir jo būsenos laiškus (pvz., kad užsakymas gautas ar paruoštas atsiimti), taip
+            pat specialaus užsakymo užklausos laiškus (gauta, patvirtinta, atmesta ar atšaukta)
+            siunčiame per „Resend“, el. laiškų siuntimo paslaugų teikėją. Per jį pardavėjui
+            siunčiamas ir pranešimas apie naują užsakymą ar užklausą su jūsų vardu, el. paštu,
+            telefonu ir pastabomis.
+          </p>
+          <p>
+            Jūsų el. pašto adresą naudojame tik šiems laiškams ir susisiekti dėl užsakymo.
+            Naujienlaiškių ir reklamos nesiunčiame.
+          </p>
+        </>
+      ) : (
+        <>
+          <p>
+            Pardavėjui apie naują užsakymą ar užklausą pranešame el. laišku per „Resend“, el. laiškų
+            siuntimo paslaugų teikėją. Tame laiške yra jūsų vardas, el. paštas, telefonas ir
+            pastabos.
+          </p>
+          <p>
+            Laiškų pirkėjams šiuo metu nesiunčiame: užsakymo ar užklausos būseną matysite per
+            nuorodą, kurią gausite pateikę užsakymą ar užklausą. Jūsų el. pašto adresą naudojame tik
+            susisiekti dėl užsakymo ar užklausos. Naujienlaiškių ir reklamos nesiunčiame.
+          </p>
+        </>
+      )}
 
       <h2>Kam juos perduodame</h2>
       <p>

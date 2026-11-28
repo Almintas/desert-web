@@ -124,12 +124,22 @@ export const pickupInfoInputSchema = z.object({
 });
 export type PickupInfoInput = z.infer<typeof pickupInfoInputSchema>;
 
+/** Parduotuvės informacija su atsiėmimu iš nustatymų (svetainei ir laiškams). */
+export interface ShopInfoWithPickup extends ShopInfo {
+  pickup: PickupInfo;
+}
+
 /**
  * GET /shop-info (viešas, be autentifikacijos): tik tai, kas rodoma svetainėje. Kol
  * nustatymai neišsaugoti, numatytosios reikšmės (DEFAULT_SHOP_INFO, defaultPickupInfo).
  */
-export interface ShopInfoDto extends ShopInfo {
-  pickup: PickupInfo;
+export interface ShopInfoDto extends ShopInfoWithPickup {
+  /**
+   * Ar pirkėjams siunčiami laiškai (RESEND_API_KEY ir CUSTOMER_EMAILS_ENABLED=true). Nustatoma
+   * tik iš API aplinkos, admin nustatymuose nekeičiama. Svetainė pagal tai nežada (ar neneigia)
+   * laiškų; nežinant (senas API, API nepasiekiamas) laikoma false.
+   */
+  customerEmails: boolean;
 }
 
 // --- Visas nustatymų dokumentas ---

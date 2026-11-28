@@ -67,7 +67,9 @@ export default async function SpecialOrderPage() {
           <li>Didesnis kiekis progai: gimtadieniui, krikštynoms, vestuvėms ar renginiui.</li>
           <li>Kiekvienam desertui nurodytas mažiausias kiekis.</li>
           <li>
-            Pardavėjas patvirtins galutinę kainą ir atsiėmimo laiką. Apie tai parašysime el. paštu.
+            {shopInfo.customerEmails
+              ? 'Pardavėjas patvirtins galutinę kainą ir atsiėmimo laiką. Apie tai parašysime el. paštu.'
+              : 'Pardavėjas patvirtins galutinę kainą ir atsiėmimo laiką. Juos matysite užklausos puslapyje, kurio nuorodą gausite pateikę užklausą.'}
           </li>
           <li>{PAYMENT_TEXT}</li>
           <li>

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { getShopInfo } from '@/lib/shop-info';
 import {
   getCachedSpecialOrderConfig,
   SPECIAL_ORDER_PATH,
@@ -11,7 +12,11 @@ import {
  * Išjungus specialius užsakymus (ar API klaidos atveju) nerodoma.
  */
 export async function SpecialOrderTeaser({ prominent = false }: { prominent?: boolean }) {
-  if (!specialOrdersOffered(await getCachedSpecialOrderConfig())) return null;
+  const [config, { customerEmails }] = await Promise.all([
+    getCachedSpecialOrderConfig(),
+    getShopInfo(),
+  ]);
+  if (!specialOrdersOffered(config)) return null;
   if (!prominent) {
     return (
       <p className="special-teaser-line">
@@ -25,7 +30,8 @@ export async function SpecialOrderTeaser({ prominent = false }: { prominent?: bo
       <h2 id="special-teaser-heading">Reikia desertų šventei?</h2>
       <p>
         Didesnį kiekį gimtadieniui, krikštynoms ar renginiui galite užsisakyti specialiu užsakymu,
-        nelaukdami pardavimo. Kainą ir atsiėmimo laiką patvirtinsime el. paštu.
+        nelaukdami pardavimo. Kainą ir atsiėmimo laiką patvirtinsime{' '}
+        {customerEmails ? 'el. paštu' : 'užklausos puslapyje'}.
       </p>
       <p>
         <Link href={SPECIAL_ORDER_PATH} className="button primary">
