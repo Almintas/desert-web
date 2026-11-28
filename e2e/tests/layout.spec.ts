@@ -41,7 +41,7 @@ test('nėra horizontalaus slinkimo 390 px pločio ekrane (visi puslapiai)', asyn
     { specialOrder: { enabled: true, minQuantity: 1 } },
   );
   await setSpecialOrderSettings({ enabled: true, leadTimeDays: 0, maxDaysAhead: 30 });
-  const { specialOrder } = await placeSpecialOrder(
+  const { specialOrder, accessToken: specialAccessToken } = await placeSpecialOrder(
     [{ variantId: special.variants[0]!.id, quantity: 100 }],
     shopToday(),
     {
@@ -57,7 +57,14 @@ test('nėra horizontalaus slinkimo 390 px pločio ekrane (visi puslapiai)', asyn
   await expectNoHorizontalScroll(page);
   await addToCart(page, w.items[0]!, 1);
   await expectNoHorizontalScroll(page);
-  for (const path of ['/uzsakymas', `/uzsakymas/${accessToken}`, '/privatumas', '/nera-tokio']) {
+  for (const path of [
+    '/uzsakymas',
+    `/uzsakymas/${accessToken}`,
+    '/specialus-uzsakymas',
+    `/specialus-uzsakymas/${specialAccessToken}`,
+    '/privatumas',
+    '/nera-tokio',
+  ]) {
     await page.goto(`${env.webUrl}${path}`);
     await expectNoHorizontalScroll(page);
   }
