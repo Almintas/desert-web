@@ -234,6 +234,7 @@ test.describe('Dovanų pakavimas', () => {
         deliveryAvailable: current.fulfillment.deliveryAvailable,
       },
       giftWrap: { enabled: false, priceCents: 200 },
+      pickupDates: current.pickupDates,
       items: current.items.map((i) => ({
         productId: i.productId,
         variantId: i.variantId,

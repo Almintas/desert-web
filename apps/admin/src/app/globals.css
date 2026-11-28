@@ -1970,3 +1970,32 @@ details.group > summary {
 .allergen-grid .checkbox {
   min-height: 2rem;
 }
+
+/* --- Lango forma: atsiėmimo dienos --- */
+
+.pickup-date-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.pickup-date-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+}
+
+.pickup-date-row label {
+  flex: 0 1 12rem;
+}
+
+.pickup-date-row .field-error {
+  flex-basis: 100%;
+}
+
+.pickup-date-weekday {
+  min-width: 10rem;
+}

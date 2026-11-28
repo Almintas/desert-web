@@ -1,5 +1,6 @@
 import {
   type AdminSaleWindowDto,
+  formatPickupDates,
   formatPickupInfo,
   formatRelativeShopTime,
   formatShopDateTime,
@@ -7,6 +8,7 @@ import {
 } from '@desert-web/shared';
 import Link from 'next/link';
 import { PhaseBadge } from '../sale-windows/phase-badge';
+import { PickupDatesWarning } from '../sale-windows/pickup-dates-warning';
 import { WindowActions } from '../sale-windows/window-actions';
 import { stockLevel } from './window-pick';
 
@@ -47,6 +49,7 @@ export function DashboardWindowCard({
         <PhaseBadge phase={w.phase} />
       </div>
       <p className={`timing-hint phase-${w.phase}`}>{timingHint(w, now)}</p>
+      <PickupDatesWarning saleWindow={w} />
 
       <dl className="dash-facts">
         <div>
@@ -60,6 +63,10 @@ export function DashboardWindowCard({
         <div className="wide">
           <dt>Atsiėmimas</dt>
           <dd>
+            {(w.pickupDates ?? []).length > 0 ? (
+              <strong>{formatPickupDates(w.pickupDates)}</strong>
+            ) : null}
+            {(w.pickupDates ?? []).length > 0 && pickup ? ', ' : null}
             {pickup ? formatPickupInfo(pickup) : '–'}{' '}
             <Link href="/settings#pickup" className="link">
               Keisti

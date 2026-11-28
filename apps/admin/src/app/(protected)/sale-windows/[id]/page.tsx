@@ -1,8 +1,14 @@
-import { formatEur, formatPickupInfo, formatShopDateTime } from '@desert-web/shared';
+import {
+  formatEur,
+  formatPickupDate,
+  formatPickupInfo,
+  formatShopDateTime,
+} from '@desert-web/shared';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { fetchPickupInfo, fetchSaleWindow, quantitySummary } from '../data';
 import { PhaseBadge } from '../phase-badge';
+import { PickupDatesWarning } from '../pickup-dates-warning';
 import { WindowActions } from '../window-actions';
 
 export const metadata: Metadata = { title: 'Pardavimo langas' };
@@ -49,6 +55,8 @@ export default async function SaleWindowPage({
         <p className="alert info">Atšauktas langas tik skaitomas.</p>
       ) : null}
 
+      <PickupDatesWarning saleWindow={w} />
+
       {/* key: po veiksmo (redirect į tą patį puslapį) patvirtinimo būsena išvaloma. */}
       <WindowActions key={w.updatedAt} saleWindow={w} />
 
@@ -74,6 +82,14 @@ export default async function SaleWindowPage({
           <dt>Parduota</dt>
           <dd>
             {sold} / {total} vnt.
+          </dd>
+        </div>
+        <div>
+          <dt>Atsiėmimo dienos</dt>
+          <dd>
+            {(w.pickupDates ?? []).length > 0
+              ? (w.pickupDates ?? []).map((d) => <span key={d}>{formatPickupDate(d)}</span>)
+              : 'Nenurodyta'}
           </dd>
         </div>
         <div>

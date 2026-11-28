@@ -1,4 +1,4 @@
-import { formatEur, formatShopDateTime } from '@desert-web/shared';
+import { formatEur, formatPickupDate, formatShopDateTime } from '@desert-web/shared';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { fetchOrder } from '../data';
@@ -85,7 +85,11 @@ export default async function OrderPage({
         <div>
           <dt>{FULFILLMENT_LABELS[fulfillment.method]}</dt>
           <dd>
-            {fulfillment.method === 'delivery' ? (fulfillment.address ?? '—') : 'Pirkėjas atsiims'}
+            {fulfillment.method === 'delivery'
+              ? (fulfillment.address ?? '—')
+              : order.pickupDate
+                ? `Pirkėjas atsiims ${formatPickupDate(order.pickupDate)}`
+                : 'Pirkėjas atsiims'}
           </dd>
         </div>
         <div>

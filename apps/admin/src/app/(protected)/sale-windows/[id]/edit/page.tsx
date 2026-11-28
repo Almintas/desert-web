@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { fetchProductOptions, fetchSaleWindow } from '../../data';
+import { fetchPickupInfo, fetchProductOptions, fetchSaleWindow } from '../../data';
 import { PhaseBadge } from '../../phase-badge';
 import { SaleWindowForm } from '../../sale-window-form';
 
@@ -9,7 +9,11 @@ export const metadata: Metadata = { title: 'Redaguoti langą' };
 
 export default async function EditSaleWindowPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [saleWindow, products] = await Promise.all([fetchSaleWindow(id), fetchProductOptions()]);
+  const [saleWindow, products, pickup] = await Promise.all([
+    fetchSaleWindow(id),
+    fetchProductOptions(),
+    fetchPickupInfo(),
+  ]);
   // Atšauktas langas tik skaitomas.
   if (saleWindow.status === 'cancelled') redirect(`/sale-windows/${id}`);
 
@@ -33,6 +37,7 @@ export default async function EditSaleWindowPage({ params }: { params: Promise<{
         windowId={saleWindow.id}
         initial={saleWindow}
         products={products}
+        pickup={pickup}
       />
     </>
   );

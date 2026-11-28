@@ -130,6 +130,7 @@ export interface SaleWindow {
   id: string;
   title: string;
   giftWrap: GiftWrap;
+  pickupDates: string[];
   phase: 'draft' | 'upcoming' | 'open' | 'closed' | 'cancelled';
   ordersCount: number;
   items: WindowItem[];

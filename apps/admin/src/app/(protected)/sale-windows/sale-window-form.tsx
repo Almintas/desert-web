@@ -4,8 +4,15 @@ import {
   type AdminSaleWindowDto,
   centsToInput,
   formatEur,
+  formatPickupDate,
+  isCalendarDate,
   parseEurToCents,
+  PICKUP_DATES_MAX,
+  pickupDateBeforeClose,
+  type PickupInfo,
+  shopToday,
   utcToVilniusLocal,
+  vilniusLocalToUtc,
 } from '@desert-web/shared';
 import Link from 'next/link';
 import { type FormEvent, startTransition, useActionState, useRef, useState } from 'react';
@@ -34,6 +41,13 @@ interface Props {
   windowId: string | null;
   initial?: AdminSaleWindowDto;
   products: ProductOption[];
+  /** Atsiėmimo vieta ir laikas iš nustatymų (pagalbiniam tekstui); null, jei nepavyko gauti. */
+  pickup: PickupInfo | null;
+}
+
+interface DateRow {
+  key: string;
+  value: string;
 }
 
 const INVALID_PRICE = 'Netinkama kaina (pvz., 12,50)';
@@ -42,7 +56,7 @@ function FieldError({ message }: { message?: string }) {
   return message ? <span className="field-error">{message}</span> : null;
 }
 
-export function SaleWindowForm({ windowId, initial, products }: Props) {
+export function SaleWindowForm({ windowId, initial, products, pickup }: Props) {
   const action = saveSaleWindowAction.bind(null, windowId);
   const [state, dispatch, pending] = useActionState<SaleWindowFormState, FormData>(action, {});
   const keySeq = useRef(0);
@@ -52,6 +66,12 @@ export function SaleWindowForm({ windowId, initial, products }: Props) {
   const [title, setTitle] = useState(initial?.title ?? '');
   const [opensAt, setOpensAt] = useState(initial ? utcToVilniusLocal(initial.opensAt) : '');
   const [closesAt, setClosesAt] = useState(initial ? utcToVilniusLocal(initial.closesAt) : '');
+  // Naujam langui iškart viena tuščia diena (paskelbti be dienos negalima).
+  // eslint-disable-next-line react-hooks/refs -- eilučių raktų skaitiklis; lazy initializer vykdomas tik pirmo render metu
+  const [pickupDates, setPickupDates] = useState<DateRow[]>(() => {
+    const dates = initial?.pickupDates ?? [];
+    return (dates.length > 0 ? dates : ['']).map((value) => ({ key: nextKey(), value }));
+  });
   const [giftWrapEnabled, setGiftWrapEnabled] = useState(initial?.giftWrap.enabled ?? false);
   const [giftWrapPrice, setGiftWrapPrice] = useState(
     initial && initial.giftWrap.priceCents > 0 ? centsToInput(initial.giftWrap.priceCents) : '',
@@ -155,6 +175,26 @@ export function SaleWindowForm({ windowId, initial, products }: Props) {
       : errors['giftWrap.priceCents'];
   const giftWrapPriceCents = parseEurToCents(giftWrapPrice);
 
+  // Uždarymo diena (Vilniaus kalendorius): ankstesnės atsiėmimo dienos netinka.
+  const closesUtc = closesAt ? vilniusLocalToUtc(closesAt) : null;
+  const closeDay = closesUtc ? shopToday(closesUtc) : undefined;
+  const dateError = (row: DateRow, index: number): string | undefined => {
+    const server = errors[`pickupDates.${index}`];
+    if (server) return server;
+    if (!isCalendarDate(row.value) || !closesUtc) return undefined;
+    if (pickupDateBeforeClose([row.value], closesUtc)) {
+      return 'Atsiėmimo diena negali būti ankstesnė už lango uždarymo dieną.';
+    }
+    if (pickupDates.some((other, i) => i < index && other.value === row.value)) {
+      return 'Ši diena jau pridėta';
+    }
+    return undefined;
+  };
+  const updateDate = (key: string, value: string) => {
+    setPickupDates((rows) => rows.map((r) => (r.key === key ? { ...r, value } : r)));
+    dismiss('pickupDates', ...Object.keys(errors).filter((k) => k.startsWith('pickupDates.')));
+  };
+
   return (
     <form className="form window-form" onSubmit={onSubmit} noValidate>
       {state.error ? (
@@ -209,6 +249,72 @@ export function SaleWindowForm({ windowId, initial, products }: Props) {
       {/* Kol kas tik atsiėmimas (vieta ir laikas nustatymuose): pristatymas lieka duomenų
           modelyje, bet išjungtas. */}
       <FieldError message={errors.fulfillment} />
+
+      <fieldset>
+        <legend>Atsiėmimo dienos</legend>
+        <p className="hint" id="pickup-dates-hint">
+          Kurią dieną (ar dienas) pirkėjai atsiims užsakymus. Kai dienų kelios, pirkėjas pasirenka
+          vieną. Atsiėmimo laikas ir vieta – nustatymuose
+          {pickup ? ` (${pickup.hours}, ${pickup.location})` : ''}.{' '}
+          <Link href="/settings#pickup">Keisti nustatymuose</Link>
+        </p>
+        <ul className="pickup-date-rows">
+          {pickupDates.map((row, index) => {
+            const message = dateError(row, index);
+            return (
+              <li key={row.key} className="pickup-date-row">
+                <label>
+                  <span className="visually-hidden">Atsiėmimo diena {index + 1}</span>
+                  <input
+                    type="date"
+                    name="pickupDates"
+                    value={row.value}
+                    min={closeDay}
+                    onChange={(e) => updateDate(row.key, e.target.value)}
+                    aria-invalid={Boolean(message)}
+                    aria-describedby="pickup-dates-hint"
+                  />
+                </label>
+                <span className="muted small pickup-date-weekday">
+                  {isCalendarDate(row.value) ? formatPickupDate(row.value) : ''}
+                </span>
+                <button
+                  type="button"
+                  className="button secondary small"
+                  onClick={() => {
+                    setPickupDates((rows) => rows.filter((r) => r.key !== row.key));
+                    dismiss(
+                      'pickupDates',
+                      ...Object.keys(errors).filter((k) => k.startsWith('pickupDates.')),
+                    );
+                  }}
+                  aria-label={`Pašalinti atsiėmimo dieną ${index + 1}`}
+                >
+                  Pašalinti
+                </button>
+                <FieldError message={message} />
+              </li>
+            );
+          })}
+        </ul>
+        <FieldError message={errors.pickupDates} />
+        {pickupDates.length < PICKUP_DATES_MAX ? (
+          <div>
+            <button
+              type="button"
+              className="button secondary small"
+              onClick={() => setPickupDates((rows) => [...rows, { key: nextKey(), value: '' }])}
+            >
+              + Pridėti dieną
+            </button>
+          </div>
+        ) : (
+          <p className="hint">Daugiausia {PICKUP_DATES_MAX} atsiėmimo dienos.</p>
+        )}
+        {pickupDates.every((r) => !r.value) ? (
+          <p className="hint">Be atsiėmimo dienos langą galima išsaugoti tik kaip juodraštį.</p>
+        ) : null}
+      </fieldset>
 
       <fieldset>
         <legend>Dovanų pakavimas</legend>

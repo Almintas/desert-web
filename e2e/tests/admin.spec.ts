@@ -1,4 +1,11 @@
-import { DEFAULT_PICKUP_INFO, formatPickupInfo, utcToVilniusLocal } from '@desert-web/shared';
+import {
+  addCalendarDays,
+  DEFAULT_PICKUP_INFO,
+  formatPickupDate,
+  formatPickupInfo,
+  shopToday,
+  utcToVilniusLocal,
+} from '@desert-web/shared';
 import {
   adminApi,
   createProduct,
@@ -82,31 +89,63 @@ test.describe('Admin', () => {
     await expect(images.locator('.image-tile img')).toHaveCount(2);
   });
 
-  test('lango skelbimas: atsiėmimo laukų lange nėra, paskelbiama iškart', async ({ page }) => {
+  test('lango skelbimas: be atsiėmimo dienos nepaskelbiama, su diena paskelbiama', async ({
+    page,
+  }) => {
     await resetWindows();
     const product = await createProduct(`Medaus tortas ${Date.now()}`);
     await loginAdmin(page);
     await page.goto(`${env.adminUrl}/sale-windows/new`);
 
-    // Atsiėmimo vieta ir laikas nustatymuose, ne lange.
+    // Atsiėmimo vieta ir laikas nustatymuose, ne lange (pagalbiniame tekste rodomos reikšmės).
     await expect(page.getByRole('group', { name: 'Atsiėmimas' })).toHaveCount(0);
     await expect(page.getByLabel(/Atsiėmimo vieta|Atsiimti nuo|Atsiimti iki/)).toHaveCount(0);
+    const dates = page.getByRole('group', { name: 'Atsiėmimo dienos' });
+    await expect(dates).toContainText(
+      `Atsiėmimo laikas ir vieta – nustatymuose (${DEFAULT_PICKUP_INFO.hours}, ${DEFAULT_PICKUP_INFO.location})`,
+    );
 
+    const closesAt = new Date(Date.now() + 48 * 3600e3);
     const title = `Savaitgalio pardavimas ${Date.now()}`;
     await page.getByLabel('Pavadinimas').fill(title);
     await page.getByLabel('Atidaroma').fill(utcToVilniusLocal(new Date(Date.now() + 24 * 3600e3)));
-    await page.getByLabel('Uždaroma').fill(utcToVilniusLocal(new Date(Date.now() + 48 * 3600e3)));
+    await page.getByLabel('Uždaroma').fill(utcToVilniusLocal(closesAt));
     await page
       .getByRole('combobox', { name: 'Produktas', exact: true })
       .selectOption({ label: product.name });
     await page.getByRole('combobox', { name: 'Variantas', exact: true }).selectOption({ index: 1 });
     await page.getByLabel('Kaina').fill('25,00');
     await page.getByLabel('Kiekis pardavimui', { exact: true }).fill('12');
+    // Juodraštis be dienos išsaugomas.
     await page.getByRole('button', { name: 'Sukurti juodraštį' }).click();
     await expect(page).toHaveURL(/\/sale-windows\/[a-f0-9]{24}\?done=created/);
     await expect(page.locator('.summary')).toContainText(
       `Atsiėmimas${formatPickupInfo(DEFAULT_PICKUP_INFO)}`,
     );
+    await expect(page.locator('.summary')).toContainText('Atsiėmimo dienosNenurodyta');
+
+    // Paskelbti be dienos negalima: klaida su nuoroda į redagavimą.
+    await page.getByRole('button', { name: 'Paskelbti' }).click();
+    await page.getByRole('button', { name: 'Taip, paskelbti' }).click();
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'Pridėk bent vieną atsiėmimo dieną' }),
+    ).toBeVisible();
+    await page.getByRole('link', { name: 'Pridėti atsiėmimo dieną →' }).click();
+    await expect(page).toHaveURL(/\/edit$/);
+
+    // Diena prieš uždarymą: klaida prie dienos; kita diena po uždarymo tinka.
+    const closeDay = shopToday(closesAt);
+    const day = page.getByLabel('Atsiėmimo diena 1');
+    await day.fill(addCalendarDays(closeDay, -1));
+    await expect(dates).toContainText(
+      'Atsiėmimo diena negali būti ankstesnė už lango uždarymo dieną.',
+    );
+    const pickupDate = addCalendarDays(closeDay, 1);
+    await day.fill(pickupDate);
+    await expect(dates).toContainText(formatPickupDate(pickupDate));
+    await page.getByRole('button', { name: 'Išsaugoti' }).click();
+    await expect(page).toHaveURL(/done=saved/);
+    await expect(page.locator('.summary')).toContainText(formatPickupDate(pickupDate));
 
     await page.getByRole('button', { name: 'Paskelbti' }).click();
     await page.getByRole('button', { name: 'Taip, paskelbti' }).click();

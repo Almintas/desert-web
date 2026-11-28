@@ -64,10 +64,16 @@ export async function fetchPickupInfo(): Promise<PickupInfo | null> {
   }
 }
 
-/** Atsiėmimo sąrašas: neatšaukti lango užsakymai pagal pirkėjo vardą. */
-export async function fetchPickupList(windowId: string): Promise<AdminPickupOrderDto[]> {
-  return apiFetch<AdminPickupOrderDto[]>(
-    `/admin/orders/pickup-list?saleWindowId=${encodeURIComponent(windowId)}`,
-    { token: await token() },
-  );
+/** Atsiėmimo sąrašas: neatšaukti lango užsakymai pagal pirkėjo vardą (vienai dienai arba visi). */
+export async function fetchPickupList(
+  windowId: string,
+  pickupDate?: string,
+): Promise<AdminPickupOrderDto[]> {
+  const query = new URLSearchParams({
+    saleWindowId: windowId,
+    ...(pickupDate ? { pickupDate } : {}),
+  });
+  return apiFetch<AdminPickupOrderDto[]>(`/admin/orders/pickup-list?${query.toString()}`, {
+    token: await token(),
+  });
 }

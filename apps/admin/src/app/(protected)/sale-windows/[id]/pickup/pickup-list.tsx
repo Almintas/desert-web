@@ -1,6 +1,11 @@
 'use client';
 
-import { type AdminPickupOrderDto, formatEur, telHref } from '@desert-web/shared';
+import {
+  type AdminPickupOrderDto,
+  formatEur,
+  formatPickupDayShort,
+  telHref,
+} from '@desert-web/shared';
 import Link from 'next/link';
 import { useActionState, useMemo, useState } from 'react';
 import { PAYMENT_STATUS_LABELS } from '../../../orders/labels';
@@ -90,9 +95,12 @@ function CompleteButton({ order, windowId }: { order: AdminPickupOrderDto; windo
 export function PickupList({
   orders,
   windowId,
+  showDate = false,
 }: {
   orders: AdminPickupOrderDto[];
   windowId: string;
+  /** Rodomos visų dienų eilutės: prie kiekvienos jos atsiėmimo diena. */
+  showDate?: boolean;
 }) {
   const [query, setQuery] = useState('');
   const [showCompleted, setShowCompleted] = useState(false);
@@ -196,6 +204,9 @@ export function PickupList({
                 <Link href={`/orders/${o.id}`} className="muted">
                   {o.orderNumber}
                 </Link>
+                {showDate && o.pickupDate ? (
+                  <span className="badge">{formatPickupDayShort(o.pickupDate)}</span>
+                ) : null}
               </p>
               <ItemList order={o} />
               {o.notes ? <p className="pickup-notes">Pastabos: {o.notes}</p> : null}
@@ -235,7 +246,10 @@ export function PickupList({
               </td>
               <td>
                 {o.customer.name}
-                <span className="print-nr">{o.orderNumber}</span>
+                <span className="print-nr">
+                  {o.orderNumber}
+                  {showDate && o.pickupDate ? ` · ${formatPickupDayShort(o.pickupDate)}` : ''}
+                </span>
               </td>
               <td className="nowrap">{o.customer.phone}</td>
               <td>

@@ -8,6 +8,8 @@ export interface SaleWindowFormState {
   fieldErrors?: Record<string, string>;
   /** WINDOW_HAS_ORDERS: nuoroda į to lango užsakymų sąrašą. */
   ordersHref?: string;
+  /** PICKUP_DATE_*: nuoroda į lango redagavimą (atsiėmimo dienoms pridėti). */
+  editHref?: string;
 }
 
 /** Produktas prekių pasirinkimui formoje. */

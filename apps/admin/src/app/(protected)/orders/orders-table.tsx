@@ -4,7 +4,9 @@ import {
   type AdminOrderListItemDto,
   type BulkOrderStatus,
   formatEur,
+  formatPickupDayShort,
   formatShopDateTime,
+  pickupWeekday,
   isFinalOrderStatus,
 } from '@desert-web/shared';
 import Link from 'next/link';
@@ -129,7 +131,7 @@ export function OrdersTable({
               <th scope="col">Pirkėjas</th>
               <th scope="col">Suma</th>
               <th scope="col">Vnt.</th>
-              <th scope="col">Būdas</th>
+              <th scope="col">Atsiėmimas</th>
               {showWindow ? <th scope="col">Langas</th> : null}
             </tr>
           </thead>
@@ -173,7 +175,16 @@ export function OrdersTable({
                       </span>
                     ) : null}
                   </td>
-                  <td>{FULFILLMENT_LABELS[o.fulfillmentMethod]}</td>
+                  <td className="nowrap">
+                    {o.pickupDate ? (
+                      <>
+                        {formatPickupDayShort(o.pickupDate)}
+                        <span className="muted small">{pickupWeekday(o.pickupDate)}</span>
+                      </>
+                    ) : (
+                      FULFILLMENT_LABELS[o.fulfillmentMethod]
+                    )}
+                  </td>
                   {showWindow ? (
                     <td>
                       <Link href={`/sale-windows/${o.saleWindow.id}`}>{o.saleWindow.title}</Link>

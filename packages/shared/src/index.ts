@@ -7,6 +7,7 @@ export * from './slug';
 export * from './customer';
 export * from './turnstile';
 export * from './shop';
+export * from './pickup-dates';
 export * from './sale-window';
 export * from './order-status';
 export * from './special-order-status';

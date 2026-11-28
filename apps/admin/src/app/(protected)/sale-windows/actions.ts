@@ -88,6 +88,11 @@ function readSaleWindowForm(formData: FormData) {
       : 'Įvesk kainą';
   }
 
+  const pickupDates = formData
+    .getAll('pickupDates')
+    .map((v) => (typeof v === 'string' ? v.trim() : ''))
+    .filter(Boolean);
+
   const input = {
     title: text(formData, 'title'),
     opensAt: date('opensAt'),
@@ -99,9 +104,11 @@ function readSaleWindowForm(formData: FormData) {
       enabled: giftWrapEnabled,
       priceCents: giftWrapPriceCents ?? (giftWrapEnabled ? Number.NaN : 0),
     },
+    // Tuščios dienų eilutės praleidžiamos (juodraštis gali būti be dienų).
+    pickupDates,
     items,
   };
-  return { input, errors, variantIds };
+  return { input, errors, variantIds, pickupDates };
 }
 
 /** Sukuria (windowId = null) arba atnaujina langą. Sėkmės atveju nukreipia į lango puslapį. */
@@ -111,7 +118,7 @@ export async function saveSaleWindowAction(
   formData: FormData,
 ): Promise<SaleWindowFormState> {
   const token = await adminToken();
-  const { input, errors, variantIds } = readSaleWindowForm(formData);
+  const { input, errors, variantIds, pickupDates } = readSaleWindowForm(formData);
 
   const parsed = adminSaleWindowInputSchema.safeParse(input);
   const fieldErrors: Record<string, string> = { ...errors };
@@ -133,7 +140,11 @@ export async function saveSaleWindowAction(
   } catch (error) {
     if (error instanceof ApiError) {
       if (error.status === 401) redirect('/auth/clear');
-      return saleWindowApiErrorState(error, (id) => variantIds.indexOf(id));
+      return saleWindowApiErrorState(
+        error,
+        (id) => variantIds.indexOf(id),
+        (date) => pickupDates.indexOf(date),
+      );
     }
     return { error: 'Nepavyko susisiekti su serveriu. Bandyk vėliau.' };
   }
@@ -163,6 +174,9 @@ export async function saleWindowCommandAction(
       const state = saleWindowApiErrorState(error);
       if (error.code === 'WINDOW_HAS_ORDERS') {
         return { ...state, ordersHref: `/orders?window=${encodeURIComponent(windowId)}` };
+      }
+      if (error.code === 'PICKUP_DATE_REQUIRED' || error.code === 'PICKUP_DATE_BEFORE_CLOSE') {
+        return { ...state, editHref: `/sale-windows/${encodeURIComponent(windowId)}/edit` };
       }
       return state;
     }

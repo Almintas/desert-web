@@ -1,4 +1,9 @@
-import { formatPickupInfo } from '@desert-web/shared';
+import {
+  defaultPickupDate,
+  formatPickupDate,
+  formatPickupInfo,
+  shopToday,
+} from '@desert-web/shared';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { fetchPickupInfo, fetchPickupList, fetchSaleWindow } from '../../data';
@@ -6,11 +11,30 @@ import { PickupList } from './pickup-list';
 
 export const metadata: Metadata = { title: 'Atsiėmimo sąrašas' };
 
-export default async function PickupPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const [w, orders, pickup] = await Promise.all([
-    fetchSaleWindow(id),
-    fetchPickupList(id),
+/** `?diena=visos`: visų dienų užsakymai. */
+const ALL_DAYS = 'visos';
+
+export default async function PickupPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ diena?: string }>;
+}) {
+  const [{ id }, { diena }] = await Promise.all([params, searchParams]);
+  const w = await fetchSaleWindow(id);
+  const dates = w.pickupDates ?? [];
+  // Kelios dienos: numatyta artimiausia (šiandien ar vėliau), kitaip paskutinė.
+  const selected =
+    dates.length <= 1
+      ? (dates[0] ?? null)
+      : diena === ALL_DAYS
+        ? null
+        : dates.includes(diena ?? '')
+          ? diena!
+          : defaultPickupDate(dates, shopToday());
+  const [orders, pickup] = await Promise.all([
+    fetchPickupList(id, dates.length > 1 ? (selected ?? undefined) : undefined),
     fetchPickupInfo(),
   ]);
 
@@ -20,13 +44,41 @@ export default async function PickupPage({ params }: { params: Promise<{ id: str
         <Link href={`/sale-windows/${w.id}`}>← {w.title}</Link>
       </p>
       <div className="page-header pickup-header">
-        <h1>Atsiėmimo sąrašas</h1>
+        <h1>Atsiėmimo sąrašas{selected ? `: ${formatPickupDate(selected)}` : ''}</h1>
         <p className="muted">
           {w.title}
           {pickup ? ` · ${formatPickupInfo(pickup)}` : ''}
+          {dates.length > 1 && !selected ? ' · visos dienos' : ''}
         </p>
       </div>
-      <PickupList orders={orders} windowId={w.id} />
+      {dates.length > 1 ? (
+        <nav className="tabs screen-only" aria-label="Atsiėmimo diena">
+          {dates.map((d) => (
+            <Link
+              key={d}
+              href={`/sale-windows/${w.id}/pickup?diena=${d}`}
+              className={selected === d ? 'tab active' : 'tab'}
+              aria-current={selected === d ? 'page' : undefined}
+            >
+              {formatPickupDate(d)}
+            </Link>
+          ))}
+          <Link
+            href={`/sale-windows/${w.id}/pickup?diena=${ALL_DAYS}`}
+            className={selected === null ? 'tab active' : 'tab'}
+            aria-current={selected === null ? 'page' : undefined}
+          >
+            Visos dienos
+          </Link>
+        </nav>
+      ) : null}
+      {/* key: perjungus dieną paieška ir filtrai išvalomi. */}
+      <PickupList
+        key={selected ?? ALL_DAYS}
+        orders={orders}
+        windowId={w.id}
+        showDate={dates.length > 1 && !selected}
+      />
     </>
   );
 }
