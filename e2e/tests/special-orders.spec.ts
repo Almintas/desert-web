@@ -1,4 +1,10 @@
-import { addCalendarDays, shopToday, vilniusLocalToUtc } from '@desert-web/shared';
+import {
+  addCalendarDays,
+  parsePickupHours,
+  type SettingsDto,
+  shopToday,
+  vilniusLocalToUtc,
+} from '@desert-web/shared';
 import {
   adminApi,
   createProduct,
@@ -69,7 +75,18 @@ test.describe('Specialūs užsakymai (admin)', () => {
     await page.getByRole('button', { name: 'Patvirtinti', exact: true }).click();
     await expect(page.getByLabel('Galutinė suma, €')).toHaveValue('240,00');
     await expect(page.getByLabel('Atsiėmimo diena')).toHaveValue(desiredDate);
+    // Vieta ir (jei „HH:MM–HH:MM“) laikas iš anksto užpildyti iš atsiėmimo nustatymų.
+    const { pickup } = await adminApi<SettingsDto>('GET', '/admin/settings');
+    await expect(page.getByLabel('Atsiėmimo vieta')).toHaveValue(pickup.location);
+    const hours = parsePickupHours(pickup.hours);
+    if (hours) {
+      await expect(page.getByLabel(/^Nuo/)).toHaveValue(hours.from);
+      await expect(page.getByLabel(/^Iki/)).toHaveValue(hours.to);
+    }
     // Be laiko ir vietos: formos klaidos, būsena nesikeičia.
+    await page.getByLabel(/^Nuo/).fill('');
+    await page.getByLabel(/^Iki/).fill('');
+    await page.getByLabel('Atsiėmimo vieta').fill('');
     await page.getByRole('button', { name: 'Patvirtinti užklausą' }).click();
     await expect(page.getByText('Patikrink pažymėtus laukus.')).toBeVisible();
     await expect(page.getByText('Įvesk atsiėmimo vietą')).toBeVisible();

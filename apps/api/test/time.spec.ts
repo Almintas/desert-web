@@ -5,6 +5,7 @@ import {
   isShopToday,
   getShopYear,
   isCalendarDate,
+  parsePickupHours,
   shopToday,
   utcToVilniusLocal,
   vilniusLocalToUtc,
@@ -172,4 +173,21 @@ describe('formatRelativeShopTime (Europe/Vilnius)', () => {
     expect(isShopToday('2026-12-18T21:59:00Z', now)).toBe(true);
     expect(isShopToday('2026-12-18T22:01:00Z', now)).toBe(false);
   });
+});
+
+describe('parsePickupHours', () => {
+  it.each([
+    ['17:00–20:00', { from: '17:00', to: '20:00' }],
+    ['9:30 - 12:00', { from: '09:30', to: '12:00' }],
+    [' 10:00—14:15 ', { from: '10:00', to: '14:15' }],
+  ])('„%s“', (hours, expected) => {
+    expect(parsePickupHours(hours)).toEqual(expected);
+  });
+
+  it.each(['Pirm.–penkt. 17:00–20:00', '17:00', '20:00–17:00', '24:00–25:00', '10:60–11:00', ''])(
+    '„%s“: null',
+    (hours) => {
+      expect(parsePickupHours(hours)).toBeNull();
+    },
+  );
 });

@@ -94,6 +94,24 @@ export function defaultPickupInfo(seller: Pick<SellerDetails, 'address'>): Picku
 /** Kol nustatymai neišsaugoti ar API nepasiekiamas (web). */
 export const DEFAULT_PICKUP_INFO: PickupInfo = defaultPickupInfo(DEFAULT_SHOP_INFO.seller);
 
+const PICKUP_HOURS_RANGE = /^\s*(\d{1,2}):(\d{2})\s*[–—-]\s*(\d{1,2}):(\d{2})\s*$/;
+
+/**
+ * Atsiėmimo laikas iš nustatymų, jei jis tiksliai „HH:MM–HH:MM“ (brūkšnys, ilgas brūkšnys ar
+ * minusas, tarpai leidžiami): { from: '17:00', to: '20:00' }. Kitaip (pvz., „Pirm.–penkt.
+ * 17:00–20:00“, neegzistuojantis laikas ar pabaiga ne vėliau pradžios) null.
+ */
+export function parsePickupHours(hours: string): { from: string; to: string } | null {
+  const m = PICKUP_HOURS_RANGE.exec(hours);
+  if (!m) return null;
+  const [fh, fm, th, tm] = m.slice(1).map(Number) as [number, number, number, number];
+  if (fh > 23 || th > 23 || fm > 59 || tm > 59) return null;
+  if (th * 60 + tm <= fh * 60 + fm) return null;
+  const hhmm = (h: number, min: number) =>
+    `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+  return { from: hhmm(fh, fm), to: hhmm(th, tm) };
+}
+
 /** „Kovo 11-osios g. 33, Kaunas, 17:00–20:00“ (po etiketės „Atsiėmimas:“). */
 export function formatPickupInfo(pickup: PickupInfo): string {
   return `${pickup.location}, ${pickup.hours}`;

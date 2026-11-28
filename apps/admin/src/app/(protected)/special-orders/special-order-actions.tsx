@@ -6,6 +6,8 @@ import {
   centsToInput,
   formatEur,
   isFinalSpecialOrderStatus,
+  parsePickupHours,
+  type PickupInfo,
 } from '@desert-web/shared';
 import { useActionState, useState } from 'react';
 import { specialOrderAction } from './actions';
@@ -18,8 +20,19 @@ function FieldError({ message }: { message?: string }) {
 /**
  * Veiksmai pagal leidžiamus perėjimus (SPECIAL_ORDER_TRANSITIONS): naujai užklausai
  * patvirtinti / atmesti / atšaukti, patvirtintai įvykdyti / atšaukti. Galutinėms nieko.
+ *
+ * Patvirtinimo formoje vieta iš anksto užpildoma atsiėmimo vieta iš nustatymų, o laikas, jei
+ * nustatymuose jis „HH:MM–HH:MM“ (abu galima keisti).
  */
-export function SpecialOrderActions({ specialOrder }: { specialOrder: AdminSpecialOrderDto }) {
+export function SpecialOrderActions({
+  specialOrder,
+  pickup,
+}: {
+  specialOrder: AdminSpecialOrderDto;
+  /** Atsiėmimas iš nustatymų; null, jei nepavyko gauti. */
+  pickup: PickupInfo | null;
+}) {
+  const pickupHours = pickup ? parsePickupHours(pickup.hours) : null;
   const action = specialOrderAction.bind(null, specialOrder.id);
   const [state, dispatch, pending] = useActionState<SpecialOrderActionState, FormData>(action, {});
   const [selected, setSelected] = useState<SpecialOrderCommand | null>(null);
@@ -28,9 +41,9 @@ export function SpecialOrderActions({ specialOrder }: { specialOrder: AdminSpeci
     totalPrice: centsToInput(specialOrder.estimatedTotalCents),
     adminMessage: '',
     pickupDate: specialOrder.desiredDate,
-    pickupFrom: '',
-    pickupTo: '',
-    pickupLocation: '',
+    pickupFrom: pickupHours?.from ?? '',
+    pickupTo: pickupHours?.to ?? '',
+    pickupLocation: pickup?.location ?? '',
   });
   const [reason, setReason] = useState('');
 

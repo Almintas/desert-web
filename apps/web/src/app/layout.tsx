@@ -11,6 +11,11 @@ import { SocialLinks } from '@/components/social-links';
 import { Wordmark } from '@/components/wordmark';
 import { SHOP_DESCRIPTION } from '@/lib/shop';
 import { getShopInfo } from '@/lib/shop-info';
+import {
+  getCachedSpecialOrderConfig,
+  SPECIAL_ORDER_PATH,
+  specialOrdersOffered,
+} from '@/lib/special-orders';
 import { bodyFont, displayFont, headingFont } from './fonts';
 import './globals.css';
 
@@ -45,7 +50,12 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   // Pardavėjo duomenys ir socialiniai tinklai iš admin nustatymų (API klaida: numatytieji).
-  const { seller, social } = await getShopInfo();
+  // Specialaus užsakymo nuoroda tik kai jie priimami (talpinama 60 s; API klaida: nerodoma).
+  const [{ seller, social }, specialConfig] = await Promise.all([
+    getShopInfo(),
+    getCachedSpecialOrderConfig(),
+  ]);
+  const specialOffered = specialOrdersOffered(specialConfig);
   return (
     <html
       lang="lt"
@@ -56,8 +66,15 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           Pereiti prie turinio
         </a>
         <header className="site-header">
-          <div className="site-header-inner">
+          <div className={`site-header-inner${specialOffered ? ' with-nav' : ''}`}>
             <Wordmark href="/" />
+            {specialOffered ? (
+              <nav aria-label="Pagrindinė navigacija">
+                <Link href={SPECIAL_ORDER_PATH} className="header-link">
+                  Specialus užsakymas
+                </Link>
+              </nav>
+            ) : null}
           </div>
         </header>
         <main id="turinys" className="container">

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Hero } from '@/components/hero';
 import { OrderSteps } from '@/components/order-steps';
+import { SpecialOrderTeaser } from '@/components/special-order-teaser';
 import { Storefront, UpcomingProducts } from '@/components/storefront';
 import { WindowTabs } from '@/components/window-tabs';
 import { SHOP_DESCRIPTION, SHOP_NAME } from '@/lib/shop';
@@ -44,6 +45,7 @@ export default async function HomePage({
           <h2>Šiuo metu nepavyksta pasiekti parduotuvės</h2>
           <p>Pabandykite dar kartą po kelių minučių.</p>
         </section>
+        <SpecialOrderTeaser />
       </>
     );
   }
@@ -69,6 +71,7 @@ export default async function HomePage({
         ) : (
           <p className="notice">Prekės netrukus atsiras.</p>
         )}
+        <SpecialOrderTeaser />
       </>
     );
   }
@@ -85,6 +88,7 @@ export default async function HomePage({
           </p>
         </header>
         <OrderSteps saleWindow={upcoming} pickup={pickup} upcoming />
+        <SpecialOrderTeaser prominent />
         <UpcomingProducts saleWindow={upcoming} />
       </>
     );
@@ -97,6 +101,7 @@ export default async function HomePage({
         <h2>Šiuo metu užsakymų nepriimame</h2>
         <p>Kepame ir planuojame kitą pardavimą. Užsukite netrukus!</p>
       </section>
+      <SpecialOrderTeaser prominent />
     </>
   );
 }

@@ -8,6 +8,7 @@ import {
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from '../../orders/labels';
+import { fetchPickupInfo } from '../../sale-windows/data';
 import { fetchSpecialOrder } from '../data';
 import { SPECIAL_ORDER_STATUS_LABELS } from '../labels';
 import { SpecialOrderActions } from '../special-order-actions';
@@ -30,7 +31,7 @@ export default async function SpecialOrderPage({
   searchParams: Promise<{ done?: string }>;
 }) {
   const [{ id }, { done }] = await Promise.all([params, searchParams]);
-  const so = await fetchSpecialOrder(id);
+  const [so, pickup] = await Promise.all([fetchSpecialOrder(id), fetchPickupInfo()]);
   const doneMessage = done ? DONE_MESSAGES[done] : undefined;
   const { customer, confirmation } = so;
 
@@ -64,7 +65,7 @@ export default async function SpecialOrderPage({
       ) : null}
 
       {/* key: po veiksmo būsena išvaloma. */}
-      <SpecialOrderActions key={so.updatedAt} specialOrder={so} />
+      <SpecialOrderActions key={so.updatedAt} specialOrder={so} pickup={pickup} />
 
       <dl className="summary">
         <div className="wide">

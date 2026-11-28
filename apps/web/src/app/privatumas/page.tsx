@@ -18,7 +18,10 @@ export default async function PrivacyPage() {
   return (
     <article className="prose">
       <h1>Privatumas</h1>
-      <p>Trumpai ir paprastai: ką sužinome apie jus, kai užsakote, ir ką su tuo darome.</p>
+      <p>
+        Trumpai ir paprastai: ką sužinome apie jus, kai užsakote ar pateikiate specialaus užsakymo
+        užklausą, ir ką su tuo darome.
+      </p>
 
       <h2>Kokius duomenis renkame</h2>
       <ul>
@@ -27,6 +30,11 @@ export default async function PrivacyPage() {
         <li>telefono numerį,</li>
         <li>užsakymo turinį ir jūsų pastabas, jei jas parašote.</li>
       </ul>
+      <p>
+        Pateikdami specialaus užsakymo užklausą (didesniam kiekiui) nurodote tuos pačius
+        kontaktinius duomenis, taip pat pageidaujamą datą, norimus desertus ir pastabas. Juos
+        saugome ir naudojame tam pačiam tikslui kaip ir užsakymų duomenis.
+      </p>
 
       <h2>Kam juos naudojame</h2>
       <p>
@@ -36,9 +44,10 @@ export default async function PrivacyPage() {
 
       <h2>El. laiškai</h2>
       <p>
-        Užsakymo ir jo būsenos laiškus (pvz., kad užsakymas gautas ar paruoštas atsiimti) siunčiame
+        Užsakymo ir jo būsenos laiškus (pvz., kad užsakymas gautas ar paruoštas atsiimti), taip pat
+        specialaus užsakymo užklausos laiškus (gauta, patvirtinta, atmesta ar atšaukta) siunčiame
         per „Resend“, el. laiškų siuntimo paslaugų teikėją. Per jį pardavėjui siunčiamas ir
-        pranešimas apie naują užsakymą su jūsų vardu, el. paštu, telefonu ir pastabomis.
+        pranešimas apie naują užsakymą ar užklausą su jūsų vardu, el. paštu, telefonu ir pastabomis.
       </p>
       <p>
         Jūsų el. pašto adresą naudojame tik šiems laiškams ir susisiekti dėl užsakymo.
@@ -57,8 +66,8 @@ export default async function PrivacyPage() {
         Reklaminių ar sekimo slapukų nenaudojame.
       </p>
       <p>
-        Užsakymo formą nuo robotų saugo „Cloudflare Turnstile“: pateikiant užsakymą Cloudflare
-        patikrina naršyklę ir jos IP adresą.
+        Užsakymo ir užklausos formas nuo robotų saugo „Cloudflare Turnstile“: pateikiant užsakymą ar
+        užklausą Cloudflare patikrina naršyklę ir jos IP adresą.
       </p>
 
       <h2>Kaip su mumis susisiekti</h2>
