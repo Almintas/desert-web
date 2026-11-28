@@ -61,7 +61,7 @@ pnpm --filter @desert-web/api admin:create --email tu@example.com --reset-passwo
 
 ### Papildomi desertai į esamą DB
 
-`products:add` prideda 5 desertus iš `apps/api/src/scripts/extra-products.ts`. Nieko netrina; jau esami (pagal slug) praleidžiami, todėl galima ir produkcijoje:
+`products:add` prideda pavyzdinius desertus iš `apps/api/src/scripts/extra-products.ts` (vystymui). Nieko netrina; jau esami (pagal slug) praleidžiami. Su `NODE_ENV=production` jis (kaip ir `seed`) nepasileidžia, nebent sąmoningai nurodai `--allow-production`. Niekada nedėk jo į pre-deploy komandą:
 
 ```bash
 pnpm turbo run build --filter=@desert-web/api
@@ -131,15 +131,14 @@ Vienam workspace: `pnpm turbo run lint --filter=@desert-web/web`. Lint klaidas, 
 
 ### API → Railway
 
+Railway nustatymų šaltinis yra **`railway.json`** repo šaknyje (config as code): build ir start komandos, watch paths, pre-deploy komanda (tik `db:indexes`), healthcheck `/health`, restart policy (`ON_FAILURE`, 5 kartai) ir `sleepApplication: false`. Railway kode nurodytas reikšmes taiko pirmenybiškai prieš dashboard, todėl **nustatymus keisk `railway.json`, ne dashboard'e** (dashboard'e jie nebūna atnaujinami ir gali rodyti senas reikšmes).
+
+- Serverless / App Sleeping turi būti **išjungtas** (`sleepApplication: false`): miegantis API pirmam lankytojui reikštų šaltą startą, o pagrindinis puslapis be API neatsiveria. Jei dashboard'e jis vis dar rodomas įjungtas, išjunk ir ten.
+- Railway „Config as Code“ pažymėtas kaip pasenęs (esamiems servisams veikia iki 2027-01-01, rekomenduojama Infrastructure as Code). Iki tol reikės perkelti šiuos nustatymus.
+
 1. New Project → Deploy from GitHub → `desert-web`.
-2. Service Settings:
-   - **Root Directory:** palik tuščią (repo šaknis, kad veiktų workspace).
-   - **Build Command:** `pnpm turbo run build --filter=@desert-web/api`
-   - **Start Command:** `pnpm --filter @desert-web/api start`
-   - **Healthcheck Path:** `/health`
-   - **Watch Paths:** `apps/api/**`, `packages/shared/**` (kad nebūtų perdiegiama keičiant tik frontendą)
+2. Service Settings: **Root Directory** palik tuščią (repo šaknis, kad veiktų workspace ir būtų rastas `railway.json`). Kitų build / deploy laukų dashboard'e pildyti nereikia. Jei anksčiau buvo nustatyta Pre-deploy Command su `products:add`, ją ištrink (kodas ją vis tiek perrašo).
 3. Variables: `NODE_ENV=production`, `MONGODB_URI`, `CORS_ORIGIN` (web ir admin adresai per kablelį), laiškams `RESEND_API_KEY`, `ORDER_NOTIFY_EMAIL`, `ADMIN_URL` ir kt. (žr. [Užsakymų laiškai](#užsakymų-laiškai-resend)), `INTERNAL_API_SECRET` (žr. [Admin prisijungimas](#admin-prisijungimas)), `TURNSTILE_SECRET_KEY` (žr. [Apsauga nuo robotų](#užsakymų-apsauga-nuo-robotų)), `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` (žr. [Produktų nuotraukos](#produktų-nuotraukos-cloudinary)). `PORT` Railway nustato pats. Neprivalomi: `ADMIN_SESSION_TTL_DAYS`, `ADMIN_LOGIN_RATE_LIMIT`, `ADMIN_LOGIN_RATE_WINDOW_SECONDS`, `CLOUDINARY_FOLDER`, `ORDER_RATE_*`, `ORDER_ACCESS_RATE_*`, `TRUST_X_REAL_IP`.
-   - **Pre-deploy Command:** `pnpm --filter @desert-web/api db:indexes`
 4. Settings → Networking → Generate Domain (arba prijunk `api.tavodomenas.lt`).
 
 #### Admin prisijungimas
@@ -258,7 +257,7 @@ pnpm turbo run build --filter=@desert-web/api
 pnpm --filter @desert-web/api db:indexes
 ```
 
-Paleisk **prieš pirmą produkcinį paleidimą ir po kiekvieno schemų pakeitimo**. Paprasčiausia nustatyti jį kaip Railway Pre-deploy Command (žr. aukščiau). Skriptas naudoja `createIndexes`: trūkstamus indeksus sukuria, esamų netrina.
+Paleisk **prieš pirmą produkcinį paleidimą ir po kiekvieno schemų pakeitimo**. Railway jį paleidžia pats prieš kiekvieną deploy (`preDeployCommand` faile `railway.json`). Skriptas naudoja `createIndexes`: trūkstamus indeksus sukuria, esamų netrina.
 
 MongoDB Atlas → Network Access: leisk prisijungti iš Railway (paprasčiausia `0.0.0.0/0` su stipriu slaptažodžiu).
 

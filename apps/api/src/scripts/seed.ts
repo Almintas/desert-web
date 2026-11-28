@@ -2,19 +2,19 @@
  * Užpildo DB pavyzdiniais duomenimis vystymui.
  * Paleidimas: pnpm --filter @desert-web/api build && pnpm --filter @desert-web/api seed
  *
- * DĖMESIO: ištrina visus produktus ir pardavimo langus. Nenaudoti produkcinėje DB.
+ * DĖMESIO: ištrina visus produktus ir pardavimo langus. Su NODE_ENV=production nepaleidžiamas,
+ * nebent nurodyta --allow-production.
  */
 import mongoose from 'mongoose';
 import { Product, ProductSchema } from '../products/product.schema';
 import { SaleWindow, SaleWindowSchema } from '../sale-windows/sale-window.schema';
 import { EXTRA_PRODUCTS } from './extra-products';
+import { assertNotProduction } from './production-guard';
 
 async function main() {
   const uri = process.env.MONGODB_URI;
+  assertNotProduction('seed');
   if (!uri) throw new Error('MONGODB_URI is missing (in .env)');
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('Seed is not allowed in production');
-  }
 
   await mongoose.connect(uri, { dbName: process.env.MONGODB_DB_NAME?.trim() || undefined });
   const ProductModel = mongoose.model(Product.name, ProductSchema);

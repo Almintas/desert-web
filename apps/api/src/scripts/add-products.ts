@@ -1,7 +1,8 @@
 /**
  * Prideda EXTRA_PRODUCTS (žr. extra-products.ts) prie esamos DB. Nieko netrina ir
  * nekeičia: produktai, kurių slug jau yra, praleidžiami, todėl saugu paleisti kelis kartus.
- * Galima ir produkcijoje.
+ * Tik vystymui: su NODE_ENV=production nepaleidžiamas, nebent nurodyta --allow-production
+ * (ir niekada ne kaip pre-deploy komanda).
  *
  * Paleidimas: pnpm turbo run build --filter=@desert-web/api && pnpm --filter @desert-web/api products:add
  */
@@ -9,8 +10,10 @@ import { productInputSchema } from '@desert-web/shared';
 import mongoose from 'mongoose';
 import { Product, ProductSchema } from '../products/product.schema';
 import { EXTRA_PRODUCTS } from './extra-products';
+import { assertNotProduction } from './production-guard';
 
 async function main() {
+  assertNotProduction('products:add');
   const uri = process.env.MONGODB_URI;
   if (!uri) throw new Error('MONGODB_URI is missing');
 
