@@ -214,6 +214,11 @@ function calendarNoon(date: string): Date {
   return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12));
 }
 
+/** „2026-12-20“ -> „gruodžio 20 d.“ (be savaitės dienos; tinka po „nuo“, „iki“). */
+export function formatCalendarDay(date: string): string {
+  return calendarDayFormatter.format(calendarNoon(date)).replace(/(\d+) d\./, '$1 d.');
+}
+
 /** „2026-12-20“ -> „gruodžio 20 d., sekmadienis“ (be laiko zonos poslinkio). */
 export function formatCalendarDate(date: string): string {
   const noon = calendarNoon(date);

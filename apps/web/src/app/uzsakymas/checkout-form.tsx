@@ -22,6 +22,7 @@ import {
   useState,
 } from 'react';
 import { AllergenLine } from '@/components/allergens';
+import { ContactFields } from '@/components/contact-fields';
 import { ProductImage } from '@/components/product-image';
 import { Stepper } from '@/components/stepper';
 import { preloadTurnstile, Turnstile, type TurnstileHandle } from '@/components/turnstile';
@@ -162,6 +163,7 @@ export function CheckoutForm({
     startTransition(() => dispatch(formData));
   }
 
+  // Vardas, el. paštas ir telefonas: ContactFields; čia tik pastabos.
   const field = (name: CheckoutField) => ({
     id: `field-${name}`,
     name,
@@ -169,10 +171,7 @@ export function CheckoutForm({
     onChange: (e: { target: { value: string } }) =>
       setValues((v) => ({ ...v, [name]: e.target.value })),
     'aria-invalid': fieldErrors[name] ? true : undefined,
-    'aria-describedby':
-      [fieldErrors[name] ? `error-${name}` : '', name === 'phone' ? 'hint-phone' : '']
-        .filter(Boolean)
-        .join(' ') || undefined,
+    'aria-describedby': fieldErrors[name] ? `error-${name}` : undefined,
   });
 
   const fieldError = (name: CheckoutField) =>
@@ -337,38 +336,11 @@ export function CheckoutForm({
           <legend>
             <h2>Jūsų kontaktai</h2>
           </legend>
-          <div className="field">
-            <label htmlFor="field-name">Vardas</label>
-            <input {...field('name')} autoComplete="name" maxLength={100} required />
-            {fieldError('name')}
-          </div>
-          <div className="field">
-            <label htmlFor="field-email">El. paštas</label>
-            <input
-              {...field('email')}
-              type="email"
-              autoComplete="email"
-              inputMode="email"
-              maxLength={200}
-              required
-            />
-            {fieldError('email')}
-          </div>
-          <div className="field">
-            <label htmlFor="field-phone">Telefonas</label>
-            <input
-              {...field('phone')}
-              type="tel"
-              autoComplete="tel"
-              inputMode="tel"
-              maxLength={20}
-              required
-            />
-            <p className="hint" id="hint-phone">
-              +370 6xx xxxxx
-            </p>
-            {fieldError('phone')}
-          </div>
+          <ContactFields
+            values={values}
+            errors={fieldErrors}
+            onChange={(name, value) => setValues((v) => ({ ...v, [name]: value }))}
+          />
           <div className="field">
             <label htmlFor="field-notes">
               Pastabos <span className="optional">(nebūtina)</span>

@@ -6,9 +6,16 @@ import {
   ORDER_ITEM_ERROR_CODES,
   type OrderItemProblemDto,
 } from '@desert-web/shared';
-import { ApiError, apiFetch, TOO_MANY_REQUESTS_MESSAGE } from '@/lib/api';
+import { ApiError, apiFetch } from '@/lib/api';
 import { forwardedClientHeaders } from '@/lib/client-headers';
 import { ordersDisabledReason, webEnv } from '@/lib/env';
+import {
+  NETWORK_ERROR_MESSAGE,
+  SHOP_ERROR_MESSAGE,
+  TOO_MANY_REQUESTS_MESSAGE,
+  TURNSTILE_FAILED_MESSAGE,
+  TURNSTILE_UNAVAILABLE_MESSAGE,
+} from '@/lib/order-errors';
 import { loadCurrentWindows } from '@/lib/window';
 import type { CheckoutField, CheckoutState } from './checkout-state';
 
@@ -18,10 +25,6 @@ const FIELD_BY_PATH: Record<string, CheckoutField> = {
   'customer.phone': 'phone',
   'fulfillment.notes': 'notes',
 };
-
-const TURNSTILE_FAILED_MESSAGE = 'Nepavyko patvirtinti, kad esate ne robotas. Bandykite dar kartą.';
-const TURNSTILE_UNAVAILABLE_MESSAGE =
-  'Šiuo metu nepavyksta patikrinti užklausos. Bandykite dar kartą po minutės.';
 
 /** Serverio konfigūracijos klaida (ne pirkėjo): detalės tik serverio loguose. */
 const ORDER_UNAVAILABLE_MESSAGE = 'Užsakymo pateikti nepavyko. Bandykite vėliau.';
@@ -127,10 +130,7 @@ export async function placeOrderAction(
     // Bet kokia klaida rodoma formoje (niekada ne bendras klaidos puslapis).
     if (!(error instanceof ApiError)) {
       console.error('[web] POST /orders failed', error);
-      return {
-        status: 'error',
-        message: 'Nepavyko susisiekti su parduotuve. Patikrinkite ryšį ir bandykite dar kartą.',
-      };
+      return { status: 'error', message: NETWORK_ERROR_MESSAGE };
     }
     const code = error.code;
     if (code === 'SALE_WINDOW_CLOSED' || code === 'SALE_WINDOW_NOT_FOUND') {
@@ -186,10 +186,7 @@ export async function placeOrderAction(
       console.error(
         '[web] API rejected POST /orders: FORBIDDEN_CLIENT (check INTERNAL_API_SECRET)',
       );
-      return {
-        status: 'error',
-        message: 'Parduotuvėje įvyko klaida. Bandykite dar kartą po minutės.',
-      };
+      return { status: 'error', message: SHOP_ERROR_MESSAGE };
     }
     if (error.status === 400) {
       const issues =
@@ -206,10 +203,7 @@ export async function placeOrderAction(
     if (error.status >= 500) console.error('[web] POST /orders', error.status, error.body);
     return {
       status: 'error',
-      message:
-        error.status >= 500
-          ? 'Parduotuvėje įvyko klaida. Bandykite dar kartą po minutės.'
-          : error.message,
+      message: error.status >= 500 ? SHOP_ERROR_MESSAGE : error.message,
     };
   }
 

@@ -23,8 +23,7 @@ function messageFrom(body: unknown, status: number): string {
   return `Užklausa nepavyko (${status})`;
 }
 
-/** Per daug bandymų (API 429): rodoma vietoje, ne klaidos puslapis. */
-export const TOO_MANY_REQUESTS_MESSAGE = 'Per daug bandymų. Pabandykite po kelių minučių.';
+export { TOO_MANY_REQUESTS_MESSAGE } from './order-errors';
 
 export interface ApiRequestOptions {
   method?: 'GET' | 'POST';

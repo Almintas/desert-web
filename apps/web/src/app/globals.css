@@ -1869,3 +1869,211 @@ fieldset.checkout-section.locked {
   font-size: 0.9rem;
   color: var(--accent);
 }
+
+/* --- Specialus užsakymas (forma) --- */
+
+.special-page {
+  max-width: 760px;
+}
+
+.special-intro {
+  margin-bottom: 1.25rem;
+}
+
+.special-intro p {
+  margin-bottom: 0.4rem;
+}
+
+.special-facts {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.2rem;
+}
+
+.special-form,
+.special-fieldset {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.special-fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.special-fieldset:disabled {
+  opacity: 0.6;
+}
+
+.special-products,
+.special-variants {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.special-products {
+  margin-top: 1rem;
+}
+
+.special-product {
+  padding: 1rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.special-product:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.special-product-head {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 0.85rem;
+  align-items: start;
+}
+
+.special-product-head .product-image {
+  border-radius: var(--radius-sm);
+}
+
+.special-product-name {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.special-product-min {
+  margin: 0.15rem 0 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.special-product-description {
+  margin: 0.35rem 0 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.special-product-info .allergens {
+  margin: 0.35rem 0 0;
+}
+
+.special-variants {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.special-variant {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.5rem 0.5rem 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+.special-variant > p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.special-variant.unavailable {
+  opacity: 0.65;
+}
+
+.special-variant-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.special-variant-name {
+  font-weight: 600;
+}
+
+.special-variant-note {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.qty-input .stepper-button {
+  width: 44px;
+  height: 44px;
+}
+
+.qty-input .stepper-button:disabled {
+  color: #b9aaa3;
+  cursor: not-allowed;
+}
+
+/* 1.1rem (> 16px): iOS nepriartina lauko fokusuojant. */
+.qty-input-value {
+  width: 3.75rem;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.qty-input-value::placeholder {
+  color: #b9aaa3;
+}
+
+.qty-input-value:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.qty-input:has([aria-invalid='true']) {
+  border-color: var(--error);
+  box-shadow: 0 0 0 1px var(--error);
+}
+
+.special-estimate {
+  margin-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.special-estimate p:last-child {
+  margin: 0.2rem 0 0;
+}
+
+.char-count {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 600px) {
+  .special-product-head {
+    grid-template-columns: 160px minmax(0, 1fr);
+    gap: 1.1rem;
+  }
+
+  .special-variants {
+    margin-left: calc(160px + 1.1rem);
+  }
+}
+
+@media (min-width: 1024px) {
+  .special-page {
+    margin: 0 auto;
+  }
+}
