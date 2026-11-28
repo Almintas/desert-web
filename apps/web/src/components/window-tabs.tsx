@@ -1,4 +1,4 @@
-import type { PublicSaleWindowDto } from '@desert-web/shared';
+import { formatPickupDates, type PublicSaleWindowDto } from '@desert-web/shared';
 import Link from 'next/link';
 import { formatDateTime } from '@/lib/format';
 import { ScrollRow } from './scroll-row';
@@ -29,6 +29,11 @@ export function WindowTabs({
               >
                 <span className="window-tab-title">{w.title}</span>
                 <span className="window-tab-meta">iki {formatDateTime(w.closesAt)}</span>
+                {(w.pickupDates ?? []).length > 0 ? (
+                  <span className="window-tab-meta">
+                    atsiėmimas {formatPickupDates(w.pickupDates, true)}
+                  </span>
+                ) : null}
               </Link>
             </li>
           ))}

@@ -4,6 +4,7 @@ import {
   formatPickupDates,
   formatPickupDayShort,
   formatPickupLine,
+  formatPickupSummary,
 } from '@desert-web/shared';
 
 const NBSP_D = ' d.';
@@ -37,6 +38,13 @@ describe('atsiėmimo dienų tekstai', () => {
       t('gruodžio 23 d. (trečiadienį), 17:00–20:00, Kovo 11-osios g. 33, Kaunas'),
     );
     expect(formatPickupLine(null, pickup)).toBe('Kovo 11-osios g. 33, Kaunas, 17:00–20:00');
+    expect(formatPickupSummary(['2026-12-23', '2026-12-24'], pickup)).toBe(
+      t('gruodžio 23 arba 24 d., 17:00–20:00, Kovo 11-osios g. 33, Kaunas'),
+    );
+    expect(formatPickupSummary(['2026-12-23'], pickup)).toBe(
+      formatPickupLine('2026-12-23', pickup),
+    );
+    expect(formatPickupSummary([], pickup)).toBe('Kovo 11-osios g. 33, Kaunas, 17:00–20:00');
   });
 
   it('numatytoji atsiėmimo sąrašo diena: artimiausia nuo šiandien, kitaip paskutinė', () => {

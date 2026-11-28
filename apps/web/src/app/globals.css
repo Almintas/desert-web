@@ -2199,3 +2199,67 @@ fieldset.checkout-section.locked {
   text-align: center;
   color: var(--muted);
 }
+
+/* --- Užsakymas: atsiėmimo dienos pasirinkimas --- */
+
+.pickup-options {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.pickup-option {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 48px;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pickup-option:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.pickup-option input {
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.pickup-choice .field-error {
+  margin-top: 0.5rem;
+}
+
+/* --- Užsakymo puslapis: kada atsiimti --- */
+
+.pickup-hero {
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius);
+  background: var(--success-soft);
+  border: 1px solid #bcd8c2;
+}
+
+.pickup-hero p {
+  margin: 0;
+}
+
+.pickup-hero-when {
+  font-size: 1.15rem;
+  line-height: 1.4;
+}
+
+.pickup-hero-when strong {
+  color: var(--success);
+}
+
+.pickup-hero-where {
+  margin-top: 0.2rem !important;
+  color: var(--muted);
+}

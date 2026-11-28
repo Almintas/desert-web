@@ -111,6 +111,7 @@ export class OrderNotificationsService {
         notes: order.fulfillment.notes ?? null,
       },
       pickup,
+      pickupDate: order.pickupDate ?? null,
       cancellationReason: order.cancellation?.reason || null,
       orderUrl: this.webUrl ? `${this.webUrl}/uzsakymas/${order.accessToken}` : null,
       adminOrderUrl: this.adminUrl ? `${this.adminUrl}/orders/${id}` : null,

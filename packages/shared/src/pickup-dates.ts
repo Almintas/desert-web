@@ -129,3 +129,13 @@ export function defaultPickupDate(dates: readonly string[], today: string): stri
   const sorted = [...dates].sort();
   return sorted.find((d) => d >= today) ?? sorted.at(-1) ?? null;
 }
+
+/**
+ * Atsiėmimas pagal lango dienas: viena diena kaip formatPickupLine; kelios: „gruodžio 23 arba
+ * 24 d., 17:00–20:00, Kovo 11-osios g. 33, Kaunas“; be dienų (seni langai): vieta ir laikas.
+ */
+export function formatPickupSummary(dates: readonly string[], pickup: PickupInfo): string {
+  if (dates.length === 0) return formatPickupInfo(pickup);
+  if (dates.length === 1) return formatPickupLine(dates[0], pickup);
+  return `${formatPickupDates(dates)}, ${pickup.hours}, ${pickup.location}`;
+}

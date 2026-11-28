@@ -1,4 +1,10 @@
-import { formatPickupInfo, type PickupInfo, type PublicSaleWindowDto } from '@desert-web/shared';
+import {
+  formatPickupDates,
+  formatPickupInfo,
+  formatPickupLine,
+  type PickupInfo,
+  type PublicSaleWindowDto,
+} from '@desert-web/shared';
 import { formatDateTime, formatOnDateTime } from '@/lib/format';
 
 /**
@@ -36,9 +42,36 @@ export function OrderSteps({
       </li>
       <li>
         <span>
-          Atsiėmimas: <strong>{formatPickupInfo(pickup)}</strong>. Sumokėsite vietoje
+          <PickupStep dates={saleWindow.pickupDates ?? []} pickup={pickup} />
         </span>
       </li>
     </ol>
+  );
+}
+
+/**
+ * Trečias žingsnis: kada ir kur atsiimti. Kelios dienos: diena pasirenkama užsakant.
+ * Seni langai be dienų: tik vieta ir laikas.
+ */
+function PickupStep({ dates, pickup }: { dates: string[]; pickup: PickupInfo }) {
+  if (dates.length === 0) {
+    return (
+      <>
+        Atsiėmimas: <strong>{formatPickupInfo(pickup)}</strong>. Sumokėsite vietoje
+      </>
+    );
+  }
+  if (dates.length === 1) {
+    return (
+      <>
+        Atsiimkite <strong>{formatPickupLine(dates[0], pickup)}</strong>. Sumokėsite vietoje
+      </>
+    );
+  }
+  return (
+    <>
+      Atsiimkite <strong>{formatPickupDates(dates)}</strong> ({pickup.hours}), {pickup.location}.
+      Dieną pasirinksite užsakydami, sumokėsite vietoje
+    </>
   );
 }

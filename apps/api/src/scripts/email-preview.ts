@@ -62,6 +62,7 @@ const sample: OrderEmailData = {
     notes: 'Atvažiuosiu apie 15 val.\nJei galima, makaronus be riešutų.',
   },
   pickup: DEFAULT_PICKUP_INFO,
+  pickupDate: '2026-12-23',
   cancellationReason: null,
   orderUrl: 'https://desertai.lt/uzsakymas/AbCdEfGhIjKlMnOpQrStUvWxYz012345',
   adminOrderUrl: 'https://admin.desertai.lt/orders/665f1c2e8b3a4d0012345678',

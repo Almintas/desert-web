@@ -24,6 +24,7 @@ const FIELD_BY_PATH: Record<string, CheckoutField> = {
   'customer.email': 'email',
   'customer.phone': 'phone',
   'fulfillment.notes': 'notes',
+  pickupDate: 'pickupDate',
 };
 
 /** Serverio konfigūracijos klaida (ne pirkėjo): detalės tik serverio loguose. */
@@ -95,6 +96,8 @@ export async function placeOrderAction(
     },
     items: parseItems(text(formData, 'items')),
     fulfillment: { method: 'pickup' as const, notes: notes || undefined },
+    // Tik kai lange kelios dienos (viena nustatoma API pusėje).
+    pickupDate: text(formData, 'pickupDate').trim() || undefined,
     turnstileToken: text(formData, 'turnstileToken').trim() || undefined,
   };
 
@@ -161,6 +164,18 @@ export async function placeOrderAction(
         message: error.message,
         window: saleWindow,
         variantIds: problemsFrom(error.body).map((p) => p.variantId),
+      };
+    }
+    if (code === 'INVALID_PICKUP_DATE') {
+      // Dienos galėjo pasikeisti: grąžinam naują lango vaizdą, kad pirkėjas pasirinktų iš naujų.
+      const current = await loadCurrentWindows();
+      const saleWindow = current?.openWindows.find((w) => w.id === windowId);
+      if (!saleWindow) return { status: 'closed', message: CLOSED_MESSAGE };
+      return {
+        status: 'error',
+        message: 'Pasirinkite atsiėmimo dieną.',
+        fieldErrors: { pickupDate: error.message },
+        window: saleWindow,
       };
     }
     if (code === 'IDEMPOTENCY_CONFLICT') {

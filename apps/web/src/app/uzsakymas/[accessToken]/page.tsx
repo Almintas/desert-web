@@ -1,4 +1,11 @@
-import { formatEur, type OrderAccessDto, type OrderStatus, PAYMENT_TEXT } from '@desert-web/shared';
+import {
+  formatEur,
+  formatPickupDay,
+  type OrderAccessDto,
+  type OrderStatus,
+  PAYMENT_TEXT,
+  pickupWeekday,
+} from '@desert-web/shared';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -83,6 +90,19 @@ export default async function OrderPage({ params }: { params: Promise<{ accessTo
         <p className={`status-pill status-${order.status}`}>{STATUS_LABELS[order.status]}</p>
       </header>
 
+      {!cancelled && order.status !== 'completed' && order.pickupDate ? (
+        <section className="pickup-hero" aria-label="Atsiėmimas">
+          <p className="pickup-hero-when">
+            Atsiimkite{' '}
+            <strong>
+              {formatPickupDay(order.pickupDate)} ({pickupWeekday(order.pickupDate)}),{' '}
+              {pickup.hours}
+            </strong>
+          </p>
+          <p className="pickup-hero-where">{pickup.location}</p>
+        </section>
+      ) : null}
+
       {cancelled ? (
         <div className="alert error" role="status">
           <p className="alert-title">Šis užsakymas atšauktas.</p>
@@ -155,7 +175,7 @@ export default async function OrderPage({ params }: { params: Promise<{ accessTo
       {cancelled ? null : (
         <section className="checkout-section" aria-labelledby="pickup-heading">
           <h2 id="pickup-heading">Atsiėmimas ir apmokėjimas</h2>
-          <PickupInfo pickup={pickup} />
+          <PickupInfo pickup={pickup} date={order.pickupDate ?? null} />
           <dl className="pickup-info">
             <div>
               <dt>Apmokėjimas</dt>

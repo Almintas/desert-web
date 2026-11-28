@@ -3,7 +3,8 @@
 import {
   canGiftWrap,
   formatEur,
-  formatPickupInfo,
+  formatPickupDate,
+  formatPickupSummary,
   PAYMENT_TEXT,
   type PickupInfo,
   type PublicSaleWindowDto,
@@ -64,7 +65,15 @@ export function CheckoutForm({
   const [saleWindow, setSaleWindow] = useState(initialWindow);
   const cart = useCart(saleWindow);
   const [state, dispatch, pending] = useActionState(placeOrderAction, INITIAL);
-  const [values, setValues] = useState<Values>({ name: '', email: '', phone: '', notes: '' });
+  const [values, setValues] = useState<Values>({
+    name: '',
+    email: '',
+    phone: '',
+    notes: '',
+    pickupDate: '',
+  });
+  /** Naršyklės patikra: kelių dienų lange diena nepasirinkta. */
+  const [pickupDateMissing, setPickupDateMissing] = useState(false);
   const [requestId, setRequestId] = useState<string | null>(null);
   const [cartChanges, setCartChanges] = useState<string[]>([]);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
@@ -122,6 +131,13 @@ export function CheckoutForm({
       }
       case 'error':
         if (state.resetRequestId) setRequestId(resetRequestId(saleWindow.id));
+        if (state.window) {
+          setSaleWindow(state.window);
+          // Pasirinkta diena galėjo dingti: pirkėjas renkasi iš naujų.
+          if (!(state.window.pickupDates ?? []).includes(values.pickupDate)) {
+            setValues((v) => ({ ...v, pickupDate: '' }));
+          }
+        }
         break;
     }
 
@@ -130,7 +146,7 @@ export function CheckoutForm({
       const invalid = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
       (invalid ?? messageRef.current)?.focus();
     });
-  }, [state, cart, router, saleWindow.id]);
+  }, [state, cart, router, saleWindow.id, values.pickupDate]);
 
   const closed = state.status === 'closed';
   const done = state.status === 'success';
@@ -141,6 +157,14 @@ export function CheckoutForm({
     const items = new Map(saleWindow.items.map((i) => [i.variantId, i]));
     if (pending || submitting.current || done || closed || !requestId || !turnstileToken) return;
     if (cart.lines.length === 0) return;
+    // Kelios atsiėmimo dienos: be pasirinkimo nesiunčiam (API vis tiek atmestų).
+    if (pickupDates.length > 1 && !pickupDates.includes(values.pickupDate)) {
+      setPickupDateMissing(true);
+      requestAnimationFrame(() =>
+        formRef.current?.querySelector<HTMLElement>('input[name="pickupDate"]')?.focus(),
+      );
+      return;
+    }
     submitting.current = true;
     setCartChanges([]);
     const formData = new FormData(event.currentTarget);
@@ -182,6 +206,11 @@ export function CheckoutForm({
     ) : null;
 
   useStickyTop(summaryRef, cart.ready);
+
+  const pickupDates = saleWindow.pickupDates ?? [];
+  const pickupDateError = pickupDateMissing
+    ? 'Pasirinkite atsiėmimo dieną.'
+    : fieldErrors.pickupDate;
 
   if (!cart.ready) {
     return <p className="muted">Įkeliamas krepšelis…</p>;
@@ -303,7 +332,11 @@ export function CheckoutForm({
               </p>
             </>
           )}
-          <CheckoutFacts saleWindow={saleWindow} pickup={pickup} />
+          <CheckoutFacts
+            saleWindow={saleWindow}
+            pickup={pickup}
+            selectedDate={pickupDates.includes(values.pickupDate) ? values.pickupDate : null}
+          />
           {empty && !selected ? null : (
             <p className="allergy-note">
               {/* Pastaba rodoma visada; kontaktai tik užpildyti (tušti laukai praleidžiami). */}
@@ -327,6 +360,43 @@ export function CheckoutForm({
           <p className="alert info locked-note" id="contacts-locked">
             Pirmiausia pasirinkite kiekį – tada galėsite įvesti savo duomenis.
           </p>
+        ) : null}
+        {pickupDates.length > 1 ? (
+          <fieldset
+            className={`checkout-section pickup-choice${empty ? ' locked' : ''}`}
+            disabled={done || empty}
+            aria-describedby={pickupDateError ? 'error-pickupDate' : undefined}
+          >
+            <legend>
+              <h2>Atsiėmimo diena</h2>
+            </legend>
+            <p className="muted small">
+              Atsiėmimas {pickup.hours}, {pickup.location}.
+            </p>
+            <div className="pickup-options">
+              {pickupDates.map((d) => (
+                <label key={d} className="pickup-option">
+                  <input
+                    type="radio"
+                    name="pickupDate"
+                    value={d}
+                    checked={values.pickupDate === d}
+                    onChange={() => {
+                      setValues((v) => ({ ...v, pickupDate: d }));
+                      setPickupDateMissing(false);
+                    }}
+                    required
+                  />
+                  <span>{formatPickupDate(d)}</span>
+                </label>
+              ))}
+            </div>
+            {pickupDateError ? (
+              <p className="field-error" id="error-pickupDate" role="alert">
+                {pickupDateError}
+              </p>
+            ) : null}
+          </fieldset>
         ) : null}
         <fieldset
           className={`checkout-section${empty ? ' locked' : ''}`}
@@ -428,14 +498,19 @@ function useStickyTop(ref: RefObject<HTMLElement | null>, ready: boolean) {
 function CheckoutFacts({
   saleWindow,
   pickup,
+  selectedDate,
 }: {
   saleWindow: PublicSaleWindowDto;
   pickup: PickupInfo;
+  /** Pasirinkta diena (kai lange kelios); null: dar nepasirinkta. */
+  selectedDate: string | null;
 }) {
+  const dates = saleWindow.pickupDates ?? [];
   return (
     <ul className="checkout-facts">
       <li>
-        <strong>Atsiėmimas:</strong> {formatPickupInfo(pickup)}
+        <strong>Atsiėmimas:</strong>{' '}
+        {formatPickupSummary(selectedDate ? [selectedDate] : dates, pickup)}
       </li>
       <li>{PAYMENT_TEXT}</li>
       <li>Užsakymai priimami iki {formatDateTime(saleWindow.closesAt)}</li>

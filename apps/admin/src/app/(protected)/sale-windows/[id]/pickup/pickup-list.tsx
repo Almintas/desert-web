@@ -96,11 +96,13 @@ export function PickupList({
   orders,
   windowId,
   showDate = false,
+  emptyText = 'Šiame lange užsakymų nėra.',
 }: {
   orders: AdminPickupOrderDto[];
   windowId: string;
   /** Rodomos visų dienų eilutės: prie kiekvienos jos atsiėmimo diena. */
   showDate?: boolean;
+  emptyText?: string;
 }) {
   const [query, setQuery] = useState('');
   const [showCompleted, setShowCompleted] = useState(false);
@@ -169,7 +171,7 @@ export function PickupList({
       </div>
 
       {orders.length === 0 ? (
-        <p className="muted screen-only">Šiame lange užsakymų nėra.</p>
+        <p className="muted screen-only">{emptyText}</p>
       ) : visible.length === 0 ? (
         <p className="muted screen-only">
           {!query.trim()

@@ -32,6 +32,7 @@ const data = (overrides: Partial<OrderEmailData> = {}): OrderEmailData => ({
   totalCents: 1250,
   fulfillment: { method: 'pickup', address: null, notes: null },
   pickup: { location: 'Vilnius, Gedimino pr. 1', hours: '17:00–20:00' },
+  pickupDate: null,
   cancellationReason: null,
   seller: {
     name: 'Ieva Pardavėja',
@@ -264,5 +265,19 @@ describe('Užsakymų laiškų šablonai', () => {
     expect(escapeHtml(`<a href="x">'&'</a>`)).toBe(
       '&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;',
     );
+  });
+  it('atsiėmimo diena visuose pirkėjo laiškuose ir pardavėjui', () => {
+    const withDate = data({ pickupDate: '2026-12-23' });
+    const line = 'gruodžio 23 d. (trečiadienį), 17:00–20:00, Vilnius, Gedimino pr. 1';
+    const emails = [
+      renderCustomerOrderReceived(withDate),
+      renderCustomerOrderStatus(withDate, 'confirmed'),
+      renderCustomerOrderStatus(withDate, 'ready'),
+      renderSellerNewOrder(withDate),
+    ];
+    for (const e of emails) {
+      expect(e.text).toContain(`Atsiėmimas: ${line}`);
+      expect(e.html).toContain(line);
+    }
   });
 });

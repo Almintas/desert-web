@@ -78,6 +78,7 @@ export default async function PickupPage({
         orders={orders}
         windowId={w.id}
         showDate={dates.length > 1 && !selected}
+        emptyText={dates.length > 1 && selected ? 'Šią dieną užsakymų nėra.' : undefined}
       />
     </>
   );

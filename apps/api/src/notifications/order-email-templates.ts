@@ -1,7 +1,7 @@
 import {
   type FulfillmentMethod,
   formatEur,
-  formatPickupInfo,
+  formatPickupLine,
   PAYMENT_TEXT,
   type PickupInfo,
   type SellerDetails,
@@ -58,6 +58,8 @@ export interface OrderEmailData {
   fulfillment: { method: FulfillmentMethod; address: string | null; notes: string | null };
   /** Atsiėmimo vieta ir laikas iš nustatymų (bendri visiems langams). */
   pickup: PickupInfo;
+  /** Atsiėmimo diena „YYYY-MM-DD“ (užsakymo kopija); seni užsakymai: null. */
+  pickupDate: string | null;
   cancellationReason: string | null;
   /** `${WEB_URL}/uzsakymas/<accessToken>`; null, jei WEB_URL nenustatytas. */
   orderUrl: string | null;
@@ -111,7 +113,8 @@ function fulfillmentRows(data: OrderEmailData): [string, string][] {
   if (data.fulfillment.method === 'delivery') {
     return [['Pristatymo adresas', data.fulfillment.address ?? 'Bus patikslintas']];
   }
-  return [['Atsiėmimas', formatPickupInfo(data.pickup)]];
+  // „gruodžio 23 d. (antradienį), 17:00–20:00, vieta“; be dienos: vieta ir laikas.
+  return [['Atsiėmimas', formatPickupLine(data.pickupDate, data.pickup)]];
 }
 
 // --- Pirkėjui: užsakymas gautas ---

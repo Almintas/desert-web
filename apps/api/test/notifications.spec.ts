@@ -195,6 +195,26 @@ describe('Užsakymų laiškai (visi įjungti)', () => {
       expect(toSeller.html).not.toContain(order.accessToken);
     });
 
+    it('lango atsiėmimo diena patenka į užsakymo laiškus', async () => {
+      const w = await createSaleWindow(ctx, {
+        items: [{ productId: cake.productId, variantId: cake.variantIds[0]!, priceCents: 1250 }],
+        deliveryAvailable: false,
+        pickupDates: ['2030-12-23'],
+      });
+      const customer = uniqueCustomer();
+      const res = await http()
+        .post('/orders')
+        .send(orderBody(w._id, [{ variantId: cake.variantIds[0]!, quantity: 1 }], { customer }));
+      expect(res.status).toBe(201);
+      const sent = await settled();
+      expect(sent).toHaveLength(2);
+      for (const m of sent) {
+        expect(m.text).toContain(
+          'Atsiėmimas: gruodžio 23 d. (pirmadienį), 17:00–20:00, Kovo 11-osios g. 33, Kaunas',
+        );
+      }
+    });
+
     it('idempotentiškas pakartojimas (tas pats clientRequestId) laiškų nesiunčia', async () => {
       const order = await placeOrder();
       expect(await settled()).toHaveLength(2);

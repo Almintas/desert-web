@@ -1,7 +1,7 @@
 import type { OrderItemProblemDto, PublicSaleWindowDto } from '@desert-web/shared';
 
 /** Laukai, kurių klaidos rodomos prie pačių laukų. */
-export type CheckoutField = 'name' | 'email' | 'phone' | 'notes';
+export type CheckoutField = 'name' | 'email' | 'phone' | 'notes' | 'pickupDate';
 
 /** Server Action atsakymas (useActionState būsena). */
 export type CheckoutState =
@@ -14,6 +14,8 @@ export type CheckoutState =
       fieldErrors?: Partial<Record<CheckoutField, string>>;
       /** Užklausos ID jau panaudotas kitam užsakymui: naršyklė turi sugeneruoti naują. */
       resetRequestId?: boolean;
+      /** Naujas lango vaizdas (pvz., pasikeitė atsiėmimo dienos). */
+      window?: PublicSaleWindowDto;
     }
   /** Kiekio ar limito klaida: naujas lango vaizdas ir API `details.items` krepšeliui pataisyti. */
   | {
