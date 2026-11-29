@@ -13,6 +13,8 @@ export function proxy() {
   return response;
 }
 
+// The URL segments (/uzsakymas, /specialus-uzsakymas, /privatumas, /taisykles) and query params
+// (?preke=, ?langas=) are Lithuanian on purpose: they are public URLs already sent to customers.
 export const config = {
   matcher: ['/uzsakymas/:accessToken', '/specialus-uzsakymas/:accessToken'],
 };
