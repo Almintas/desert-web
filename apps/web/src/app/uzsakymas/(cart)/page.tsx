@@ -49,12 +49,12 @@ export default async function CheckoutPage({
     );
   }
 
-  // Ryšys su Cloudflare užmezgamas dar kraunant puslapį (api.js kraunamas iškart prijungus formą).
+  // The connection to Cloudflare is opened while the page is still loading (api.js loads as soon as the form mounts).
   preconnect(TURNSTILE_ORIGIN);
 
   const multiple = current.openWindows.length > 1;
   const backHref = windowHref('/', saleWindow.id, current.openWindows.length);
-  // `?preke=`: tik šio lango prekė, kitaip ignoruojam ir rodom įprastą užsakymą.
+  // `?preke=`: only an item of this window, otherwise we ignore it and show the regular order.
   const productParam = params[PRODUCT_PARAM];
   const variantParam = Array.isArray(productParam) ? productParam[0] : productParam;
   const selectedVariantId =

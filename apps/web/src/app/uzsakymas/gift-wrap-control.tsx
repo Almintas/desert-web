@@ -5,9 +5,9 @@ import { useId } from 'react';
 import { Stepper } from '@/components/stepper';
 
 /**
- * Krepšelio eilutės „Supakuoti kaip dovaną“. Vienam vienetui tik varnelė; kai vienetų daugiau,
- * pažymėjus supakuojami visi, o „Kiek supakuoti: N iš Q“ leidžia pasirinkti mažiau
- * (sumažinus iki 0, varnelė nuimama).
+ * The cart line's "Supakuoti kaip dovaną". For a single unit just a checkbox; when there are more units,
+ * checking it wraps all of them, and "Kiek supakuoti: N iš Q" lets you choose fewer
+ * (lowering to 0 unchecks it).
  */
 export function GiftWrapControl({
   label,
@@ -16,11 +16,11 @@ export function GiftWrapControl({
   priceCents,
   onChange,
 }: {
-  /** Prekės pavadinimas ekrano skaitytuvams. */
+  /** Item name for screen readers. */
   label: string;
   quantity: number;
   giftWrapQuantity: number;
-  /** Pakavimo kaina už vienetą. */
+  /** Wrapping price per unit. */
   priceCents: number;
   onChange: (giftWrapQuantity: number) => void;
 }) {

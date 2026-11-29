@@ -5,8 +5,8 @@ import { plural } from '@/lib/format';
 import { checkoutHref } from '@/lib/links';
 
 /**
- * Krepšelio indikatorius antraštėje: rodomas tik kai atidaryto lango krepšelis netuščias,
- * veda į to lango užsakymą. Kiekis atsinaujina pasikeitus krepšeliui (ir kitame skirtuke).
+ * The cart indicator in the header: shown only when the open window's cart is not empty,
+ * links to that window's order. The count updates when the cart changes (in another tab too).
  */
 export function HeaderCart({ windowIds }: { windowIds: string[] }) {
   const cart = useFirstCartCount(windowIds);

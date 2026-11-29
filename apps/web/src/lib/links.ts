@@ -1,20 +1,20 @@
 /**
- * Puslapių adresai su lango ir prekės parametrais. Be `server-only`: naudojama ir kliento
- * komponentuose (kortelė, krepšelio juosta).
+ * Page addresses with window and item params. Without `server-only`: also used in client
+ * components (the card, the cart bar).
  */
 
-/** Query parametras, kuriuo pasirenkamas vienas iš kelių atidarytų langų. */
+/** The query param that selects one of several open windows. */
 export const WINDOW_PARAM = 'langas';
 
-/** Query parametras užsakymo puslapyje: prekė (varianto ID), kurią pirkėjas atsidarė. */
+/** The query param on the order page: the item (variant ID) the customer opened. */
 export const PRODUCT_PARAM = 'preke';
 
-/** Puslapio adresas konkrečiam langui (be parametro, jei atidarytas tik vienas). */
+/** A page address for a specific window (without the param if only one is open). */
 export function windowHref(path: string, windowId: string, openCount: number): string {
   return openCount > 1 ? `${path}?${WINDOW_PARAM}=${encodeURIComponent(windowId)}` : path;
 }
 
-/** Užsakymo puslapis (su `?langas=`, kai atidaryti keli langai), pasirinktinai su preke. */
+/** The order page (with `?langas=` when several windows are open), optionally with an item. */
 export function checkoutHref(windowId: string, openCount: number, variantId?: string): string {
   const params = new URLSearchParams();
   if (openCount > 1) params.set(WINDOW_PARAM, windowId);
@@ -24,9 +24,9 @@ export function checkoutHref(windowId: string, openCount: number, variantId?: st
 }
 
 /**
- * Kur veda krepšelio juostos suvestinė (visa juosta, išskyrus „Užsakyti“): atgal į paskutinę
- * užsakymo puslapyje atidarytą prekę. Jei jos nebėra lange, į paskiausiai į krepšelį įdėtą prekę
- * (nauja eilutė pridedama krepšelio gale), o jei ir tokios nėra, į įprastą užsakymą.
+ * Where the cart bar summary links to (the whole bar except "Užsakyti"): back to the last
+ * item opened on the order page. If it is no longer in the window, to the item most recently put in the cart
+ * (a new line is added at the end of the cart), and if there is none either, to the regular order.
  */
 export function cartBarHref({
   windowId,
@@ -37,11 +37,11 @@ export function cartBarHref({
 }: {
   windowId: string;
   openCount: number;
-  /** Dabartinio lango prekės (variantų ID). */
+  /** The current window's items (variant IDs). */
   itemVariantIds: readonly string[];
-  /** Paskutinė užsakymo puslapyje rodyta prekė (sessionStorage) arba null. */
+  /** The last item shown on the order page (sessionStorage) or null. */
   lastProductId: string | null;
-  /** Krepšelio eilutės ta tvarka, kuria buvo pridėtos. */
+  /** Cart lines in the order they were added. */
   cartLines: readonly { variantId: string; quantity: number }[];
 }): string {
   const inWindow = (id: string) => itemVariantIds.includes(id);

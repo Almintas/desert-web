@@ -1,26 +1,26 @@
 import { TURNSTILE_TEST_KEYS } from '@desert-web/shared';
 
 /**
- * Web serverio aplinkos kintamieji. Be `server-only`, nes naudojama ir instrumentation.ts.
+ * Web server environment variables. Without `server-only`, because instrumentation.ts uses it too.
  *
- * Produkcijoje (NODE_ENV=production, taip pat Vercel Preview) privalomas API_URL: be jo
- * neveikia niekas, todėl serveris nepasileidžia (žr. instrumentation.ts).
+ * In production (NODE_ENV=production, also Vercel Preview) API_URL is required: without it
+ * nothing works, so the server does not start (see instrumentation.ts).
  *
- * INTERNAL_API_SECRET ir NEXT_TURNSTILE_SITE_KEY produkcijoje irgi privalomi, bet be jų
- * svetainė veikia, o atmetami tik užsakymai (`missingForOrders`, žr. uzsakymas/actions.ts),
- * kaip ir admin prisijungimas be paslapties. Serverless aplinkoje „serverio startas“ yra
- * kiekvienas šaltas paleidimas, todėl ten numesta klaida numuštų visą parduotuvę.
- * - be paslapties API visus užsakymus skaičiuotų vienam Vercel IP (bendras ribojimas visiems
- *   pirkėjams), o produkcinis API juos vis tiek atmestų (403 FORBIDDEN_CLIENT);
- * - be site key būtų rodomas Cloudflare testinis valdiklis, kurio tokenų produkcinis API
- *   (su tikru TURNSTILE_SECRET_KEY) nepriima.
- * Vystant abu neprivalomi: be site key naudojamas testinis „visada praeina“.
+ * INTERNAL_API_SECRET and NEXT_TURNSTILE_SITE_KEY are required in production too, but without them
+ * the site works and only orders are rejected (`missingForOrders`, see uzsakymas/actions.ts),
+ * like the admin login without the secret. In a serverless environment the "server start" is
+ * every cold start, so an error thrown there would take down the whole shop.
+ * - without the secret the API would count all orders as one Vercel IP (a shared rate limit for all
+ *   customers), and the production API would reject them anyway (403 FORBIDDEN_CLIENT);
+ * - without the site key the Cloudflare test widget would be shown, whose tokens the production API
+ *   (with a real TURNSTILE_SECRET_KEY) does not accept.
+ * In development both are optional: without the site key the test "always passes" key is used.
  */
 export interface WebEnv {
   apiUrl: string;
   internalApiSecret: string | undefined;
   turnstileSiteKey: string;
-  /** Produkcijoje trūkstami kintamieji, be kurių užsakymai nepriimami. Vystant visada tuščias. */
+  /** Variables missing in production without which orders are not accepted. Always empty in development. */
   missingForOrders: OrderEnvKey[];
 }
 
@@ -72,7 +72,7 @@ const ORDER_ENV_HINTS: Record<OrderEnvKey, string> = {
     'NEXT_TURNSTILE_SITE_KEY (Cloudflare Turnstile site key matching TURNSTILE_SECRET_KEY on the API)',
 };
 
-/** Aiški serverio logo eilutė, kai užsakymai išjungti dėl trūkstamų kintamųjų; kitaip null. */
+/** A clear server log line when orders are disabled because of missing variables; otherwise null. */
 export function ordersDisabledReason(env: WebEnv): string | null {
   if (env.missingForOrders.length === 0) return null;
   return (
@@ -83,7 +83,7 @@ export function ordersDisabledReason(env: WebEnv): string | null {
 
 let cached: WebEnv | undefined;
 
-/** Patikrinti kintamieji (pirmą kartą patikrinama ir įsimenama). */
+/** The checked variables (checked the first time and remembered). */
 export function webEnv(): WebEnv {
   cached ??= validateWebEnv();
   return cached;

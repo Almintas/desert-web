@@ -8,21 +8,21 @@ import { apiFetch } from './api';
 import { isOutdated, withoutEnded } from './window-time';
 import { webEnv } from './env';
 
-/** Kiek sekundžių talpinamas langų vaizdas (pagrindinis puslapis, 404). */
+/** How many seconds the windows view is cached (home page, 404). */
 export const SALE_WINDOWS_REVALIDATE_SECONDS = 15;
-/** Talpyklos žymė: išvaloma po užsakymo ir admin pakeitimų (žr. revalidacijos endpointą). */
+/** Cache tag: cleared after an order and admin changes (see the revalidation endpoint). */
 export const SALE_WINDOWS_TAG = 'sale-windows' satisfies WebCacheTag;
 const SALE_WINDOWS_TIMEOUT_MS = 5_000;
 
-/** Senesnis API grąžina tik `open`. */
+/** An older API returns only `open`. */
 function normalizeCurrent(current: CurrentSaleWindowResponse): CurrentSaleWindowResponse {
   return { ...current, openWindows: current.openWindows ?? (current.open ? [current.open] : []) };
 }
 
 /**
- * Talpinamas (SALE_WINDOWS_REVALIDATE_SECONDS, žymė SALE_WINDOWS_TAG) langų vaizdas. API
- * trumpam nepasiekiamas: Next grąžina paskutinį gerą atsakymą. Be jokio atsakymo (ir build
- * metu, kai API nėra): null, be klaidų loge.
+ * The cached (SALE_WINDOWS_REVALIDATE_SECONDS, tag SALE_WINDOWS_TAG) windows view. API
+ * briefly unreachable: Next returns the last good response. With no response at all (and at build
+ * time, when there is no API): null, no errors in the log.
  */
 export async function loadCachedCurrentWindows(): Promise<CurrentSaleWindowResponse | null> {
   try {
@@ -41,9 +41,9 @@ export async function loadCachedCurrentWindows(): Promise<CurrentSaleWindowRespo
 export { WINDOW_PARAM, windowHref } from './links';
 
 /**
- * Pagrindiniam puslapiui: talpintas vaizdas (greita, o API trumpam nepasiekiamas: paskutinis
- * geras). Jei jis jau prieštarauja laikrodžiui, kreipiamasi iš naujo; nepavykus rodomas
- * talpintas be pasibaigusių langų. Likučius vis tiek tikrina API užsakant.
+ * For the home page: the cached view (fast, and when the API is briefly unreachable: the last
+ * good one). If it already contradicts the clock, it is fetched again; on failure the
+ * cached one without the ended windows is shown. The API still checks stock when ordering.
  */
 export async function loadHomeWindows(now = Date.now()): Promise<CurrentSaleWindowResponse | null> {
   const cached = await loadCachedCurrentWindows();
@@ -53,7 +53,7 @@ export async function loadHomeWindows(now = Date.now()): Promise<CurrentSaleWind
   return cached ? withoutEnded(cached, now) : null;
 }
 
-/** Atidaryti ir artimiausias langas; null, jei API nepasiekiamas. */
+/** The open windows and the nearest one; null if the API is unreachable. */
 export async function loadCurrentWindows(): Promise<CurrentSaleWindowResponse | null> {
   try {
     return normalizeCurrent(await apiFetch<CurrentSaleWindowResponse>('/sale-windows/current'));
@@ -63,7 +63,7 @@ export async function loadCurrentWindows(): Promise<CurrentSaleWindowResponse | 
   }
 }
 
-/** Pasirinktas atidarytas langas: pagal `?langas=<id>`, kitaip pirmas. */
+/** The selected open window: by `?langas=<id>`, otherwise the first one. */
 export function pickOpenWindow(
   current: CurrentSaleWindowResponse,
   windowId: string | string[] | undefined,

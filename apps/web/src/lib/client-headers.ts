@@ -3,14 +3,14 @@ import { headers } from 'next/headers';
 import { webEnv } from './env';
 
 /**
- * Antraštės kreipiantis į API pirkėjo vardu:
- * - X-Internal-Secret (INTERNAL_API_SECRET): produkcijoje API POST /orders priima tik su ja
- *   (403 FORBIDDEN_CLIENT be jos), nes API Railway pasiekiamas viešai;
- * - X-Client-IP: tikras naršyklės IP, kad API ribotų pagal pirkėją, o ne pagal Vercel IP.
+ * Headers for calling the API on behalf of the customer:
+ * - X-Internal-Secret (INTERNAL_API_SECRET): in production the API accepts POST /orders only with it
+ *   (403 FORBIDDEN_CLIENT without it), because the API on Railway is publicly reachable;
+ * - X-Client-IP: the real browser IP, so the API rate-limits by the customer, not by the Vercel IP.
  *
- * Be paslapties (vystant) antraščių nėra ir API riboja pagal Next.js serverio IP. Produkcijoje
- * be paslapties užsakymas į API nesiunčiamas iš viso (žr. webEnv().missingForOrders ir
- * uzsakymas/actions.ts); kitos užklausos (užsakymo peržiūra) veikia toliau.
+ * Without the secret (in development) there are no headers and the API rate-limits by the Next.js server IP. In production
+ * without the secret the order is not sent to the API at all (see webEnv().missingForOrders and
+ * uzsakymas/actions.ts); other requests (viewing an order) keep working.
  */
 export async function forwardedClientHeaders(): Promise<Record<string, string>> {
   const secret = webEnv().internalApiSecret;

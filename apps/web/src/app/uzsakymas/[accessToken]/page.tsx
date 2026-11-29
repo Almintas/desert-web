@@ -18,7 +18,7 @@ import { forwardedClientHeaders } from '@/lib/client-headers';
 import { formatDateTime } from '@/lib/format';
 import { getShopInfo } from '@/lib/shop-info';
 
-// Užsakymo būsena keičiasi, o nuoroda slapta: niekada netalpinam (žr. ir proxy.ts antraštes).
+// The order status changes and the link is secret: never cached (see also the proxy.ts headers).
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
@@ -40,7 +40,7 @@ const ACCESS_TOKEN = /^[A-Za-z0-9_-]{32}$/;
 async function loadOrder(token: string): Promise<OrderAccessDto | 'not-found' | 'too-many' | null> {
   if (!ACCESS_TOKEN.test(token)) return 'not-found';
   try {
-    // Su pirkėjo IP: API riboja peržiūras pagal jį (60 per minutę), ne pagal web serverį.
+    // With the customer IP: the API rate-limits views by it (60 per minute), not by the web server.
     return await apiFetch<OrderAccessDto>(`/orders/access/${encodeURIComponent(token)}`, {
       headers: await forwardedClientHeaders(),
     });
@@ -118,7 +118,7 @@ export default async function OrderPage({ params }: { params: Promise<{ accessTo
       ) : (
         <section className="save-link" aria-labelledby="save-link-heading">
           <h2 id="save-link-heading">Išsisaugokite šią nuorodą</h2>
-          {/* Laiškus žadam tik kai API juos tikrai siunčia (shop-info customerEmails). */}
+          {/* We promise emails only when the API really sends them (shop-info customerEmails). */}
           {customerEmails ? (
             <p>
               Laišką su šia nuoroda išsiuntėme adresu <strong>{order.customer.email}</strong>. Apie

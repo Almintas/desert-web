@@ -2,13 +2,13 @@ import { isCalendarDate, type SpecialOrderConfigDto, type WebCacheTag } from '@d
 import { cache } from 'react';
 import { webEnv } from './env';
 
-/** Kiek sekundžių talpinama konfigūracija antraštei ir pagrindiniam puslapiui (kaip shop-info). */
+/** How many seconds the config is cached for the header and the home page (like shop-info). */
 export const SPECIAL_ORDER_CONFIG_REVALIDATE_SECONDS = 60;
-/** Talpyklos žymė: išvaloma po admin nustatymų ir produktų pakeitimų (žr. app/api/revalidate). */
+/** Cache tag: cleared after admin settings and product changes (see app/api/revalidate). */
 export const SPECIAL_ORDER_CONFIG_TAG = 'special-order-config' satisfies WebCacheTag;
 const SPECIAL_ORDER_CONFIG_TIMEOUT_MS = 3_000;
 
-/** Užklausos puslapio adresas (antraštė, pagrindinis puslapis, laiškai). */
+/** The request page address (header, home page, emails). */
 export const SPECIAL_ORDER_PATH = '/specialus-uzsakymas';
 
 type Fetch = (
@@ -16,7 +16,7 @@ type Fetch = (
   init?: RequestInit & { next?: { revalidate?: number; tags?: string[] } },
 ) => Promise<Response>;
 
-/** Minimali atsakymo patikra: be jos sugadintas atsakymas sulaužytų puslapį. */
+/** A minimal response check: without it a broken response would break the page. */
 function isConfig(body: unknown): body is SpecialOrderConfigDto {
   const c = body as Partial<SpecialOrderConfigDto> | null;
   return (
@@ -40,12 +40,12 @@ function isConfig(body: unknown): body is SpecialOrderConfigDto {
 }
 
 /**
- * GET /special-orders/config. null: API nepasiekiamas, ne 2xx arba netinkamas atsakymas
- * (taip pat build metu, kai API ar API_URL nėra).
+ * GET /special-orders/config. null: API unreachable, non-2xx or an invalid response
+ * (also at build time, when the API or API_URL is missing).
  *
- * - `fresh: false` (antraštė, pagrindinis puslapis): talpinama 60 s, kaip shop-info.
- * - `fresh: true` (pati užklausos forma): visada nauja, kad įjungimas / išjungimas, datų ribos
- *   ir produktų sąrašas atitiktų tai, ką API tikrins pateikiant.
+ * - `fresh: false` (header, home page): cached for 60 s, like shop-info.
+ * - `fresh: true` (the request form itself): always fresh, so that the enabled flag, the date limits
+ *   and the product list match what the API will check on submission.
  */
 export async function loadSpecialOrderConfig(
   options: { fresh?: boolean } = {},
@@ -73,9 +73,9 @@ export async function loadSpecialOrderConfig(
   }
 }
 
-/** Ar rodyti nuorodas į specialų užsakymą (įjungta ir yra ką užsakyti). Klaida: ne. */
+/** Whether to show links to a special order (enabled and there is something to order). Error: no. */
 export const specialOrdersOffered = (config: SpecialOrderConfigDto | null): boolean =>
   !!config && config.enabled && config.products.length > 0;
 
-/** Talpinta konfigūracija, vienas kreipinys per užklausą (antraštė ir puslapis dalijasi). */
+/** The cached config, one call per request (the header and the page share it). */
 export const getCachedSpecialOrderConfig = cache(() => loadSpecialOrderConfig());

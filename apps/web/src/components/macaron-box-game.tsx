@@ -10,10 +10,10 @@ import {
 import { MacaronSide, PASTEL_MACARONS } from './macaron-art';
 
 const SLOTS = PASTEL_MACARONS.length;
-/** Kiek pikselių reikia patempti, kad tai būtų tempimas, o ne paspaudimas. */
+/** How many pixels must be dragged for it to count as a drag, not a click. */
 const DRAG_THRESHOLD = 6;
 
-/** Konfeti: iš anksto parinktos kryptys (be atsitiktinumo, kad SSR ir naršyklė sutaptų). */
+/** Confetti: directions picked in advance (no randomness, so SSR and the browser match). */
 const CONFETTI = Array.from({ length: 18 }, (_, i) => {
   const angle = (i / 18) * Math.PI * 2;
   const distance = 70 + (i % 3) * 28;
@@ -35,16 +35,16 @@ interface Drag {
   moved: boolean;
 }
 
-/** Slot centrai SVG koordinatėmis (3 stulpeliai × 2 eilės). */
+/** Slot centers in SVG coordinates (3 columns × 2 rows). */
 const slotCenter = (index: number) => ({
   x: 70 + (index % 3) * 80,
   y: 150 + Math.floor(index / 3) * 58,
 });
 
 /**
- * 404 žaidimas „Pasiklydęs macaron“: macarons sudedami į dėžutę tempiant (pelė ir lietimas),
- * paspaudus arba klaviatūra (Enter / Space). Užpildžius dėžutė uždaroma su kaspinu.
- * Ekrano skaitytuvams kiekvienas macaron yra mygtukas, o eiga skelbiama („3 iš 6“).
+ * The 404 game "Pasiklydęs macaron": macarons are put into the box by dragging (mouse and touch),
+ * by clicking or with the keyboard (Enter / Space). When full, the box closes with a ribbon.
+ * For screen readers each macaron is a button, and the progress is announced ("3 iš 6").
  */
 export function MacaronBoxGame() {
   const [placed, setPlaced] = useState<string[]>([]);
@@ -52,7 +52,7 @@ export function MacaronBoxGame() {
   const boxRef = useRef<SVGSVGElement>(null);
   const trayRef = useRef<HTMLUListElement>(null);
   const resetRef = useRef<HTMLButtonElement>(null);
-  /** Po tempimo naršyklė dar paleidžia click: jį praleidžiam. */
+  /** After a drag the browser still fires a click: we skip it. */
   const suppressClick = useRef(false);
   const full = placed.length === SLOTS;
 
@@ -60,7 +60,7 @@ export function MacaronBoxGame() {
     setPlaced((list) => (list.includes(id) || list.length >= SLOTS ? list : [...list, id]));
   }, []);
 
-  // Užpildžius (paskutinis macaron dingo kartu su fokusu): fokusas į „Pradėti iš naujo“.
+  // When full (the last macaron disappeared together with the focus): focus goes to "Pradėti iš naujo".
   useEffect(() => {
     if (!full) return;
     const active = document.activeElement;
@@ -111,7 +111,7 @@ export function MacaronBoxGame() {
       suppressClick.current = false;
       return;
     }
-    // Fokusas perkeliamas į kitą macaron prieš šiam dingstant.
+    // Focus moves to the next macaron before this one disappears.
     const next = [...(trayRef.current?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find(
       (b) => b !== event.currentTarget,
     );
@@ -138,7 +138,7 @@ export function MacaronBoxGame() {
           role="img"
           aria-label={`Dovanų dėžutė: ${placed.length} iš ${SLOTS} macarons`}
         >
-          {/* Atviras dangtelis (už dėžutės) */}
+          {/* Open lid (behind the box) */}
           <g className="macaron-box-lid-open">
             <rect
               x="38"
@@ -177,7 +177,7 @@ export function MacaronBoxGame() {
               </g>
             );
           })}
-          {/* Uždarytas dangtelis su kaspinu (nusileidžia užpildžius) */}
+          {/* Closed lid with a ribbon (comes down when full) */}
           <g className="macaron-box-lid-closed">
             <rect
               x="18"

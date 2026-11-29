@@ -1,6 +1,6 @@
 import { MACARON_PATHS, MACARON_VIEWBOX } from '@/lib/wordmark';
 
-/** Pasteliniai macarons (404 žaidimui ir iliustracijoms). */
+/** Pastel macarons (for the 404 game and illustrations). */
 export const PASTEL_MACARONS = [
   { id: 'aviečių', label: 'Aviečių', shell: '#f2a0b5', filling: '#fff1f4' },
   { id: 'pistacijų', label: 'Pistacijų', shell: '#a9cf9b', filling: '#f3f9ef' },
@@ -11,7 +11,7 @@ export const PASTEL_MACARONS = [
 ] as const;
 export type PastelMacaron = (typeof PASTEL_MACARONS)[number];
 
-/** Macaron iš šono (ta pati forma kaip logotipo „i“ taškas). Dekoratyvus. */
+/** A macaron from the side (the same shape as the dot of the logo "i"). Decorative. */
 export function MacaronSide({
   shell,
   filling,
@@ -39,7 +39,7 @@ export function MacaronSide({
   );
 }
 
-/** Tuščia atvira dėžutė su 6 vietomis (statinė iliustracija klaidų puslapiams). */
+/** An empty open box with 6 slots (a static illustration for error pages). */
 export function EmptyBoxArt({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 300 200" aria-hidden="true" focusable="false">
@@ -78,7 +78,7 @@ export function EmptyBoxArt({ className }: { className?: string }) {
   );
 }
 
-/** Perskilęs macaron (klaidos puslapiui): dvi kevalo pusės su įtrūkimu. */
+/** A cracked macaron (for the error page): two shell halves with a crack. */
 export function CrackedMacaronArt({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 240 190" aria-hidden="true" focusable="false">

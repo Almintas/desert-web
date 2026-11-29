@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { bakeryJsonLd, jsonLdScript } from './json-ld';
 
 describe('bakeryJsonLd', () => {
-  it('visi laukai: adresas, el. paštas, telefonas be tarpų, tik profilių nuorodos', () => {
+  it('all fields: address, email, phone without spaces, only profile links', () => {
     expect(
       bakeryJsonLd(
         {
@@ -38,7 +38,7 @@ describe('bakeryJsonLd', () => {
     });
   });
 
-  it('tušti laukai praleidžiami', () => {
+  it('empty fields are skipped', () => {
     const data = bakeryJsonLd(
       {
         seller: { ...DEFAULT_SHOP_INFO.seller, address: '', email: '', phone: '' },
@@ -49,7 +49,7 @@ describe('bakeryJsonLd', () => {
     expect(Object.keys(data).sort()).toEqual(['@context', '@type', 'name']);
   });
 
-  it('jsonLdScript užkoduoja <', () => {
+  it('jsonLdScript encodes <', () => {
     expect(jsonLdScript({ name: '</script><b>' })).toBe('{"name":"\\u003c/script>\\u003cb>"}');
   });
 });

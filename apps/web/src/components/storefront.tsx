@@ -7,23 +7,23 @@ import { cartBarHref, checkoutHref } from '@/lib/links';
 import { CartBar } from './cart-bar';
 import { ProductCard } from './product-card';
 
-/** 1–2 prekės: stulpeliai siauresni ir centruoti, kad kortelė nestovėtų viena kairėje. */
+/** 1–2 items: narrower and centered columns, so a card does not stand alone on the left. */
 const gridClass = (count: number) =>
   count < 3 ? `product-grid product-grid-${count}` : 'product-grid';
 
-/** Atidaryto lango prekės su krepšeliu. */
+/** The open window's items with the cart. */
 export function Storefront({
   saleWindow,
   openCount,
 }: {
   saleWindow: PublicSaleWindowDto;
-  /** Kiek langų atidaryta dabar: jei daugiau nei vienas, užsakymo nuoroda nurodo langą. */
+  /** How many windows are open now: if more than one, the order link names the window. */
   openCount: number;
 }) {
   const cart = useCart(saleWindow);
   const lastProductId = useLastProduct(saleWindow.id);
   const orderHref = checkoutHref(saleWindow.id, openCount);
-  // Kol sessionStorage neperskaitytas (hidratacija), suvestinė veda ten pat, kur „Užsakyti“.
+  // Until sessionStorage is read (hydration), the summary links to the same place as "Užsakyti".
   const summaryHref =
     lastProductId === undefined
       ? orderHref
@@ -74,7 +74,7 @@ export function Storefront({
   );
 }
 
-/** Būsimo lango prekės tik peržiūrai. */
+/** An upcoming window's items, view only. */
 export function UpcomingProducts({ saleWindow }: { saleWindow: PublicSaleWindowDto }) {
   return (
     <ul className={gridClass(saleWindow.items.length)}>

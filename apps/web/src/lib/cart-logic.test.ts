@@ -34,18 +34,18 @@ function saleWindow(items: PublicSaleWindowItemDto[]): PublicSaleWindowDto {
   };
 }
 
-describe('krepšelio ribos: tik likutis (limitų pirkėjui nėra)', () => {
-  it('maxQuantity lygus likučiui', () => {
+describe('cart limits: only the stock (no per-customer limits)', () => {
+  it('maxQuantity equals the stock', () => {
     expect(maxQuantity(item('6', 40))).toBe(40);
     expect(maxQuantity(item('6', 0))).toBe(0);
   });
 
-  it('limitHint: tik kai į krepšelį įdėtas visas likutis', () => {
+  it('limitHint: only when the whole stock is in the cart', () => {
     expect(limitHint(item('6', 40), 39)).toBeNull();
     expect(limitHint(item('6', 40), 40)).toBe('Daugiau neturime');
   });
 
-  it('adjustCart: didelis kiekis paliekamas, kol užtenka likučio; kitaip sumažinamas', () => {
+  it('adjustCart: a large quantity is kept while the stock is enough; otherwise it is reduced', () => {
     const w = saleWindow([item('6', 30), item('12', 5)]);
     const result = adjustCart(
       [
@@ -58,7 +58,7 @@ describe('krepšelio ribos: tik likutis (limitų pirkėjui nėra)', () => {
     expect(result.changes).toEqual(['Makaronai 12 vnt.: liko tik 5, kiekis sumažintas']);
   });
 
-  it('adjustCart: serverio `allowed` (INSUFFICIENT_STOCK) riboja kiekį', () => {
+  it('adjustCart: the server `allowed` (INSUFFICIENT_STOCK) limits the quantity', () => {
     const w = saleWindow([item('6', 30)]);
     const result = adjustCart([{ variantId: '6', quantity: 10, label: 'Makaronai 6 vnt.' }], w, [
       { variantId: '6', requested: 10, allowed: 4 },

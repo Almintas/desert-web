@@ -13,7 +13,7 @@ import {
 
 type WordmarkSize = 'header' | 'large';
 
-/** Macaron vietoj „i“ taško; dekoratyvus. */
+/** A macaron instead of the dot of the "i"; decorative. */
 function MacaronDot() {
   const em = (n: number) => `${n}em`;
   const style: CSSProperties = {
@@ -45,8 +45,8 @@ function FirstLine({ word, macaron }: { word: string; macaron: boolean }) {
 }
 
 /**
- * Tekstinis logotipas: „Vincento“ virš „Macarons“, po juo smulki eilutė (SHOP_LOGO_SUBLINE).
- * Ekrano skaitytuvams skaitomas kaip vienas pavadinimas (aria-label), dalys paslėptos.
+ * The wordmark: "Vincento" above "Macarons", a small line below it (SHOP_LOGO_SUBLINE).
+ * Screen readers read it as one name (aria-label), the parts are hidden.
  */
 export function Wordmark({
   size = 'header',
@@ -56,9 +56,9 @@ export function Wordmark({
   className,
 }: {
   size?: WordmarkSize;
-  /** Su adresu logotipas yra nuoroda (antraštėje: „/“). */
+  /** With an address the logo is a link (in the header: "/"). */
   href?: string;
-  /** Macaron vietoj „i“ taško (išjungus rodomas įprastas taškas). */
+  /** A macaron instead of the dot of the "i" (when disabled, a regular dot is shown). */
   macaron?: boolean;
   subline?: string;
   className?: string;

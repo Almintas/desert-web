@@ -15,8 +15,8 @@ export interface VisibleSocialLink {
 }
 
 /**
- * Tik profilių nuorodos (be tarpų kraštuose), SOCIAL_NETWORKS tvarka: tuščios ir vien
- * platformos pradžios puslapiai (facebook.com/) praleidžiami. Nė vienos → [].
+ * Only profile links (no spaces at the edges), in SOCIAL_NETWORKS order: empty ones and bare
+ * platform home pages (facebook.com/) are skipped. None → [].
  */
 export function visibleSocialLinks(links: SocialLinks): VisibleSocialLink[] {
   return SOCIAL_NETWORKS.flatMap((network) => {

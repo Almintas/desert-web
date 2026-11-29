@@ -7,7 +7,7 @@ import {
   specialOrdersOffered,
 } from '@/lib/special-orders';
 
-/** Vieši puslapiai. Specialaus užsakymo forma – tik kai užklausos priimamos. */
+/** Public pages. The special order form only when requests are accepted. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const special = specialOrdersOffered(await getCachedSpecialOrderConfig());
   const paths: { path: string; priority: number }[] = [

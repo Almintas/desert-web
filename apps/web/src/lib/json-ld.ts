@@ -2,8 +2,8 @@ import { SHOP_NAME, type ShopInfo } from '@desert-web/shared';
 import { visibleSocialLinks } from './social';
 
 /**
- * schema.org Bakery (LocalBusiness) pagrindiniam puslapiui iš parduotuvės informacijos.
- * Tušti laukai praleidžiami; sameAs – tik matomi socialinių tinklų profiliai.
+ * schema.org Bakery (LocalBusiness) for the home page from the shop info.
+ * Empty fields are skipped; sameAs only has the visible social network profiles.
  */
 export function bakeryJsonLd(
   shop: Pick<ShopInfo, 'seller' | 'social'>,
@@ -32,5 +32,5 @@ export function bakeryJsonLd(
   };
 }
 
-/** JSON <script> turiniui: `<` užkoduojamas, kad tekstas negalėtų uždaryti žymės. */
+/** For JSON <script> content: `<` is encoded, so the text cannot close the tag. */
 export const jsonLdScript = (data: unknown) => JSON.stringify(data).replace(/</g, '\\u003c');

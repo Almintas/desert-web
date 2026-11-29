@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { absoluteUrl, siteUrl } from './site-url';
 
 describe('siteUrl', () => {
-  it('SITE_URL, kitaip Vercel produkcijos domenas, kitaip nieko', () => {
+  it('SITE_URL, otherwise the Vercel production domain, otherwise nothing', () => {
     expect(siteUrl({ SITE_URL: 'https://desertai.lt' })?.origin).toBe('https://desertai.lt');
     expect(siteUrl({ VERCEL_PROJECT_PRODUCTION_URL: 'desert.vercel.app' })?.origin).toBe(
       'https://desert.vercel.app',

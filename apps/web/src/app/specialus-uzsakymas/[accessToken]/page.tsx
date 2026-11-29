@@ -17,7 +17,7 @@ import { formatDateTime } from '@/lib/format';
 import { getShopInfo } from '@/lib/shop-info';
 import { SPECIAL_ORDER_PATH } from '@/lib/special-orders';
 
-// Būsena keičiasi, o nuoroda slapta: niekada netalpinam (žr. ir proxy.ts antraštes).
+// The status changes and the link is secret: never cached (see also the proxy.ts headers).
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
@@ -34,7 +34,7 @@ const STATUS_LABELS: Record<SpecialOrderStatus, string> = {
   cancelled: 'Atšaukta',
 };
 
-/** Viena eilutė pirkėjui: ką ši būsena reiškia. */
+/** One line for the customer: what this status means. */
 const STATUS_EXPLANATIONS: Record<SpecialOrderStatus, string> = {
   requested: 'Užklausa gauta, netrukus patvirtinsime kainą ir atsiėmimo laiką.',
   confirmed: 'Užklausą patvirtinome: galutinė kaina ir atsiėmimo laikas nurodyti žemiau.',
@@ -50,7 +50,7 @@ async function loadSpecialOrder(
 ): Promise<SpecialOrderDto | 'not-found' | 'too-many' | null> {
   if (!ACCESS_TOKEN.test(token)) return 'not-found';
   try {
-    // Su pirkėjo IP: API riboja peržiūras pagal jį, ne pagal web serverį.
+    // With the customer IP: the API rate-limits views by it, not by the web server.
     return await apiFetch<SpecialOrderDto>(`/special-orders/access/${encodeURIComponent(token)}`, {
       headers: await forwardedClientHeaders(),
     });
@@ -179,7 +179,7 @@ export default async function SpecialOrderStatusPage({
       {active ? (
         <section className="save-link" aria-labelledby="save-link-heading">
           <h2 id="save-link-heading">Išsisaugokite šią nuorodą</h2>
-          {/* Laiškus žadam tik kai API juos tikrai siunčia (shop-info customerEmails). */}
+          {/* We promise emails only when the API really sends them (shop-info customerEmails). */}
           {customerEmails ? (
             <p>
               Čia visada matysite užklausos būseną. Apie kiekvieną pasikeitimą (patvirtinimą,

@@ -14,14 +14,14 @@ import {
   splitAtFirstI,
 } from '@/lib/wordmark';
 
-// Dalinimosi paveikslėlis (Facebook, Messenger, X ir kt.). Šūkis iš admin nustatymų: paveikslėlis
-// perkuriamas ne dažniau kaip kas minutę (API nepasiekiamas: numatytasis šūkis).
+// The share image (Facebook, Messenger, X etc.). The tagline comes from admin settings: the image
+// is regenerated at most once a minute (API unreachable: the default tagline).
 
 export const alt = `${SHOP_NAME} – rankų darbo macarons`;
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
-/** Paletė kaip globals.css. */
+/** The palette as in globals.css. */
 const C = {
   bg: '#fbf6f0',
   warm: '#f6ece2',
@@ -33,12 +33,12 @@ const C = {
 };
 
 /**
- * Šriftai su lietuviškomis raidėmis (Latin Extended-A), saugomi _fonts/ (OFL licencija).
- * ImageResponse sisteminių šriftų nenaudoja, o WOFF2 nepalaiko, todėl TTF.
+ * Fonts with Lithuanian letters (Latin Extended-A), stored in _fonts/ (OFL license).
+ * ImageResponse does not use system fonts and does not support WOFF2, hence TTF.
  */
 async function loadFonts() {
   const dir = join(process.cwd(), 'src/app/_fonts');
-  // Bodoni Moda: statinis egzempliorius iš kintamo šrifto (wght 400, opsz 96), tik lotyniškos raidės.
+  // Bodoni Moda: a static instance of the variable font (wght 400, opsz 96), Latin letters only.
   const [display, body] = await Promise.all([
     readFile(join(dir, 'BodoniModa-Regular-opsz96.ttf')),
     readFile(join(dir, 'Manrope-Medium.ttf')),
@@ -49,7 +49,7 @@ async function loadFonts() {
   ];
 }
 
-/** Macaron iš šono: kevalas, „kojelės“, įdaras, kojelės, kevalas. */
+/** A macaron from the side: shell, "feet", filling, feet, shell. */
 function Macaron({ shell, feet, filling }: { shell: string; feet: string; filling: string }) {
   return (
     <svg width="270" height="153" viewBox="0 0 300 170">
@@ -63,18 +63,18 @@ function Macaron({ shell, feet, filling }: { shell: string; feet: string; fillin
   );
 }
 
-/** Logotipo raidžių dydis (px) ir eilučių aukštis kaip svetainės antraštėje. */
+/** Logo letter size (px) and line height as in the site header. */
 const WORDMARK_SIZE = 140;
 const WORDMARK_LINE_HEIGHT = 0.9;
 /**
- * Bodoni Moda ascent / descent (2250 / 800 iš 2000): bazinės linijos atstumas nuo eilutės
- * viršaus, kai line-height 0.9 (pusė „leading“ neigiama).
+ * Bodoni Moda ascent / descent (2250 / 800 of 2000): the baseline distance from the top of the
+ * line when line-height is 0.9 (half of the "leading" is negative).
  */
 const BASELINE_FROM_TOP = (WORDMARK_LINE_HEIGHT - (1.125 + 0.4)) / 2 + 1.125;
 
 /**
- * „Vincento“ virš „Macarons“, „i“ taškas – macaron. Satori nepalaiko vertical-align, todėl
- * macaron pozicionuojamas absoliučiai nuo „Vı“ dešinio krašto (ta pati em geometrija kaip
+ * "Vincento" above "Macarons", the dot of the "i" is a macaron. Satori does not support vertical-align, so
+ * the macaron is positioned absolutely from the right edge of "Vı" (the same em geometry as
  * components/wordmark.tsx).
  */
 function Wordmark() {
@@ -103,7 +103,7 @@ function Wordmark() {
               viewBox={MACARON_VIEWBOX}
               style={{
                 position: 'absolute',
-                // Dešinė paraštė (MACARON_DOT_OFFSET.marginRight) = atstumas iki ı dešinio krašto.
+                // Right margin (MACARON_DOT_OFFSET.marginRight) = the distance to the right edge of ı.
                 right: px(MACARON_DOT_OFFSET.marginRight),
                 top: px(BASELINE_FROM_TOP - MACARON_DOT_OFFSET.bottom - MACARON_DOT.height),
               }}

@@ -9,8 +9,8 @@ import { SHOP_DESCRIPTION, SHOP_NAME } from '@/lib/shop';
 import { getShopInfo } from '@/lib/shop-info';
 import { loadHomeWindows, pickOpenWindow, WINDOW_PARAM } from '@/lib/window';
 
-// Puslapis generuojamas kiekvienai užklausai (`?langas=`), bet langai imami iš talpyklos
-// (15 s, išvaloma po užsakymo ir admin pakeitimų), žr. loadHomeWindows.
+// The page is rendered for every request (`?langas=`), but the windows come from the cache
+// (15 s, cleared after an order and admin changes), see loadHomeWindows.
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   },
 };
 
-// Antraščių tvarka visose būsenose: šūkis (h1) -> lango pavadinimas / pranešimas (h2) -> prekės (h3).
+// Heading order in all states: tagline (h1) -> window title / notice (h2) -> items (h3).
 type HomeProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export default function HomePage(props: HomeProps) {

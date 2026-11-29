@@ -5,7 +5,7 @@ export class ApiError extends Error {
   constructor(
     public readonly status: number,
     message: string,
-    /** Visas klaidos atsakymo body (`code`, `details`, `issues`), jei API grąžino JSON. */
+    /** The whole error response body (`code`, `details`, `issues`), if the API returned JSON. */
     public readonly body: unknown = null,
   ) {
     super(message);
@@ -25,7 +25,7 @@ function messageFrom(body: unknown, status: number): string {
 
 export { TOO_MANY_REQUESTS_MESSAGE } from './order-errors';
 
-/** Ilgiausiai laukiama API atsakymo. Ilgiau: ApiError 504 su kodu API_TIMEOUT. */
+/** How long to wait for an API response at most. Longer: ApiError 504 with the code API_TIMEOUT. */
 export const API_TIMEOUT_MS = 8_000;
 export const API_TIMEOUT_CODE = 'API_TIMEOUT';
 
@@ -39,9 +39,9 @@ export interface ApiRequestOptions {
 }
 
 /**
- * Kreipinys į API be talpinimo. Ne 2xx atsakymas virsta ApiError, neatsakymas per
- * API_TIMEOUT_MS: ApiError(504, code API_TIMEOUT). API adresas: API_URL (tik serveryje:
- * naršyklė į API nesikreipia; produkcijoje privalomas, žr. env.ts).
+ * A call to the API without caching. A non-2xx response becomes an ApiError, no response within
+ * API_TIMEOUT_MS: ApiError(504, code API_TIMEOUT). The API address: API_URL (server only:
+ * the browser does not call the API; required in production, see env.ts).
  */
 export async function apiFetch<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json', ...options.headers };
@@ -62,8 +62,12 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
     return (await res.json()) as T;
   } catch (error) {
     if (!isTimeout(error)) throw error;
-    throw new ApiError(504, `API neatsakė per ${API_TIMEOUT_MS / 1000} s (${method} ${path})`, {
-      code: API_TIMEOUT_CODE,
-    });
+    throw new ApiError(
+      504,
+      `API did not respond within ${API_TIMEOUT_MS / 1000} s (${method} ${path})`,
+      {
+        code: API_TIMEOUT_CODE,
+      },
+    );
   }
 }

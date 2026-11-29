@@ -1,35 +1,35 @@
 import type { OrderItemProblemDto, PublicSaleWindowDto } from '@desert-web/shared';
 
-/** Laukai, kurių klaidos rodomos prie pačių laukų. */
+/** Fields whose errors are shown next to the fields themselves. */
 export type CheckoutField = 'name' | 'email' | 'phone' | 'notes' | 'pickupDate';
 
-/** Server Action atsakymas (useActionState būsena). */
+/** Server Action response (useActionState state). */
 export type CheckoutState =
   | { status: 'idle' }
   | { status: 'success'; accessToken: string; windowId: string }
-  /** Klaida formos viršuje ir (ar) prie laukų. */
+  /** An error at the top of the form and/or next to the fields. */
   | {
       status: 'error';
       message: string;
       fieldErrors?: Partial<Record<CheckoutField, string>>;
-      /** Užklausos ID jau panaudotas kitam užsakymui: naršyklė turi sugeneruoti naują. */
+      /** The request ID was already used for another order: the browser must generate a new one. */
       resetRequestId?: boolean;
-      /** Naujas lango vaizdas (pvz., pasikeitė atsiėmimo dienos). */
+      /** The new window view (e.g. the pickup days changed). */
       window?: PublicSaleWindowDto;
     }
-  /** Kiekio ar limito klaida: naujas lango vaizdas ir API `details.items` krepšeliui pataisyti. */
+  /** A quantity or limit error: the new window view and the API `details.items` to fix the cart. */
   | {
       status: 'stock';
       message: string;
       window: PublicSaleWindowDto;
       problems: OrderItemProblemDto[];
     }
-  /** Dovanų pakavimas nebegalimas (`variantIds`): naujas lango vaizdas krepšeliui pataisyti. */
+  /** Gift wrapping is no longer available (`variantIds`): the new window view to fix the cart. */
   | {
       status: 'gift-wrap';
       message: string;
       window: PublicSaleWindowDto;
       variantIds: string[];
     }
-  /** Langas uždarytas (arba jo nebėra). */
+  /** The window is closed (or no longer exists). */
   | { status: 'closed'; message: string };

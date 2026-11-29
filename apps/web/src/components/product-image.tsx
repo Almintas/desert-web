@@ -1,21 +1,21 @@
 import { cloudinaryImageUrl, type PublicProductImageDto } from '@desert-web/shared';
 
 const WIDTHS = [320, 480, 640, 960];
-/** Kortelė: 1 stulpelis iki 600 px, 2 iki 960 px, 3 plačiau, ne platesnė nei ~370 px (žr. globals.css). */
+/** Card: 1 column up to 600 px, 2 up to 960 px, 3 wider, no wider than ~370 px (see globals.css). */
 const SIZES =
   '(max-width: 599px) min(calc(100vw - 32px), 480px), (max-width: 959px) calc(50vw - 40px), 370px';
 
 interface Props {
   image: PublicProductImageDto | undefined;
   alt: string;
-  /** Pirmoje eilėje: įkeliama iškart, pirmoji su aukštu prioritetu. */
+  /** In the first row: loaded right away, the first one with high priority. */
   eager: boolean;
   priority: boolean;
-  /** `sizes` atributas, jei nuotrauka ne kortelės dydžio (pvz., užsakymo puslapyje). */
+  /** The `sizes` attribute, if the image is not card-sized (e.g. on the order page). */
   sizes?: string;
 }
 
-/** Pagrindinė nuotrauka 4:3, Cloudinary parenka formatą ir dydį (srcset). */
+/** The main image 4:3, Cloudinary picks the format and size (srcset). */
 export function ProductImage({ image, alt, eager, priority, sizes = SIZES }: Props) {
   if (!image) {
     return (

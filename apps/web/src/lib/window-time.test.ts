@@ -14,24 +14,24 @@ const current = (
 ): CurrentSaleWindowResponse => ({ open: openWindows[0] ?? null, openWindows, upcoming });
 
 describe('isOutdated', () => {
-  it('atidaryti dar neuždaryti, artimiausias dar neatsidarė: ne', () => {
+  it('open ones not closed yet, the nearest not opened yet: no', () => {
     expect(isOutdated(current([win('a', at(-60), at(60))], win('b', at(30), at(90))), NOW)).toBe(
       false,
     );
     expect(isOutdated(current([]), NOW)).toBe(false);
   });
 
-  it('atidarytas langas jau uždarytas: taip', () => {
+  it('an open window already closed: yes', () => {
     expect(isOutdated(current([win('a', at(-60), at(0))]), NOW)).toBe(true);
   });
 
-  it('artimiausias jau turėjo atsidaryti: taip', () => {
+  it('the nearest should already have opened: yes', () => {
     expect(isOutdated(current([], win('b', at(-1), at(60))), NOW)).toBe(true);
   });
 });
 
 describe('withoutEnded', () => {
-  it('pašalina uždarytus, `open` – pirmas likęs', () => {
+  it('removes the closed ones, `open` is the first one left', () => {
     const result = withoutEnded(
       current([win('a', at(-90), at(-5)), win('b', at(-60), at(60))]),
       NOW,
@@ -40,7 +40,7 @@ describe('withoutEnded', () => {
     expect(result.open?.id).toBe('b');
   });
 
-  it('visi uždaryti: open null', () => {
+  it('all closed: open null', () => {
     const result = withoutEnded(current([win('a', at(-90), at(-5))]), NOW);
     expect(result).toMatchObject({ open: null, openWindows: [] });
   });

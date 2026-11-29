@@ -1,2 +1,2 @@
-// Tas pats paveikslėlis kaip opengraph-image (X/Twitter kortelė).
+// The same image as opengraph-image (X/Twitter card).
 export { alt, contentType, default, size } from './opengraph-image';

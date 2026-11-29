@@ -5,27 +5,27 @@ import {
   type PublicSaleWindowItemDto,
 } from '@desert-web/shared';
 
-/** Krepšelio eilutė. `label` saugomas, kad galėtume pranešti ir apie dingusią prekę. */
+/** A cart line. `label` is stored so we can also report an item that disappeared. */
 export interface CartLine {
   variantId: string;
   quantity: number;
   label: string;
-  /** Kiek vienetų supakuoti kaip dovaną (1..quantity); nėra arba 0: nepakuojama. */
+  /** How many units to gift-wrap (1..quantity); missing or 0: not wrapped. */
   giftWrapQuantity?: number;
 }
 
-/** Eilutės pakavimo kiekis, apribotas iki [0, quantity]. */
+/** The line's wrapping quantity, clamped to [0, quantity]. */
 export const giftWrapQuantityOf = (line: Pick<CartLine, 'quantity' | 'giftWrapQuantity'>) =>
   Math.max(0, Math.min(line.giftWrapQuantity ?? 0, line.quantity));
 
-/** Eilutė su nurodytu pakavimo kiekiu (0: laukas išimamas, kad localStorage liktų švarus). */
+/** The line with the given wrapping quantity (0: the field is removed, so localStorage stays clean). */
 export function withGiftWrap(line: CartLine, giftWrapQuantity: number): CartLine {
   const { giftWrapQuantity: _drop, ...rest } = line;
   const g = Math.max(0, Math.min(Math.trunc(giftWrapQuantity), line.quantity));
   return g > 0 ? { ...rest, giftWrapQuantity: g } : rest;
 }
 
-/** Ar dvi eilutės sutampa (kiekis, pavadinimas ir pakavimas). */
+/** Whether two lines are equal (quantity, name and wrapping). */
 export const sameLine = (a: CartLine, b: CartLine | undefined) =>
   !!b &&
   a.variantId === b.variantId &&
@@ -36,24 +36,24 @@ export const sameLine = (a: CartLine, b: CartLine | undefined) =>
 export const itemLabel = (item: Pick<PublicSaleWindowItemDto, 'productName' | 'variantName'>) =>
   `${item.productName} ${item.variantName}`;
 
-/** Kiek šios prekės galima įdėti į krepšelį: tiek, kiek liko (limito pirkėjui nėra). */
+/** How many of this item can be put in the cart: as many as are left (no per-customer limit). */
 export function maxQuantity(item: Pick<PublicSaleWindowItemDto, 'quantityAvailable'>): number {
   return Math.max(0, item.quantityAvailable);
 }
 
 export interface CartAdjustment {
   lines: CartLine[];
-  /** Ką tiksliai pakeitėm (lietuviškai, rodoma pirkėjui). Tuščias: nieko nekeista. */
+  /** What exactly we changed (in Lithuanian, shown to the customer). Empty: nothing changed. */
   changes: string[];
 }
 
 /**
- * Suderina krepšelį su langu: pašalina prekes, kurių lange nėra, ir sumažina kiekius iki
- * likučio. `problems` (iš API klaidos `details.items`) papildomai riboja kiekį: serveris
- * galėjo matyti naujesnį likutį nei langas puslapyje.
+ * Reconciles the cart with the window: removes items that are not in the window and reduces quantities to
+ * the stock. `problems` (from the API error `details.items`) additionally limit the quantity: the server
+ * may have seen newer stock than the window on the page.
  *
- * Dovanų pakavimas tyliai apribojamas iki kiekio, o jei lange jis išjungtas ar prekė jo
- * neleidžia, išimamas (be pranešimo: kiekiai ir prekės nesikeičia).
+ * Gift wrapping is silently clamped to the quantity, and if it is disabled in the window or the item does not
+ * allow it, it is removed (without a notice: quantities and items do not change).
  */
 export function adjustCart(
   lines: CartLine[],
@@ -98,8 +98,8 @@ export function adjustCart(
 }
 
 /**
- * Po GIFT_WRAP_UNAVAILABLE: išima pakavimą nurodytoms eilutėms (kiekiai nesikeičia) ir
- * praneša, kurioms. Kitos eilutės suderinamos su (atnaujintu) langu kaip įprasta.
+ * After GIFT_WRAP_UNAVAILABLE: removes wrapping from the given lines (quantities do not change) and
+ * reports which ones. The other lines are reconciled with the (updated) window as usual.
  */
 export function removeGiftWrap(
   lines: CartLine[],
@@ -118,18 +118,18 @@ export function removeGiftWrap(
 }
 
 export interface CartTotals {
-  /** Vienetų skaičius. */
+  /** Number of units. */
   count: number;
-  /** Prekių suma (be pakavimo). */
+  /** Items total (without wrapping). */
   itemsCents: number;
-  /** Kiek vienetų supakuoti kaip dovaną. */
+  /** How many units to gift-wrap. */
   giftWrapCount: number;
   giftWrapCents: number;
   /** itemsCents + giftWrapCents. */
   totalCents: number;
 }
 
-/** Sumos pagal dabartines lango kainas (pakavimas skaičiuojamas tik kur jis galimas). */
+/** Totals by the current window prices (wrapping is counted only where it is available). */
 export function cartTotals(lines: CartLine[], window: PublicSaleWindowDto | null): CartTotals {
   const items = new Map(window?.items.map((i) => [i.variantId, i]) ?? []);
   const giftWrapPrice = window?.giftWrap?.priceCents ?? 0;

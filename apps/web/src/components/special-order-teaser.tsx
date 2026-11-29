@@ -7,9 +7,9 @@ import {
 } from '@/lib/special-orders';
 
 /**
- * Nuoroda į specialų užsakymą pagrindiniame puslapyje (visose būsenose). `prominent`: kai
- * užsakymų nepriimame ar pardavimas tik bus, tada didesnio kiekio užklausa ypač aktuali.
- * Išjungus specialius užsakymus (ar API klaidos atveju) nerodoma.
+ * The link to a special order on the home page (in all states). `prominent`: when
+ * we are not taking orders or a sale is only upcoming, a larger quantity request is especially relevant.
+ * Not shown when special orders are disabled (or on an API error).
  */
 export async function SpecialOrderTeaser({ prominent = false }: { prominent?: boolean }) {
   const [config, { customerEmails }] = await Promise.all([

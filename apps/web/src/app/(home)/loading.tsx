@@ -1,9 +1,9 @@
-// Route group: skeletas (loading.tsx) tik pagrindiniam puslapiui, ne visai svetainei (kitur 404 turi likti 404).
+// Route group: the skeleton (loading.tsx) only for the home page, not the whole site (elsewhere a 404 must stay a 404).
 import { ProductCardSkeleton, SkeletonLine } from '@/components/skeleton';
 
 /**
- * Pagrindinio puslapio skeletas (rodomas tik kol laukiama API; dažniausiai langai jau talpykloje).
- * Išdėstymas kaip vykstant prekybai: kompaktiškas šūkis, lango antraštė, žingsniai, prekės.
+ * Home page skeleton (shown only while waiting for the API; usually the windows are already cached).
+ * Layout as during a sale: compact tagline, window header, steps, items.
  */
 export default function HomeLoading() {
   return (

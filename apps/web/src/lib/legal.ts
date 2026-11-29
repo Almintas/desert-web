@@ -1,21 +1,21 @@
 /**
- * Teisiniai tekstai, kuriuos turi patvirtinti parduotuvės savininkas (rodomi /privatumas ir
- * /taisykles). Pakeitus čia, pasikeičia visur.
+ * Legal texts that the shop owner must approve (shown on /privatumas and
+ * /taisykles). Changing them here changes them everywhere.
  */
 
 /**
- * Kiek laiko saugomi užsakymų ir užklausų duomenys (/privatumas).
- * TODO(savininkas): patikslinkite pagal savo apskaitos ir mokesčių reikalavimus.
+ * How long order and request data is kept (/privatumas).
+ * TODO(owner): adjust to your accounting and tax requirements.
  */
 export const DATA_RETENTION_TEXT =
   'Užsakymų duomenis saugome 3 metus nuo užsakymo, nebent įstatymai reikalauja ilgiau.';
 
 /**
- * Kas nutinka neatsiimtam užsakymui (/taisykles).
- * TODO(savininkas): nurodykite, kiek laikote neatsiimtą užsakymą ir ar už jį reikia sumokėti.
+ * What happens to an unclaimed order (/taisykles).
+ * TODO(owner): state how long you keep an unclaimed order and whether it must be paid for.
  */
 export const UNCLAIMED_ORDER_TEXT = 'Neatsiimtas užsakymas laikomas iki atsiėmimo dienos pabaigos.';
 
-/** Pirkimo taisyklių puslapis (poraštė, užsakymo ir užklausos formos). */
+/** The terms of purchase page (footer, order and request forms). */
 export const TERMS_PATH = '/taisykles';
 export const PRIVACY_PATH = '/privatumas';

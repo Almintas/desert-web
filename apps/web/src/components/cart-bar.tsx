@@ -5,9 +5,9 @@ import Link from 'next/link';
 import { plural } from '@/lib/format';
 
 /**
- * Krepšelio juosta ekrano apačioje (telefone visada matoma). „Užsakyti“ veda į užsakymą, o
- * visa likusi juosta kairėje (suvestinė ir tuščia vieta iki mygtuko) yra nuoroda atgal į
- * paskutinę atidarytą prekę, pvz. grįžus su „Pridėti kitų desertų“.
+ * The cart bar at the bottom of the screen (always visible on a phone). "Užsakyti" goes to the order, and
+ * the rest of the bar on the left (the summary and the empty space up to the button) is a link back to
+ * the last opened item, e.g. when coming back via "Pridėti kitų desertų".
  */
 export function CartBar({
   count,
@@ -17,9 +17,9 @@ export function CartBar({
 }: {
   count: number;
   totalCents: number;
-  /** Užsakymo puslapis (su `?langas=`, kai vienu metu vyksta keli pardavimai). */
+  /** The order page (with `?langas=` when several sales run at the same time). */
   href: string;
-  /** Suvestinės nuoroda: užsakymas su paskutine atidaryta preke (`?preke=`) arba toks pat kaip `href`. */
+  /** The summary link: the order with the last opened item (`?preke=`) or the same as `href`. */
   summaryHref: string;
 }) {
   if (count === 0) return null;

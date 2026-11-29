@@ -1,40 +1,40 @@
 import { SHOP_NAME } from '@desert-web/shared';
 
 /**
- * Tekstinis logotipas: pavadinimas dviem eilutėmis Bodoni Moda šriftu, o pirmosios „i“
- * taškas pakeistas mažu macaron. Bendra svetainės antraštei (components/wordmark.tsx) ir
- * dalinimosi paveikslėliui (app/opengraph-image.tsx).
+ * The wordmark: the name on two lines in Bodoni Moda, with the dot of the first "i"
+ * replaced by a small macaron. Shared by the site header (components/wordmark.tsx) and
+ * the share image (app/opengraph-image.tsx).
  */
 
-/** Eilutės: „Vincento“ virš „Macarons“. */
+/** Lines: "Vincento" above "Macarons". */
 export const WORDMARK_LINES = SHOP_NAME.split(/\s+/).filter(Boolean);
 
 /**
- * Bodoni Moda storis. Optinis dydis: 96 dideliems dydžiams (OG šriftas sugeneruotas su opsz 96),
- * antraštėje žemesnis (globals.css --wordmark-opsz).
+ * Bodoni Moda weight. Optical size: 96 for large sizes (the OG font was generated with opsz 96),
+ * lower in the header (globals.css --wordmark-opsz).
  */
 export const WORDMARK_WEIGHT = 400 as const;
 
 /**
- * Taškas be „i“ (ı) metrika em vienetais, išmatuota iš Bodoni Moda (wght 400, opsz 96):
- * ı plotis 568/2000, „i“ taško centras x 285/2000, y 1400/2000 virš bazinės linijos,
- * taško skersmuo 240/2000 (viršus 0.76em, beveik didžiųjų raidžių aukštyje 0.75em).
+ * Dotless "i" (ı) metrics in em units, measured from Bodoni Moda (wght 400, opsz 96):
+ * ı width 568/2000, the "i" dot center x 285/2000, y 1400/2000 above the baseline,
+ * the dot diameter 240/2000 (top at 0.76em, almost at the cap height of 0.75em).
  */
 const DOTLESS_I_ADVANCE = 0.284;
 const DOT_CENTER_X = 0.1425;
 const CAP_HEIGHT = 0.75;
 
-/** Macaron dydis em (šiek tiek didesnis už tašką, kad matytųsi forma). */
+/** Macaron size in em (slightly larger than the dot, so the shape is visible). */
 export const MACARON_DOT = { width: 0.19, height: 0.15 } as const;
 
-/** Macaron didesnis už tašką, todėl centras nuleistas: viršus sutampa su „V“ viršumi. */
+/** The macaron is larger than the dot, so its center is lowered: its top matches the top of the "V". */
 const DOT_CENTER_Y = CAP_HEIGHT - MACARON_DOT.height / 2;
 
 /**
- * Macaron vieta, kai jis eina tekste iškart po „ı“: neigiama kairė paraštė grąžina jį virš
- * raidės, dešinė paraštė grąžina žymeklį į vietą (bendras plotis lygus nuliui), o
- * vertical-align pakelia apačią virš bazinės linijos. Visa em, todėl tinka bet kokiam dydžiui
- * ir nepriklauso nuo šrifto ascent / descent metrikos.
+ * The macaron's position when it comes in the text right after "ı": a negative left margin moves it back above
+ * the letter, a right margin returns the cursor to its place (the total width is zero), and
+ * vertical-align raises the bottom above the baseline. All in em, so it fits any size
+ * and does not depend on the font's ascent / descent metrics.
  */
 export const MACARON_DOT_OFFSET = {
   marginLeft: DOT_CENTER_X - MACARON_DOT.width / 2 - DOTLESS_I_ADVANCE,
@@ -42,14 +42,14 @@ export const MACARON_DOT_OFFSET = {
   bottom: DOT_CENTER_Y - MACARON_DOT.height / 2,
 } as const;
 
-/** Pirmos eilutės dalys: tekstas iki „i“ (su ı) ir po jos. Be „i“ macaron nerodomas. */
+/** Parts of the first line: the text up to the "i" (with ı) and after it. Without an "i" no macaron is shown. */
 export function splitAtFirstI(word: string): { before: string; after: string } | null {
   const index = word.indexOf('i');
   if (index < 0) return null;
   return { before: `${word.slice(0, index)}ı`, after: word.slice(index + 1) };
 }
 
-/** Macaron iš šono (viršutinis kevalas, įdaras, apatinis kevalas), viewBox 0 0 24 19. */
+/** A macaron from the side (top shell, filling, bottom shell), viewBox 0 0 24 19. */
 export const MACARON_VIEWBOX = '0 0 24 19';
 export const MACARON_PATHS = {
   top: 'M1.5 8.6C1.5 3.9 6.2 1 12 1s10.5 2.9 10.5 7.6Z',
@@ -57,5 +57,5 @@ export const MACARON_PATHS = {
   bottom: 'M1.5 11.4h21c0 4.2-4.7 6.6-10.5 6.6S1.5 15.6 1.5 11.4Z',
 } as const;
 
-/** Spalvos: akcentinė raudona (kaip --accent) ir šviesus įdaras. */
+/** Colors: the accent red (like --accent) and a light filling. */
 export const MACARON_COLORS = { shell: '#a3423a', filling: '#f6e3df' } as const;

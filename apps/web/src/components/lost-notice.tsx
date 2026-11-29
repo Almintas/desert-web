@@ -3,8 +3,8 @@ import type { ReactNode } from 'react';
 import { EmptyBoxArt } from './macaron-art';
 
 /**
- * Bendras „nerasta“ išdėstymas (ta pati vizualinė kalba kaip 404): tuščia dėžutė, antraštė,
- * paaiškinimas ir „Į parduotuvę“.
+ * A shared "not found" layout (the same visual language as the 404): an empty box, a heading,
+ * an explanation and "Į parduotuvę".
  */
 export function LostNotice({ title, children }: { title: string; children: ReactNode }) {
   return (

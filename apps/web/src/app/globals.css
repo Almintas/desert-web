@@ -3,7 +3,7 @@
   --surface: #ffffff;
   --surface-warm: #f6ece2;
   --text: #3a2a24;
-  /* Logotipo rašalas: tamsesnis už --text, kad plonos Bodoni linijos būtų ryškios. */
+  /* Logo ink: darker than --text, so the thin Bodoni strokes stand out. */
   --ink: #241915;
   --muted: #6e5c55;
   --accent: #a3423a;
@@ -20,8 +20,8 @@
   --radius-sm: 10px;
   --shadow: 0 1px 2px rgb(58 42 36 / 6%), 0 4px 16px rgb(58 42 36 / 6%);
   /*
-   * --font-manrope / --font-fraunces / --font-bodoni: next/font (žr. src/app/fonts.ts).
-   * Bodoni (--font-display) tik logotipui; antraštės ir prekių pavadinimai – Fraunces.
+   * --font-manrope / --font-fraunces / --font-bodoni: next/font (see src/app/fonts.ts).
+   * Bodoni (--font-display) only for the logo; headings and item names use Fraunces.
    */
   --font-body:
     var(--font-manrope), system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
@@ -58,9 +58,9 @@ body {
 }
 
 /*
- * Fraunces: optinį dydį (opsz) naršyklė parenka pagal šrifto dydį, SOFT 50 suapvalina kampus
- * (šilčiau, dera prie Manrope). Storis 500: 400 smulkiose h3 telefone per šviesus, 600 per
- * sunkus šalia plono Bodoni logotipo.
+ * Fraunces: the browser picks the optical size (opsz) by font size, SOFT 50 rounds the corners
+ * (warmer, goes with Manrope). Weight 500: 400 is too light for small h3 on a phone, 600 too
+ * heavy next to the thin Bodoni logo.
  */
 h1,
 h2,
@@ -69,7 +69,7 @@ h3 {
   font-weight: 500;
   font-variation-settings: 'SOFT' 50;
   line-height: 1.15;
-  /* Skaitmenys visada vienodo aukščio („2026“ nešokinėja). */
+  /* Digits always the same height ("2026" does not jump). */
   font-variant-numeric: lining-nums;
 }
 
@@ -146,7 +146,7 @@ img {
   font-size: 0.9rem;
 }
 
-/* --- Antraštė ir poraštė --- */
+/* --- Header and footer --- */
 
 .site-header {
   background: var(--surface);
@@ -170,7 +170,7 @@ img {
   padding-bottom: 0.3rem;
 }
 
-/* Tekstinis logotipas (components/wordmark.tsx): Bodoni Moda dviem eilutėmis, po juo smulki eilutė. */
+/* Wordmark (components/wordmark.tsx): Bodoni Moda on two lines, a small line below it. */
 .wordmark {
   display: inline-flex;
   flex-direction: column;
@@ -190,7 +190,7 @@ img {
   flex-direction: column;
   font-family: var(--font-display);
   font-weight: 400;
-  /* Aukštas optinis dydis: kontrastingos, plonos linijos (kaip didelio formato Bodoni). */
+  /* High optical size: high-contrast, thin strokes (like large-format Bodoni). */
   font-variation-settings: 'opsz' var(--wordmark-opsz, 96);
   line-height: 0.9;
   letter-spacing: 0;
@@ -214,13 +214,13 @@ img {
   text-transform: lowercase;
   color: var(--muted);
   white-space: nowrap;
-  /* Prasideda po „V“ kairiu kraštu. */
+  /* Starts after the "V" at its left edge. */
   margin: 0.4rem 0 0 0.06em;
 }
 
 .wordmark-header .wordmark-name {
   font-size: clamp(1.65rem, 1.2rem + 2.2vw, 2.35rem);
-  /* Antraštės dydyje su opsz 96 plaukinės linijos (M kairė) beveik išnyksta. */
+  /* At heading size with opsz 96 the hairlines (left of the M) almost disappear. */
   --wordmark-opsz: 40;
 }
 
@@ -283,7 +283,7 @@ img {
   color: var(--text);
 }
 
-/* Socialinių tinklų ikonos: 44×44 px paspaudimo plotas, glifas lygiuojamas su tekstu kairėje. */
+/* Social network icons: 44×44 px tap area, the glyph is aligned with the text on the left. */
 .footer-social {
   display: flex;
   flex-wrap: wrap;
@@ -314,7 +314,7 @@ img {
   height: 22px;
 }
 
-/* --- Mygtukai --- */
+/* --- Buttons --- */
 
 .button {
   display: inline-flex;
@@ -371,7 +371,7 @@ img {
   cursor: pointer;
 }
 
-/* --- Pranešimai --- */
+/* --- Notices --- */
 
 .notice {
   text-align: center;
@@ -432,7 +432,7 @@ img {
   outline-offset: 2px;
 }
 
-/* --- Pagrindinis puslapis: šūkis, lango antraštė, žingsniai --- */
+/* --- Home page: tagline, window header, steps --- */
 
 .hero {
   text-align: center;
@@ -455,7 +455,7 @@ img {
   text-wrap: balance;
 }
 
-/* Plona skiriamoji linija po šūkiu. */
+/* A thin divider under the tagline. */
 .hero::after {
   content: '';
   display: block;
@@ -466,7 +466,7 @@ img {
   opacity: 0.45;
 }
 
-/* Vykstant prekybai telefone: kompaktiškas šūkis, kad pirma prekė būtų pirmame ekrane. */
+/* During a sale on a phone: a compact tagline, so the first item is on the first screen. */
 @media (max-width: 639px) {
   .hero.compact {
     margin-bottom: 0.5rem;
@@ -526,7 +526,7 @@ img {
   max-width: 34rem;
 }
 
-/* „Kaip tai veikia“: telefone trumpas sąrašas, plačiau viena eilutė. */
+/* "Kaip tai veikia": a short list on a phone, one line on wider screens. */
 .order-steps {
   list-style: none;
   counter-reset: step;
@@ -594,7 +594,7 @@ img {
     text-wrap: balance;
   }
 
-  /* Plona linija tarp žingsnių numerių. */
+  /* A thin line between the step numbers. */
   .order-steps li:not(:last-child)::after {
     content: '';
     position: absolute;
@@ -606,7 +606,7 @@ img {
   }
 }
 
-/* --- Atsiėmimo informacija (užsakymo forma ir užsakymo puslapis) --- */
+/* --- Pickup info (order form and order page) --- */
 
 .pickup-info {
   margin: 0.75rem 0 0;
@@ -637,7 +637,7 @@ img {
   }
 }
 
-/* --- Prekės --- */
+/* --- Items --- */
 
 .product-grid {
   list-style: none;
@@ -654,7 +654,7 @@ img {
     gap: 1.25rem;
   }
 
-  /* 1–2 prekės: kortelės tokio pat pločio kaip pilnoje eilėje, centruotos. */
+  /* 1–2 items: cards as wide as in a full row, centered. */
   .product-grid-1 {
     grid-template-columns: minmax(0, 370px);
     justify-content: center;
@@ -688,8 +688,8 @@ img {
 }
 
 /*
- * Atidaryto lango kortelė yra nuoroda į užsakymą („stretched link“): pavadinimo nuorodos
- * ::after uždengia visą kortelę, o kiekio pasirinkimas, paaiškinimas ir alergenai iškelti virš jo.
+ * An open window's card is a link to the order ("stretched link"): the title link's
+ * ::after covers the whole card, while the quantity picker, the description and allergens are raised above it.
  */
 .product-card.linked {
   position: relative;
@@ -716,7 +716,7 @@ img {
   outline: none;
 }
 
-/* Fokuso žiedas aplink visą kortelę (kortelė overflow: hidden, todėl žiedas viduje). */
+/* Focus ring around the whole card (the card has overflow: hidden, so the ring is inside). */
 .product-link:focus-visible::after {
   border-radius: var(--radius);
   box-shadow: inset 0 0 0 3px var(--accent);
@@ -742,7 +742,7 @@ img {
   text-underline-offset: 0.15em;
 }
 
-/* Išparduotos kortelės mygtukas neaktyvus: paspaudimas atidaro prekę. */
+/* A sold-out card's button is inactive: clicking opens the item. */
 .product-card.linked .sold-out-button {
   pointer-events: none;
 }
@@ -781,7 +781,7 @@ img {
   margin: 0;
 }
 
-/* Kaina, likutis ir kiekis prilygiami kortelės apačiai (eilutėje kortelės vienodo aukščio). */
+/* Price, stock and quantity are pushed to the bottom of the card (cards in a row have the same height). */
 .product-meta {
   display: flex;
   align-items: baseline;
@@ -829,7 +829,7 @@ img {
   margin: 0.4rem 0 0;
 }
 
-/* Aprašymas kortelėje: iki 2 eilučių (pilnas tekstas title atribute). */
+/* Description on the card: up to 2 lines (the full text in the title attribute). */
 .product-description {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -842,7 +842,7 @@ img {
   color: var(--muted);
 }
 
-/* Alergenų eilutė (kortelėje po kiekiu ir krepšelio eilutėse). */
+/* Allergen line (on the card under the quantity and in cart lines). */
 .allergens {
   margin: 0;
   font-size: 0.85rem;
@@ -856,8 +856,8 @@ img {
 }
 
 /*
- * Kortelėje: siaurame ekrane (vienas stulpelis) eilutė išsiskleidžia (0fr -> 1fr), plačiame
- * vieta rezervuota visada, kad kaimyninės kortelės eilutėje nepašoktų, ir keičiasi tik matomumas.
+ * On the card: on a narrow screen (one column) the line expands (0fr -> 1fr), on a wide one
+ * the space is always reserved so neighbouring cards in the row do not jump, and only the visibility changes.
  */
 .allergen-reveal {
   display: grid;
@@ -890,7 +890,7 @@ img {
   }
 }
 
-/* --- Kiekio pasirinkimas --- */
+/* --- Quantity picker --- */
 
 .stepper {
   display: inline-flex;
@@ -929,12 +929,12 @@ img {
   font-variant-numeric: tabular-nums;
 }
 
-/* --- Krepšelio juosta --- */
+/* --- Cart bar --- */
 
 /*
- * Juosta per visą ekrano plotį. Turinys išlygiuotas kaip konteineris (max-width ir 16px kraštai,
- * --cart-bar-side), bet kairysis atitraukimas yra suvestinės nuorodos viduje: nuoroda užima visą
- * aukštį ir visą plotį iki mygtuko, todėl paspaudimas bet kur baltoje vietoje atidaro krepšelį.
+ * The bar spans the full screen width. The content is aligned like the container (max-width and 16px edges,
+ * --cart-bar-side), but the left padding is inside the summary link: the link takes the full
+ * height and the full width up to the button, so a tap anywhere in the white space opens the cart.
  */
 .cart-bar {
   position: fixed;
@@ -990,7 +990,7 @@ img {
   text-underline-offset: 0.15em;
 }
 
-/* Tik su pele: liečiamame ekrane :hover po paspaudimo „užstringa“. */
+/* Mouse only: on a touch screen :hover "sticks" after a tap. */
 @media (hover: hover) {
   .cart-bar:has(.cart-bar-summary:hover) {
     background: var(--surface-warm);
@@ -1024,7 +1024,7 @@ img {
   height: 6rem;
 }
 
-/* --- Užsakymo forma --- */
+/* --- Order form --- */
 
 .breadcrumbs {
   margin-bottom: 0.5rem;
@@ -1036,7 +1036,7 @@ img {
   max-width: 680px;
 }
 
-/* Kairysis stulpelis po prekės: kontaktai ir pateikimas (siaurame ekrane eina po krepšelio). */
+/* The left column after the item: contacts and submission (on a narrow screen it comes after the cart). */
 .checkout-main {
   display: grid;
   gap: 1.25rem;
@@ -1044,9 +1044,9 @@ img {
 }
 
 /*
- * Plačiame ekrane: kairėje prekė ir forma, dešinėje krepšelis (sticky). Antraštė nėra fiksuota,
- * todėl `top` tik atitraukia nuo ekrano viršaus. Jei krepšelis aukštesnis už ekraną, jis
- * slenkamas viduje, kad apačia (suma, atsiėmimas) visada būtų pasiekiama.
+ * On a wide screen: the item and the form on the left, the cart on the right (sticky). The header is not fixed,
+ * so `top` only offsets from the top of the screen. If the cart is taller than the screen, it
+ * scrolls inside, so the bottom (total, pickup) is always reachable.
  */
 @media (min-width: 1024px) {
   .checkout-page {
@@ -1057,7 +1057,7 @@ img {
   .checkout {
     max-width: none;
     grid-template-columns: minmax(0, 1fr) clamp(340px, 30vw, 380px);
-    /* 1fr eilutė ištempia krepšelio sritį per visą formos aukštį (sticky ribos). */
+    /* The 1fr row stretches the cart area over the whole form height (sticky bounds). */
     grid-template-rows: auto 1fr;
     column-gap: 2rem;
     align-items: start;
@@ -1071,13 +1071,13 @@ img {
     grid-column: 2;
     grid-row: 1 / span 2;
     position: sticky;
-    /* Aukštesnis už ekraną krepšelis prilimpa apačia (žr. useStickyTop checkout-form.tsx). */
+    /* A cart taller than the screen sticks by its bottom (see useStickyTop in checkout-form.tsx). */
     top: var(--summary-top, 1.5rem);
   }
 
   /*
-   * Siauresnėje kolonoje eilutė kompaktiškesnė: kaina prie pavadinimo, kiekis ir „Pašalinti“
-   * po juo per visą plotį (be nuotraukos stulpelio).
+   * In a narrower column the line is more compact: the price by the name, the quantity and "Pašalinti"
+   * below it across the full width (no image column).
    */
   .cart-summary .cart-line {
     grid-template-columns: 52px minmax(0, 1fr) auto;
@@ -1141,7 +1141,7 @@ fieldset.checkout-section legend + * {
   clear: both;
 }
 
-/* --- Užsakymo puslapis: atidaryta prekė --- */
+/* --- Order page: opened item --- */
 
 .selected-product-top {
   display: grid;
@@ -1298,7 +1298,7 @@ fieldset.checkout-section legend + * {
   }
 }
 
-/* Kontaktai užrakinti, kol krepšelis tuščias. */
+/* Contacts are locked while the cart is empty. */
 .locked-note {
   margin: 0;
 }
@@ -1455,9 +1455,9 @@ fieldset.checkout-section.locked {
   gap: 0.25rem;
 }
 
-/* --- Turnstile (robotų patikra) --- */
+/* --- Turnstile (bot check) --- */
 
-/* Valdiklis matomas tik kai reikia paspaudimo (interaction-only); size: flexible = 100% pločio. */
+/* The widget is visible only when a click is needed (interaction-only); size: flexible = 100% width. */
 .turnstile {
   width: 100%;
 }
@@ -1493,7 +1493,7 @@ fieldset.checkout-section.locked {
   max-width: 560px;
 }
 
-/* --- Užsakymo puslapis --- */
+/* --- Order page --- */
 
 .order-page {
   max-width: 680px;
@@ -1608,7 +1608,7 @@ fieldset.checkout-section.locked {
   color: var(--success);
 }
 
-/* --- Tekstiniai puslapiai --- */
+/* --- Text pages --- */
 
 .prose {
   max-width: 680px;
@@ -1622,7 +1622,7 @@ fieldset.checkout-section.locked {
   padding-left: 1.25rem;
 }
 
-/* --- Keli vienu metu vykstantys pardavimai: viena slenkama eilutė --- */
+/* --- Several sales running at the same time: one scrollable row --- */
 
 .window-tabs {
   margin: 0 calc(-1 * var(--gutter)) 1rem;
@@ -1638,7 +1638,7 @@ fieldset.checkout-section.locked {
   scroll-snap-type: x proximity;
   scroll-padding-inline: var(--gutter);
   scrollbar-width: none;
-  /* Vieta fokuso rėmeliui (overflow jį kitaip nukirptų). */
+  /* Room for the focus outline (overflow would clip it otherwise). */
   padding: 4px var(--gutter);
 }
 
@@ -1646,7 +1646,7 @@ fieldset.checkout-section.locked {
   display: none;
 }
 
-/* Kraštų šešėlis: ženklas, kad eilutėje yra daugiau. */
+/* Edge shadow: a hint that the row has more. */
 .scroll-row::before,
 .scroll-row::after {
   content: '';
@@ -1680,7 +1680,7 @@ fieldset.checkout-section.locked {
   padding: 0;
   display: flex;
   gap: 0.5rem;
-  /* Telpa: centruojama; netelpa: slenkama nuo kairės. */
+  /* Fits: centered; does not fit: scrolls from the left. */
   width: max-content;
   min-width: 100%;
   justify-content: center;
@@ -1774,9 +1774,9 @@ fieldset.checkout-section.locked {
   }
 }
 
-/* --- Dovanų pakavimas --- */
+/* --- Gift wrapping --- */
 
-/* Po žingsnių: viena subtili eilutė (tik kai atidarytame lange pakavimas įjungtas). */
+/* After the steps: one subtle line (only when wrapping is enabled in the open window). */
 .order-steps-note {
   margin: -0.6rem auto 1.25rem;
   text-align: center;
@@ -1892,7 +1892,7 @@ fieldset.checkout-section.locked {
   color: var(--accent);
 }
 
-/* --- Specialus užsakymas (forma) --- */
+/* --- Special order (form) --- */
 
 .special-page {
   max-width: 760px;
@@ -2039,7 +2039,7 @@ fieldset.checkout-section.locked {
   cursor: not-allowed;
 }
 
-/* 1.1rem (> 16px): iOS nepriartina lauko fokusuojant. */
+/* 1.1rem (> 16px): iOS does not zoom in when the field is focused. */
 .qty-input-value {
   width: 3.75rem;
   min-height: 44px;
@@ -2100,7 +2100,7 @@ fieldset.checkout-section.locked {
   }
 }
 
-/* --- Specialus užsakymas (užklausos būsena) --- */
+/* --- Special order (request status) --- */
 
 .status-explanation {
   margin: 0.6rem 0 0;
@@ -2110,7 +2110,7 @@ fieldset.checkout-section.locked {
   white-space: pre-line;
 }
 
-/* Užklausos numeris (SP-2026-0007) nelūžta per brūkšnelį. */
+/* The request number (SP-2026-0007) does not break at the hyphen. */
 .nowrap {
   white-space: nowrap;
 }
@@ -2142,11 +2142,11 @@ fieldset.checkout-section.locked {
   margin-top: 1rem;
 }
 
-/* --- Specialus užsakymas: nuorodos antraštėje ir pagrindiniame puslapyje --- */
+/* --- Special order: links in the header and on the home page --- */
 
 /*
- * Antraštė: be nuorodų logotipas centre. Kai yra nuorodų (specialus užsakymas, krepšelis),
- * telefone logotipas kairėje, nuorodos dešinėje; plačiau logotipas lieka centre.
+ * Header: without links the logo is centered. When there are links (special order, cart),
+ * on a phone the logo is on the left and the links on the right; on wider screens the logo stays centered.
  */
 .site-header-inner:has(.header-nav > *) {
   justify-content: space-between;
@@ -2273,7 +2273,7 @@ fieldset.checkout-section.locked {
   color: var(--muted);
 }
 
-/* --- Užsakymas: atsiėmimo dienos pasirinkimas --- */
+/* --- Order: pickup day choice --- */
 
 .pickup-options {
   display: grid;
@@ -2310,7 +2310,7 @@ fieldset.checkout-section.locked {
   margin-top: 0.5rem;
 }
 
-/* --- Užsakymo puslapis: kada atsiimti --- */
+/* --- Order page: when to pick up --- */
 
 .pickup-hero {
   padding: 1rem 1.1rem;
@@ -2337,7 +2337,7 @@ fieldset.checkout-section.locked {
   color: var(--muted);
 }
 
-/* --- 404 ir klaidų puslapiai („Pasiklydęs macaron“) --- */
+/* --- 404 and error pages ("Pasiklydęs macaron") --- */
 
 .lost-page {
   display: grid;
@@ -2570,7 +2570,7 @@ fieldset.checkout-section.locked {
   }
 }
 
-/* --- Įkėlimo skeletai (loading.tsx): tie patys išdėstymo blokai kaip tikruose puslapiuose --- */
+/* --- Loading skeletons (loading.tsx): the same layout blocks as the real pages --- */
 
 .skeleton {
   display: block;

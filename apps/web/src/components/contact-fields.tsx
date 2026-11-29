@@ -9,9 +9,9 @@ interface Props {
 }
 
 /**
- * Pirkėjo kontaktai (vardas, el. paštas, telefonas): tie patys laukai užsakymo ir specialaus
- * užsakymo formose. Validacija: customerInputSchema (shared). Laukų ID `field-<name>`, klaidų
- * `error-<name>`, kad forma galėtų fokusuoti pirmą klaidingą lauką.
+ * Customer contacts (name, email, phone): the same fields in the order and special
+ * order forms. Validation: customerInputSchema (shared). Field IDs are `field-<name>`, errors
+ * `error-<name>`, so the form can focus the first invalid field.
  */
 export function ContactFields({ values, errors, onChange }: Props) {
   const field = (name: ContactField) => ({

@@ -68,8 +68,8 @@ const VALUES = {
   customerNotes: '',
 };
 
-describe('kiekiai', () => {
-  it('parseQuantity: tuščia 0, skaitmenys skaičius, kita NaN', () => {
+describe('quantities', () => {
+  it('parseQuantity: empty is 0, digits are a number, anything else NaN', () => {
     expect(parseQuantity('')).toBe(0);
     expect(parseQuantity(undefined)).toBe(0);
     expect(parseQuantity(' 12 ')).toBe(12);
@@ -77,14 +77,14 @@ describe('kiekiai', () => {
     expect(parseQuantity('-3')).toBeNaN();
   });
 
-  it('sanitizeQuantityInput: tik skaitmenys, be pradinių nulių, ne ilgiau nei maksimumas', () => {
+  it('sanitizeQuantityInput: digits only, no leading zeros, not longer than the maximum', () => {
     expect(sanitizeQuantityInput('12a')).toBe('12');
     expect(sanitizeQuantityInput('007')).toBe('7');
     expect(sanitizeQuantityInput('0')).toBe('0');
     expect(sanitizeQuantityInput('1234567')).toBe('12345');
   });
 
-  it('„+“ nuo 0 iki minimumo, „−“ nuo minimumo į 0', () => {
+  it('"+" from 0 to the minimum, "−" from the minimum to 0', () => {
     expect(stepUp(0, 5)).toBe(5);
     expect(stepUp(3, 5)).toBe(5);
     expect(stepUp(5, 5)).toBe(6);
@@ -95,7 +95,7 @@ describe('kiekiai', () => {
     expect(stepDown(Number.NaN, 5)).toBe(0);
   });
 
-  it('quantityError: 0 nėra klaida, 1..min-1 klaida su minimumu', () => {
+  it('quantityError: 0 is not an error, 1..min-1 is an error with the minimum', () => {
     expect(quantityError(0, 5)).toBeNull();
     expect(quantityError(1, 5)).toBe('Mažiausias kiekis: 5 pakuotės');
     expect(quantityError(4, 5)).toBe('Mažiausias kiekis: 5 pakuotės');
@@ -104,7 +104,7 @@ describe('kiekiai', () => {
     expect(quantityError(Number.NaN, 5)).toBe('Įveskite sveikąjį skaičių');
   });
 
-  it('quantityErrors: pagal kiekvieno produkto minimumą', () => {
+  it('quantityErrors: by each product minimum', () => {
     expect(quantityErrors(PRODUCTS, { [V.small]: '3', [V.big]: '5', [V.box]: '9' })).toEqual({
       [V.small]: 'Mažiausias kiekis: 5 pakuotės',
       [V.box]: 'Mažiausias kiekis: 10 pakuočių',
@@ -112,8 +112,8 @@ describe('kiekiai', () => {
   });
 });
 
-describe('eilutės ir orientacinė suma', () => {
-  it('eilutė skaičiuojama tik kai kiekis > 0 (produktų tvarka)', () => {
+describe('lines and the estimated total', () => {
+  it('a line is counted only when the quantity > 0 (product order)', () => {
     const lines = selectedLines(PRODUCTS, { [V.box]: '10', [V.small]: '', [V.big]: '0' });
     expect(lines).toEqual([
       {
@@ -128,11 +128,11 @@ describe('eilutės ir orientacinė suma', () => {
     ]);
   });
 
-  it('netinkamas kiekis eilutės nesukuria', () => {
+  it('an invalid quantity does not create a line', () => {
     expect(selectedLines(PRODUCTS, { [V.small]: 'x' })).toEqual([]);
   });
 
-  it('orientacinė suma: bazinė kaina × kiekis, centais', () => {
+  it('estimated total: base price × quantity, in cents', () => {
     const lines = selectedLines(PRODUCTS, { [V.small]: '5', [V.big]: '6', [V.box]: '10' });
     expect(estimatedTotalCents(lines)).toBe(5 * 2500 + 6 * 4800 + 10 * 3000);
     expect(estimatedTotalCents([])).toBe(0);
@@ -140,7 +140,7 @@ describe('eilutės ir orientacinė suma', () => {
 });
 
 describe('validateSpecialOrder', () => {
-  it('tinkama užklausa', () => {
+  it('a valid request', () => {
     expect(validateSpecialOrder(VALUES, PRODUCTS, { [V.small]: '5' }, LIMITS)).toEqual({
       ok: true,
       fieldErrors: {},
@@ -148,20 +148,20 @@ describe('validateSpecialOrder', () => {
     });
   });
 
-  it('nieko nepasirinkta: klaida prie desertų sąrašo', () => {
+  it('nothing selected: an error on the dessert list', () => {
     const result = validateSpecialOrder(VALUES, PRODUCTS, {}, LIMITS);
     expect(result.ok).toBe(false);
     expect(result.fieldErrors.items).toBe(NO_ITEMS_MESSAGE);
   });
 
-  it('per mažas kiekis: klaida prie eilutės, ne prie sąrašo', () => {
+  it('too small quantity: an error on the line, not on the list', () => {
     const result = validateSpecialOrder(VALUES, PRODUCTS, { [V.small]: '2' }, LIMITS);
     expect(result.ok).toBe(false);
     expect(result.quantityErrors).toEqual({ [V.small]: 'Mažiausias kiekis: 5 pakuotės' });
     expect(result.fieldErrors.items).toBeUndefined();
   });
 
-  it('kontaktai ir pastabos tikrinami ta pačia schema kaip API', () => {
+  it('contacts and notes are checked with the same schema as the API', () => {
     const result = validateSpecialOrder(
       { ...VALUES, name: 'O', email: 'ne-pastas', phone: '12', customerNotes: 'x'.repeat(2001) },
       PRODUCTS,
@@ -176,7 +176,7 @@ describe('validateSpecialOrder', () => {
     });
   });
 
-  it('data: tuščia, per anksti, per vėlu, ribos imtinai', () => {
+  it('date: empty, too early, too late, limits inclusive', () => {
     const check = (desiredDate: string) =>
       validateSpecialOrder({ ...VALUES, desiredDate }, PRODUCTS, { [V.small]: '5' }, LIMITS)
         .fieldErrors.desiredDate;
@@ -199,7 +199,7 @@ describe('stateFromApiError', () => {
     message,
   });
 
-  it('QUANTITY_BELOW_MINIMUM: klaidos ir nauji minimumai pagal variantą', () => {
+  it('QUANTITY_BELOW_MINIMUM: errors and new minimums by variant', () => {
     const { state } = stateFromApiError(
       failure(400, {
         code: 'QUANTITY_BELOW_MINIMUM',
@@ -214,7 +214,7 @@ describe('stateFromApiError', () => {
     });
   });
 
-  it('PRODUCT_NOT_AVAILABLE: nebegalimi variantai', () => {
+  it('PRODUCT_NOT_AVAILABLE: variants no longer available', () => {
     const { state } = stateFromApiError(
       failure(400, {
         code: 'PRODUCT_NOT_AVAILABLE',
@@ -228,7 +228,7 @@ describe('stateFromApiError', () => {
     });
   });
 
-  it('DESIRED_DATE_TOO_EARLY / TOO_LATE: klaida prie datos ir naujos ribos', () => {
+  it('DESIRED_DATE_TOO_EARLY / TOO_LATE: an error on the date and new limits', () => {
     expect(
       stateFromApiError(
         failure(400, { code: 'DESIRED_DATE_TOO_EARLY', details: { earliestDate: '2026-12-06' } }),
@@ -249,20 +249,20 @@ describe('stateFromApiError', () => {
     });
   });
 
-  it('SPECIAL_ORDERS_DISABLED: forma užrakinama', () => {
+  it('SPECIAL_ORDERS_DISABLED: the form is locked', () => {
     expect(stateFromApiError(failure(409, { code: 'SPECIAL_ORDERS_DISABLED' })).state).toEqual({
       status: 'disabled',
       message: DISABLED_MESSAGE,
     });
   });
 
-  it('IDEMPOTENCY_CONFLICT: API pranešimas ir naujas užklausos ID', () => {
+  it('IDEMPOTENCY_CONFLICT: the API message and a new request ID', () => {
     expect(
       stateFromApiError(failure(409, { code: 'IDEMPOTENCY_CONFLICT' }, 'Jau panaudota')).state,
     ).toEqual({ status: 'error', message: 'Jau panaudota', resetRequestId: true });
   });
 
-  it('Turnstile ir 429: tie patys tekstai kaip užsakymo formoje', () => {
+  it('Turnstile and 429: the same texts as in the order form', () => {
     expect(stateFromApiError(failure(403, { code: 'TURNSTILE_FAILED' })).state).toEqual({
       status: 'error',
       message: TURNSTILE_FAILED_MESSAGE,
@@ -281,7 +281,7 @@ describe('stateFromApiError', () => {
     });
   });
 
-  it('400 su issues: klaidos prie laukų', () => {
+  it('400 with issues: errors on the fields', () => {
     const { state } = stateFromApiError(
       failure(400, {
         issues: [
@@ -302,7 +302,7 @@ describe('stateFromApiError', () => {
     });
   });
 
-  it('FORBIDDEN_CLIENT ir 5xx: bendras tekstas pirkėjui, detalės į logą', () => {
+  it('FORBIDDEN_CLIENT and 5xx: a generic text for the customer, details to the log', () => {
     const forbidden = stateFromApiError(failure(403, { code: 'FORBIDDEN_CLIENT' }));
     expect(forbidden.state).toMatchObject({
       status: 'error',
@@ -317,7 +317,7 @@ describe('stateFromApiError', () => {
     expect(server.log).toMatch(/500/);
   });
 
-  it('kita klaida: API pranešimas', () => {
+  it('another error: the API message', () => {
     expect(stateFromApiError(failure(404, { code: 'X' }, 'Nerasta')).state).toEqual({
       status: 'error',
       message: 'Nerasta',

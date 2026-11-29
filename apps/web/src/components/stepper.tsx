@@ -1,25 +1,25 @@
 'use client';
 
 interface Props {
-  /** Prekės pavadinimas ekrano skaitytuvams („Makaronai 12 vnt.“). */
+  /** Item name for screen readers ("Makaronai 12 vnt."). */
   label: string;
   value: number;
   max: number;
   onChange: (value: number) => void;
   /**
-   * Ekrano skaitytuvų tekstai kitokiam kiekiui (pvz., kiek supakuoti kaip dovaną).
-   * Numatyta: krepšelio kiekis („Kiekis: …“, „Mažinti kiekį: …“, „Didinti kiekį: …“).
+   * Screen reader texts for a different quantity (e.g. how many to gift-wrap).
+   * Default: the cart quantity ("Kiekis: …", "Mažinti kiekį: …", "Didinti kiekį: …").
    */
   labels?: { group: string; decrease: string; increase: string; value: string };
-  /** Tekstas po reikšme, pvz., „iš 3“. */
+  /** Text after the value, e.g. "iš 3". */
   valueSuffix?: string;
-  /** Mažesnis variantas (mygtukai 44 px). */
+  /** A smaller variant (44 px buttons). */
   compact?: boolean;
 }
 
 /**
- * Kiekio pasirinkimas: „−“, reikšmė, „+“. Mygtukai lieka fokusuojami ir ribose (aria-disabled),
- * kad klaviatūros naudotojas nepamestų fokuso, o pakeistas kiekis perskaitomas (aria-live).
+ * Quantity picker: "−", the value, "+". The buttons stay focusable at the limits (aria-disabled),
+ * so a keyboard user does not lose focus, and the changed quantity is announced (aria-live).
  */
 export function Stepper({ label, value, max, onChange, labels, valueSuffix, compact }: Props) {
   const canDecrease = value > 0;

@@ -1,7 +1,7 @@
-// Route group: skeletas (loading.tsx) tik užsakymo puslapiui, ne /uzsakymas/[accessToken] (ten 404 turi likti 404).
+// Route group: the skeleton (loading.tsx) only for the order page, not /uzsakymas/[accessToken] (a 404 there must stay a 404).
 import { SkeletonLine } from '@/components/skeleton';
 
-/** Užsakymo puslapio skeletas: krepšelis ir forma tose pačiose vietose kaip tikrame puslapyje. */
+/** Order page skeleton: the cart and the form in the same places as on the real page. */
 export default function CheckoutLoading() {
   return (
     <div className="checkout-page loading-page" aria-busy="true">

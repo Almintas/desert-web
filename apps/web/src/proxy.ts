@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
 
 /**
- * Pirkėjo užsakymo (/uzsakymas/<accessToken>) ir specialaus užsakymo užklausos
- * (/specialus-uzsakymas/<accessToken>) puslapiai: nuoroda yra slaptas raktas, todėl
- * ji neturi patekti į Referer, paieškos sistemas ar jokius tarpinius podėlius.
+ * The customer's order (/uzsakymas/<accessToken>) and special order request
+ * (/specialus-uzsakymas/<accessToken>) pages: the link is a secret key, so
+ * it must not end up in the Referer, search engines or any intermediate caches.
  */
 export function proxy() {
   const response = NextResponse.next();

@@ -4,8 +4,8 @@ import { formatDateTime } from '@/lib/format';
 import { ScrollRow } from './scroll-row';
 
 /**
- * Kelių vienu metu vykstančių pardavimų perjungimas (rodoma tik kai jų daugiau nei vienas).
- * Viena horizontaliai slenkama eilutė, taip pat ir telefone.
+ * Switching between several sales running at the same time (shown only when there is more than one).
+ * One horizontally scrollable row, on a phone too.
  */
 export function WindowTabs({
   windows,

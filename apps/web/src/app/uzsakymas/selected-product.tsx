@@ -9,13 +9,13 @@ import { Stepper } from '@/components/stepper';
 import { itemLabel, maxQuantity } from '@/lib/cart-logic';
 import { limitHint, stockClass, stockText } from '@/lib/item-status';
 
-/** Užsakymo puslapyje nuotrauka iki ~300 px (plačiau) arba per visą plotį (telefone). */
+/** On the order page the image is up to ~300 px (wider screens) or full width (phone). */
 const IMAGE_SIZES = '(max-width: 599px) calc(100vw - 66px), 300px';
 
 /**
- * Prekė, kurią pirkėjas atsidarė paspaudęs kortelę (`?preke=<variantId>`): nuotraukos, pilnas
- * aprašymas, alergenai ir visi to paties produkto variantai šiame lange su kiekio pasirinkimu.
- * Kiekis keičiamas tame pačiame krepšelyje, kaip ir pagrindiniame puslapyje.
+ * The item the customer opened by clicking a card (`?preke=<variantId>`): images, the full
+ * description, allergens and all variants of the same product in this window with a quantity picker.
+ * The quantity changes in the same cart as on the home page.
  */
 export function SelectedProduct({
   variants,
@@ -25,9 +25,9 @@ export function SelectedProduct({
   setQuantity,
   backHref,
 }: {
-  /** To paties produkto variantai šiame lange (lango tvarka), tarp jų ir pasirinktas. */
+  /** Variants of the same product in this window (window order), including the selected one. */
   variants: PublicSaleWindowItemDto[];
-  /** Lange įjungtas dovanų pakavimas (pats pasirinkimas yra krepšelio eilutėje). */
+  /** Gift wrapping is enabled in the window (the choice itself is in the cart line). */
   giftWrapAvailable: boolean;
   selectedVariantId: string;
   quantityOf: (variantId: string) => number;
@@ -43,16 +43,16 @@ export function SelectedProduct({
   const inCart = variants.some((v) => quantityOf(v.variantId) > 0);
   const allSoldOut = variants.every((v) => v.quantityAvailable === 0);
   const choose = !inCart && !allSoldOut;
-  // Paryškinam URL variantą, o jei jis išparduotas, pirmą turimą.
+  // We highlight the URL variant, or if it is sold out, the first one in stock.
   const emphasised =
     variants.find((v) => v.variantId === selectedVariantId && v.quantityAvailable > 0) ??
     variants.find((v) => v.quantityAvailable > 0);
 
-  // Užuomina apie pakavimą: viena visam produktui, o jei leidžia ne visi variantai, prie jų.
+  // A hint about wrapping: one for the whole product, or next to the variants if not all of them allow it.
   const giftVariants = giftWrapAvailable ? variants.filter((v) => v.giftWrapAllowed) : [];
   const giftForAll = giftVariants.length > 0 && giftVariants.length === variants.length;
 
-  // Ekrano skaitytuvams: atėjus iš kortelės, fokusas ant prekės pavadinimo (be slinkimo).
+  // For screen readers: when coming from a card, focus goes to the item name (without scrolling).
   useEffect(() => {
     headingRef.current?.focus({ preventScroll: true });
   }, []);
@@ -132,7 +132,7 @@ export function SelectedProduct({
                 <p className="variant-option-name">{v.variantName}</p>
                 <p className="variant-option-meta">
                   <span className="price">{formatEur(v.priceCents)}</span>
-                  {/* Išparduota rodoma vietoj kiekio pasirinkimo, antrą kartą nekartojam. */}
+                  {/* Sold out is shown instead of the quantity picker, so we do not repeat it. */}
                   {soldOut ? null : <span className={stockClass(v)}>{stockText(v)}</span>}
                 </p>
               </div>

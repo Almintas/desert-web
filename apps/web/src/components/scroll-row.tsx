@@ -3,9 +3,9 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 /**
- * Horizontaliai slenkama eilutė (skirtukai): aktyvus elementas (`aria-current`) paslenkamas į
- * matomą vietą, o kraštuose rodomas šešėlis, jei yra daugiau turinio. Be JS veikia kaip įprasta
- * slenkama eilutė.
+ * A horizontally scrollable row (tabs): the active element (`aria-current`) is scrolled into
+ * view, and a shadow is shown at the edges if there is more content. Without JS it works as a regular
+ * scrollable row.
  */
 export function ScrollRow({ children, className }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -16,7 +16,7 @@ export function ScrollRow({ children, className }: { children: ReactNode; classN
     if (!el) return;
     const active = el.querySelector<HTMLElement>('[aria-current]');
     if (active) {
-      // scrollLeft, ne scrollIntoView: pastarasis gali paslinkti ir visą puslapį.
+      // scrollLeft, not scrollIntoView: the latter can scroll the whole page too.
       const box = el.getBoundingClientRect();
       const item = active.getBoundingClientRect();
       if (item.left < box.left || item.right > box.right) {

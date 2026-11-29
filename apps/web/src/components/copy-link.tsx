@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 
 /**
- * Slapta puslapio nuoroda su mygtuku „Kopijuoti nuorodą“ (be Clipboard API: pažymi tekstą).
- * Naudojama užsakymo ir specialaus užsakymo puslapiuose.
+ * The page's secret link with a "Kopijuoti nuorodą" button (no Clipboard API: it selects the text).
+ * Used on the order and special order pages.
  */
 export function CopyLink({ label = 'Užsakymo nuoroda' }: { label?: string }) {
   const [url, setUrl] = useState('');
@@ -12,7 +12,7 @@ export function CopyLink({ label = 'Užsakymo nuoroda' }: { label?: string }) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- window.location pasiekiamas tik po hidratacijos
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- window.location is available only after hydration
     setUrl(window.location.href.split('#')[0]!);
   }, []);
 

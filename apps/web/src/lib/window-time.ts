@@ -1,8 +1,8 @@
 import type { CurrentSaleWindowResponse } from '@desert-web/shared';
 
 /**
- * Ar talpintas vaizdas jau prieštarauja laikrodžiui: atidarytas langas jau uždarytas arba
- * artimiausias jau turėjo atsidaryti (pvz., niekas nežiūrėjo ilgiau nei talpinimo laikas).
+ * Whether the cached view already contradicts the clock: an open window has already closed or
+ * the nearest one should already have opened (e.g. nobody looked for longer than the cache time).
  */
 export function isOutdated(current: CurrentSaleWindowResponse, now = Date.now()): boolean {
   return (
@@ -11,7 +11,7 @@ export function isOutdated(current: CurrentSaleWindowResponse, now = Date.now())
   );
 }
 
-/** Talpintas vaizdas be jau pasibaigusių langų (kai API nepasiekiamas). */
+/** The cached view without windows that have already ended (when the API is unreachable). */
 export function withoutEnded(
   current: CurrentSaleWindowResponse,
   now = Date.now(),

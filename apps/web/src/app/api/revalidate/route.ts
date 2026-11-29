@@ -4,10 +4,10 @@ import { revalidateTag } from 'next/cache';
 import { webEnv } from '@/lib/env';
 
 /**
- * POST /api/revalidate {"tags": ["sale-windows", …]}: API kviečia po admin pakeitimų
- * (langai, produktai, nustatymai), kad pirkėjai iškart matytų naujus duomenis, o ne po
- * talpinimo laiko. Autentifikacija: X-Internal-Secret = INTERNAL_API_SECRET (be naujų
- * kintamųjų). Žymės iš WEB_CACHE_TAGS, kitos atmetamos.
+ * POST /api/revalidate {"tags": ["sale-windows", …]}: called by the API after admin changes
+ * (windows, products, settings), so customers see the new data immediately rather than after
+ * the cache time. Authentication: X-Internal-Secret = INTERNAL_API_SECRET (no new
+ * variables). Tags from WEB_CACHE_TAGS, others are rejected.
  */
 export async function POST(request: Request): Promise<Response> {
   const secret = webEnv().internalApiSecret;
@@ -20,7 +20,7 @@ export async function POST(request: Request): Promise<Response> {
   const parsed = webRevalidateInputSchema.safeParse(body);
   if (!parsed.success) return Response.json({ code: 'VALIDATION_FAILED' }, { status: 400 });
 
-  // Iškart pasenusi: kitas lankytojas gauna naujus duomenis (ne seną kopiją).
+  // Stale immediately: the next visitor gets the new data (not an old copy).
   for (const tag of parsed.data.tags) revalidateTag(tag, { expire: 0 });
   return Response.json({ revalidated: parsed.data.tags });
 }

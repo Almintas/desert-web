@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * Klaida pačiame išdėstyme (layout): savarankiška versija su savo <html>, be globals.css ir
- * šriftų, todėl stiliai įterpti.
+ * An error in the layout itself: a standalone version with its own <html>, without globals.css and
+ * fonts, so the styles are inlined.
  */
 export default function GlobalError({
   error,
@@ -57,8 +57,8 @@ export default function GlobalError({
             >
               Bandyti dar kartą
             </button>
-            {/* Paprasta nuoroda (ne next/link): išdėstymas sugedęs, todėl perkraunam visą puslapį. */}
-            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- žr. aukščiau */}
+            {/* A plain link (not next/link): the layout is broken, so we reload the whole page. */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- see above */}
             <a
               href="/"
               style={{

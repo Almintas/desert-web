@@ -27,7 +27,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 describe('loadSpecialOrderConfig', () => {
-  it('talpinama 60 s (antraštė, pagrindinis puslapis)', async () => {
+  it('cached for 60 s (header, home page)', async () => {
     const fetchImpl = vi.fn().mockResolvedValue(json(CONFIG));
     expect(await loadSpecialOrderConfig({}, fetchImpl, 'http://api.test')).toEqual(CONFIG);
     expect(fetchImpl).toHaveBeenCalledWith(
@@ -36,7 +36,7 @@ describe('loadSpecialOrderConfig', () => {
     );
   });
 
-  it('fresh: be talpinimo (pati forma)', async () => {
+  it('fresh: no caching (the form itself)', async () => {
     const fetchImpl = vi.fn().mockResolvedValue(json(CONFIG));
     await loadSpecialOrderConfig({ fresh: true }, fetchImpl, 'http://api.test');
     const init = fetchImpl.mock.calls[0]![1];
@@ -45,11 +45,11 @@ describe('loadSpecialOrderConfig', () => {
   });
 
   it.each([
-    ['tinklo klaida', () => Promise.reject(new TypeError('fetch failed'))],
+    ['network error', () => Promise.reject(new TypeError('fetch failed'))],
     ['500', () => Promise.resolve(json({ message: 'klaida' }, 500))],
-    ['ne JSON', () => Promise.resolve(new Response('<html>', { status: 200 }))],
-    ['netinkama forma', () => Promise.resolve(json({ enabled: 'taip' }))],
-    ['netinkama data', () => Promise.resolve(json({ ...CONFIG, earliestDate: '2026-02-30' }))],
+    ['not JSON', () => Promise.resolve(new Response('<html>', { status: 200 }))],
+    ['invalid shape', () => Promise.resolve(json({ enabled: 'taip' }))],
+    ['invalid date', () => Promise.resolve(json({ ...CONFIG, earliestDate: '2026-02-30' }))],
   ])('%s: null', async (_name, impl) => {
     expect(
       await loadSpecialOrderConfig({}, vi.fn().mockImplementation(impl), 'http://api.test'),
@@ -58,7 +58,7 @@ describe('loadSpecialOrderConfig', () => {
 });
 
 describe('specialOrdersOffered', () => {
-  it('tik įjungta ir su produktais', () => {
+  it('only when enabled and with products', () => {
     expect(specialOrdersOffered(CONFIG)).toBe(true);
     expect(specialOrdersOffered({ ...CONFIG, enabled: false })).toBe(false);
     expect(specialOrdersOffered({ ...CONFIG, products: [] })).toBe(false);

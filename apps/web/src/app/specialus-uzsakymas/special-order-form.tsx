@@ -46,7 +46,7 @@ import { QuantityInput } from './quantity-input';
 
 const INITIAL: SpecialOrderFormState = { status: 'idle' };
 
-/** sessionStorage raktas pateikimo bandymo ID (žr. lib/request-id.ts). */
+/** sessionStorage key for the submission attempt ID (see lib/request-id.ts). */
 const REQUEST_KEY = 'special-order';
 
 const PRODUCT_IMAGE_SIZES = '(max-width: 599px) 96px, 160px';
@@ -59,9 +59,9 @@ export function SpecialOrderForm({
   seller,
 }: {
   config: SpecialOrderConfigDto;
-  /** Cloudflare Turnstile site key (NEXT_TURNSTILE_SITE_KEY, žr. lib/env.ts). */
+  /** Cloudflare Turnstile site key (NEXT_TURNSTILE_SITE_KEY, see lib/env.ts). */
   turnstileSiteKey: string;
-  /** Pardavėjo kontaktai klausimams (iš admin nustatymų). */
+  /** Seller contacts for questions (from admin settings). */
   seller: Pick<SellerDetails, 'email' | 'phone'>;
 }) {
   const router = useRouter();
@@ -74,20 +74,20 @@ export function SpecialOrderForm({
     customerNotes: '',
   });
   const [quantities, setQuantities] = useState<QuantityValues>({});
-  /** Variantai, kurių laukelis jau paliktas (kiekio klaida rodoma tik po to). */
+  /** Variants whose field has already been left (the quantity error is shown only after that). */
   const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
   const [submitted, setSubmitted] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  /** API kiekių klaidos (pvz., adminas ką tik padidino minimumą); dingsta pakeitus kiekį. */
+  /** API quantity errors (e.g. the admin has just raised the minimum); disappear when the quantity changes. */
   const [serverQtyErrors, setServerQtyErrors] = useState<Record<string, string>>({});
-  /** Mažiausi kiekiai iš API klaidos (variantId -> kiekis), jei jie didesni nei konfigūracijoje. */
+  /** Minimum quantities from an API error (variantId -> quantity), if they are higher than in the config. */
   const [minimums, setMinimums] = useState<Record<string, number>>({});
   const [unavailable, setUnavailable] = useState<ReadonlySet<string>>(new Set());
   const [limits, setLimits] = useState({
     earliestDate: config.earliestDate,
     latestDate: config.latestDate,
   });
-  /** Naršyklės patikros pranešimas (pirmenybė prieš ankstesnį serverio atsakymą). */
+  /** The browser check message (takes precedence over the previous server response). */
   const [clientMessage, setClientMessage] = useState<string | null>(null);
   const [requestId, setRequestId] = useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
@@ -99,13 +99,13 @@ export function SpecialOrderForm({
 
   useEffect(preloadTurnstile, []);
 
-  // Vienas ID visam pateikimo bandymui (ir pakartojimams), žr. request-id.ts.
+  // One ID for the whole submission attempt (and retries), see request-id.ts.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage pasiekiamas tik po hidratacijos
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage is available only after hydration
     setRequestId(getRequestId(REQUEST_KEY));
   }, []);
 
-  // Produktai su naujausiais minimumais; nebegalimi variantai lieka matomi, bet užrakinti.
+  // Products with the latest minimums; variants no longer available stay visible, but locked.
   const products: SpecialOrderProductDto[] = config.products.map((p) => {
     const fromApi = p.variants.map((v) => minimums[v.id] ?? 0);
     return { ...p, minQuantity: Math.max(p.minQuantity, ...fromApi) };
@@ -120,12 +120,12 @@ export function SpecialOrderForm({
       (invalid ?? messageRef.current)?.focus();
     });
 
-  // Server Action rezultatas: apdorojam kiekvieną naują būseną vieną kartą.
+  // Server Action result: each new state is handled once.
   useEffect(() => {
     if (handled.current === state) return;
     handled.current = state;
     submitting.current = false;
-    // Turnstile tokenas vienkartinis: po kiekvieno nepavykusio bandymo reikia naujo.
+    // The Turnstile token is single-use: a new one is needed after every failed attempt.
     if (state.status !== 'success') turnstile.current?.reset();
 
     if (state.status === 'success') {
@@ -134,7 +134,7 @@ export function SpecialOrderForm({
       return;
     }
     if (state.status === 'error') {
-      /* eslint-disable react-hooks/set-state-in-effect -- reakcija į naują Server Action rezultatą (apdorojama vieną kartą) */
+      /* eslint-disable react-hooks/set-state-in-effect -- reacting to a new Server Action result (handled once) */
       setFieldErrors(state.fieldErrors ?? {});
       setServerQtyErrors(state.quantityErrors ?? {});
       if (state.minimums) setMinimums((m) => ({ ...m, ...state.minimums }));
@@ -176,7 +176,7 @@ export function SpecialOrderForm({
     if (fieldErrors.items) setFieldErrors((e) => ({ ...e, items: undefined }));
   }
 
-  /** Eilutės klaida: iš API arba pagal mažiausią kiekį (paliktam laukeliui ar po bandymo). */
+  /** Line error: from the API or by the minimum quantity (for a left field or after an attempt). */
   function lineError(variantId: string, minQuantity: number): string | null {
     if (serverQtyErrors[variantId]) return serverQtyErrors[variantId]!;
     if (!submitted && !touched.has(variantId)) return null;

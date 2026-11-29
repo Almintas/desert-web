@@ -3,7 +3,7 @@
 import { TURNSTILE_SCRIPT_URL } from '@desert-web/shared';
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 
-/** Cloudflare Turnstile naršyklės API (tik tai, ką naudojame). */
+/** Cloudflare Turnstile browser API (only what we use). */
 interface TurnstileApi {
   render(container: HTMLElement, options: Record<string, unknown>): string;
   reset(widgetId: string): void;
@@ -18,7 +18,7 @@ declare global {
 
 let scriptPromise: Promise<TurnstileApi> | null = null;
 
-/** Įkelia api.js vieną kartą (explicit rendering). Nepavykus kitas kvietimas bando iš naujo. */
+/** Loads api.js once (explicit rendering). On failure the next call tries again. */
 function loadTurnstile(): Promise<TurnstileApi> {
   if (window.turnstile) return Promise.resolve(window.turnstile);
   scriptPromise ??= new Promise<TurnstileApi>((resolve, reject) => {
@@ -38,40 +38,40 @@ function loadTurnstile(): Promise<TurnstileApi> {
 }
 
 /**
- * Pradeda krauti api.js iš anksto (pvz., kai užsakymo puslapis tik prijungtas, dar prieš
- * įkeliant krepšelį), kad valdiklis būtų paruoštas, kai forma atsiranda.
+ * Starts loading api.js in advance (e.g. when the order page has just mounted, even before
+ * the cart is loaded), so the widget is ready when the form appears.
  */
 export function preloadTurnstile(): void {
   loadTurnstile().catch(() => {
-    // Klaidą parodys pats valdiklis, kai bandys krautis.
+    // The widget itself will show the error when it tries to load.
   });
 }
 
-/** Valdiklio būsena, pagal kurią rodomas tekstas po forma. */
+/** Widget state that decides the text shown under the form. */
 export type TurnstileStatus = 'loading' | 'interactive' | 'verified' | 'expired' | 'error';
 
 export interface TurnstileHandle {
-  /** Naujas tokenas kitam bandymui (Cloudflare tokenai vienkartiniai). */
+  /** A new token for the next attempt (Cloudflare tokens are single-use). */
   reset(): void;
 }
 
 interface TurnstileProps {
   siteKey: string;
-  /** Naujas tokenas arba null (pasibaigė, klaida, reset). */
+  /** A new token or null (expired, error, reset). */
   onToken(token: string | null): void;
-  /** false: būsenos tekstas nerodomas (pvz., užsakymas jau pateiktas). */
+  /** false: the status text is not shown (e.g. the order has already been submitted). */
   showStatus?: boolean;
 }
 
 /**
- * Cloudflare Turnstile valdiklis su būsenos tekstu.
+ * Cloudflare Turnstile widget with a status text.
  *
- * - `appearance: 'interaction-only'`: dažniausiai Cloudflare patikrina nematomai, o langelis
- *   atsiranda tik tada, kai tikrai reikia pirkėjo paspaudimo. Kol tikrina, rodom tekstą.
- * - `size: 'flexible'`: valdiklis (kai matomas) tokio pat pločio kaip užsakymo mygtukas.
- * - `language: 'lt'`. Režimas „Managed“ nustatomas Cloudflare valdiklio nustatymuose.
- * - Pasibaigusį tokeną atnaujinam patys (`refresh-expired: 'never'` + reset), o po klaidos
- *   nebandom automatiškai (`retry: 'never'`): pirkėjas mato aiškų pranešimą ir mygtuką.
+ * - `appearance: 'interaction-only'`: usually Cloudflare checks invisibly, and the checkbox
+ *   appears only when a click from the customer is really needed. While it checks, we show a text.
+ * - `size: 'flexible'`: the widget (when visible) is as wide as the order button.
+ * - `language: 'lt'`. The "Managed" mode is set in the Cloudflare widget settings.
+ * - We refresh an expired token ourselves (`refresh-expired: 'never'` + reset), and after an error
+ *   we do not retry automatically (`retry: 'never'`): the customer sees a clear message and a button.
  */
 export const Turnstile = forwardRef<TurnstileHandle, TurnstileProps>(function Turnstile(
   { siteKey, onToken, showStatus = true },
@@ -80,13 +80,13 @@ export const Turnstile = forwardRef<TurnstileHandle, TurnstileProps>(function Tu
   const container = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
   const onTokenRef = useRef(onToken);
-  // eslint-disable-next-line react-hooks/refs -- „latest ref“: naujausias onToken iškvietimams iš valdiklio callback'ų
+  // eslint-disable-next-line react-hooks/refs -- "latest ref": the latest onToken for calls from the widget callbacks
   onTokenRef.current = onToken;
   const [status, setStatus] = useState<TurnstileStatus>('loading');
-  /** Padidinus valdiklis kuriamas iš naujo (kai nepavyko įkelti api.js). */
+  /** When incremented the widget is created again (when loading api.js failed). */
   const [attempt, setAttempt] = useState(0);
 
-  /** Naujas tokenas: esamą valdiklį perkraunam, o jei jo nėra, kuriam iš naujo. */
+  /** A new token: we reset the existing widget, and if there is none, we create a new one. */
   function restart(next: TurnstileStatus = 'loading') {
     onTokenRef.current(null);
     setStatus(next);
@@ -94,7 +94,7 @@ export const Turnstile = forwardRef<TurnstileHandle, TurnstileProps>(function Tu
     else setAttempt((a) => a + 1);
   }
   const restartRef = useRef(restart);
-  // eslint-disable-next-line react-hooks/refs -- „latest ref“: naujausia funkcija iškvietimams iš valdiklio callback'ų
+  // eslint-disable-next-line react-hooks/refs -- "latest ref": the latest function for calls from the widget callbacks
   restartRef.current = restart;
 
   useImperativeHandle(ref, () => ({ reset: () => restartRef.current() }), []);
@@ -133,7 +133,7 @@ export const Turnstile = forwardRef<TurnstileHandle, TurnstileProps>(function Tu
           },
           'error-callback': () => {
             fail();
-            // true: klaida apdorota (Cloudflare jos neberašo į konsolę).
+            // true: the error is handled (Cloudflare no longer writes it to the console).
             return true;
           },
           'unsupported-callback': fail,

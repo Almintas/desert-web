@@ -10,8 +10,8 @@ import { formatDateTime, formatOnDateTime } from '@/lib/format';
 import { KeepTogether } from '@/components/keep-together';
 
 /**
- * Trumpas „kaip tai veikia“: trys žingsniai su pasirinkto lango duomenimis ir atsiėmimu iš
- * nustatymų. Atstoja atsiėmimo informacijos bloką pagrindiniame puslapyje.
+ * A short "kaip tai veikia": three steps with the selected window's data and pickup from
+ * settings. Replaces the pickup info block on the home page.
  */
 export function OrderSteps({
   saleWindow,
@@ -19,9 +19,9 @@ export function OrderSteps({
   upcoming = false,
 }: {
   saleWindow: PublicSaleWindowDto;
-  /** Atsiėmimo vieta ir laikas (bendri visiems langams). */
+  /** Pickup location and time (shared by all windows). */
   pickup: PickupInfo;
-  /** Būsimas langas: antras žingsnis sako, kada prasidės prekyba. */
+  /** An upcoming window: the second step says when the sale starts. */
   upcoming?: boolean;
 }) {
   return (
@@ -52,8 +52,8 @@ export function OrderSteps({
 }
 
 /**
- * Trečias žingsnis: kada ir kur atsiimti. Kelios dienos: diena pasirenkama užsakant.
- * Seni langai be dienų: tik vieta ir laikas.
+ * The third step: when and where to pick up. Several days: the day is chosen when ordering.
+ * Old windows without days: only the location and time.
  */
 function PickupStep({ dates, pickup }: { dates: string[]; pickup: PickupInfo }) {
   if (dates.length === 0) {

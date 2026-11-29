@@ -2,8 +2,8 @@ import type { MetadataRoute } from 'next';
 import { absoluteUrl } from '@/lib/site-url';
 
 /**
- * Asmeniniai užsakymų ir užklausų puslapiai (/uzsakymas/<token>, /specialus-uzsakymas/<token>)
- * ir vidinis API neindeksuojami. Pati užklausos forma (/specialus-uzsakymas) lieka.
+ * Personal order and request pages (/uzsakymas/<token>, /specialus-uzsakymas/<token>)
+ * and the internal API are not indexed. The request form itself (/specialus-uzsakymas) stays.
  */
 export default function robots(): MetadataRoute.Robots {
   return {

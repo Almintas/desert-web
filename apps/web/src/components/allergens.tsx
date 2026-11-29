@@ -1,12 +1,12 @@
 import { allergenLabel, allergenListText, allergenOfficialName } from '@desert-web/shared';
 import { Fragment } from 'react';
 
-/** „kiaušiniai, pienas, riešutai“: alergenų kodai lietuviškai (seni įrašai rodomi kaip yra). */
+/** "kiaušiniai, pienas, riešutai": allergen codes in Lithuanian (old entries are shown as is). */
 export const allergenText = (allergens: readonly string[]) => allergenListText(allergens);
 
 /**
- * Alergenų eilutė (kortelėje, prekės skydelyje, krepšelyje). Kiekvienas alergenas su oficialiu
- * pavadinimu patarime (title). Tuščiam sąrašui nieko nerodo.
+ * Allergen line (on the card, in the item panel, in the cart). Each allergen has its official
+ * name in a tooltip (title). Shows nothing for an empty list.
  */
 export function AllergenLine({ allergens }: { allergens: readonly string[] }) {
   if (allergens.length === 0) return null;

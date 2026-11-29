@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   title: { default: SHOP_NAME, template: `%s · ${SHOP_NAME}` },
   description: SHOP_DESCRIPTION,
   applicationName: SHOP_NAME,
-  // Paveikslėlį ir ikonas Next prideda pats (opengraph-image.tsx, icon.svg, apple-icon.tsx).
+  // Next adds the image and icons itself (opengraph-image.tsx, icon.svg, apple-icon.tsx).
   openGraph: { type: 'website', siteName: SHOP_NAME, locale: 'lt_LT' },
   twitter: { card: 'summary_large_image' },
 };
@@ -37,15 +37,15 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  // Kaip --bg: naršyklės juosta (Android, Safari) susilieja su puslapio viršumi.
+  // Like --bg: the browser bar (Android, Safari) blends with the top of the page.
   themeColor: '#fbf6f0',
   colorScheme: 'light',
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  // Pardavėjo duomenys ir socialiniai tinklai iš admin nustatymų (API klaida: numatytieji).
-  // Specialaus užsakymo nuoroda tik kai jie priimami (talpinama 60 s; API klaida: nerodoma).
-  // Krepšelio indikatoriui: atidaryti langai (talpinami 15 s; API klaida: be indikatoriaus).
+  // Seller details and social networks from admin settings (API error: defaults).
+  // The special order link only when they are accepted (cached for 60 s; API error: not shown).
+  // For the cart indicator: open windows (cached for 15 s; API error: no indicator).
   const [{ seller, social }, specialConfig, current] = await Promise.all([
     getShopInfo(),
     getCachedSpecialOrderConfig(),
@@ -73,7 +73,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                     className="header-link"
                     aria-label="Specialus užsakymas"
                   >
-                    {/* Siaurame ekrane trumpas užrašas vienoje eilutėje. */}
+                    {/* On a narrow screen a short label on one line. */}
                     <span className="header-link-short" aria-hidden="true">
                       Šventėms
                     </span>
@@ -93,7 +93,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <footer className="site-footer">
           <div className="site-footer-inner">
             <p className="footer-shop">{SHOP_NAME}</p>
-            {/* Kiekvienas laukas atskiroje eilutėje; neužpildyti praleidžiami. */}
+            {/* Each field on its own line; empty ones are skipped. */}
             <p>
               Parduoda: {sellerDisplayName(seller)}
               {seller.businessId ? (

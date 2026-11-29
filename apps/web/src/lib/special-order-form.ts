@@ -15,17 +15,17 @@ import {
 } from './order-errors';
 
 /**
- * Specialaus užsakymo formos logika (be React ir be serverio): eilučių atranka, mažiausias
- * kiekis, orientacinė suma, validacija prieš siunčiant ir API klaidų pavertimas formos būsena.
+ * Special order form logic (no React and no server): line selection, minimum
+ * quantity, estimated total, validation before submitting and turning API errors into form state.
  */
 
-/** Laukai, kurių klaidos rodomos prie pačių laukų (`items`: desertų sąrašo klaida). */
+/** Fields whose errors are shown next to the fields themselves (`items`: the dessert list error). */
 export type SpecialOrderField =
   'name' | 'email' | 'phone' | 'desiredDate' | 'customerNotes' | 'items';
 
 export type FieldErrors = Partial<Record<SpecialOrderField, string>>;
 
-/** Įvesti kiekiai pagal variantId (kaip įvesta laukelyje: tuščia = 0). */
+/** Entered quantities by variantId (as typed in the field: empty = 0). */
 export type QuantityValues = Readonly<Record<string, string>>;
 
 export interface SpecialOrderLine {
@@ -58,34 +58,34 @@ export const QUANTITY_FIX_MESSAGE =
 export const UNAVAILABLE_MESSAGE =
   'Kai kurių desertų specialiu užsakymu užsakyti nebegalima: juos pašalinome iš užklausos. Patikrinkite užklausą ir pateikite ją dar kartą arba atnaujinkite puslapį.';
 
-// --- Kiekiai ---
+// --- Quantities ---
 
-/** Laukelio reikšmė -> kiekis. Tuščia: 0; ne sveikasis skaičius: NaN. */
+/** Field value -> quantity. Empty: 0; not an integer: NaN. */
 export function parseQuantity(raw: string | undefined): number {
   const value = (raw ?? '').trim();
   if (value === '') return 0;
   return /^\d+$/.test(value) ? Number(value) : Number.NaN;
 }
 
-/** Tik skaitmenys, be pradinių nulių, ne ilgiau nei didžiausias kiekis („007“ -> „7“). */
+/** Digits only, no leading zeros, not longer than the maximum quantity ("007" -> "7"). */
 export function sanitizeQuantityInput(raw: string): string {
   const digits = raw.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
   return digits.slice(0, String(SPECIAL_ORDER_MAX_QUANTITY).length);
 }
 
-/** „+“: nuo 0 iškart iki mažiausio kiekio (mažesnis vis tiek netiktų). */
+/** "+": from 0 straight to the minimum quantity (a smaller one would not fit anyway). */
 export function stepUp(quantity: number, minQuantity: number): number {
   const q = Number.isFinite(quantity) ? quantity : 0;
   return q < minQuantity ? minQuantity : Math.min(q + 1, SPECIAL_ORDER_MAX_QUANTITY);
 }
 
-/** „−“: nuo mažiausio kiekio (ar mažiau) iškart į 0, t. y. eilutė pašalinama. */
+/** "−": from the minimum quantity (or less) straight to 0, i.e. the line is removed. */
 export function stepDown(quantity: number, minQuantity: number): number {
   const q = Number.isFinite(quantity) ? quantity : 0;
   return q <= minQuantity ? 0 : q - 1;
 }
 
-/** Vienos eilutės kiekio klaida arba null (0 reiškia „nepasirinkta“, ne klaidą). */
+/** One line's quantity error or null (0 means "not selected", not an error). */
 export function quantityError(quantity: number, minQuantity: number): string | null {
   if (Number.isNaN(quantity)) return 'Įveskite sveikąjį skaičių';
   if (quantity === 0) return null;
@@ -96,7 +96,7 @@ export function quantityError(quantity: number, minQuantity: number): string | n
   return null;
 }
 
-/** Visos kiekių klaidos pagal variantId. */
+/** All quantity errors by variantId. */
 export function quantityErrors(
   products: readonly SpecialOrderProductDto[],
   quantities: QuantityValues,
@@ -111,7 +111,7 @@ export function quantityErrors(
   return errors;
 }
 
-/** Eilutės, kurių kiekis > 0 (produktų ir variantų tvarka). Netinkami kiekiai praleidžiami. */
+/** Lines whose quantity > 0 (product and variant order). Invalid quantities are skipped. */
 export function selectedLines(
   products: readonly SpecialOrderProductDto[],
   quantities: QuantityValues,
@@ -135,12 +135,12 @@ export function selectedLines(
   );
 }
 
-/** Orientacinė suma pagal bazines kainas (centais). */
+/** The estimated total by base prices (in cents). */
 export function estimatedTotalCents(lines: readonly SpecialOrderLine[]): number {
   return lines.reduce((sum, l) => sum + l.priceCents * l.quantity, 0);
 }
 
-// --- Validacija ---
+// --- Validation ---
 
 const FIELD_BY_PATH: Record<string, SpecialOrderField> = {
   'customer.name': 'name',
@@ -150,7 +150,7 @@ const FIELD_BY_PATH: Record<string, SpecialOrderField> = {
   customerNotes: 'customerNotes',
 };
 
-/** API ar Zod klaidų keliai -> laukų klaidos (pirmoji kiekvienam laukui). */
+/** API or Zod error paths -> field errors (the first one for each field). */
 export function fieldErrorsFromIssues(
   issues: readonly { path: string; message: string }[],
 ): FieldErrors {
@@ -162,12 +162,12 @@ export function fieldErrorsFromIssues(
   return errors;
 }
 
-/** Datos ribos (imtinai) iš konfigūracijos; pranešimai kaip API. */
+/** Date limits (inclusive) from the config; messages as in the API. */
 export function desiredDateError(
   date: string,
   limits: { earliestDate: string; latestDate: string },
 ): string | null {
-  if (!isCalendarDate(date)) return null; // formatą tikrina schema
+  if (!isCalendarDate(date)) return null; // the schema checks the format
   if (date < limits.earliestDate) {
     return `Anksčiausia galima data: ${formatCalendarDay(limits.earliestDate)}`;
   }
@@ -177,7 +177,7 @@ export function desiredDateError(
   return null;
 }
 
-/** Bet koks tinkamas UUID schemai patikrinti (tikras ID pridedamas siunčiant). */
+/** Any valid UUID for checking the schema (the real ID is added when submitting). */
 const PLACEHOLDER_REQUEST_ID = '00000000-0000-4000-8000-000000000000';
 
 export interface ClientValidation {
@@ -187,8 +187,8 @@ export interface ClientValidation {
 }
 
 /**
- * Patikra naršyklėje prieš siunčiant: ta pati schema kaip API (createSpecialOrderInputSchema),
- * mažiausias kiekis ir datos ribos iš konfigūracijos.
+ * The check in the browser before submitting: the same schema as the API (createSpecialOrderInputSchema),
+ * the minimum quantity and the date limits from the config.
  */
 export function validateSpecialOrder(
   values: SpecialOrderFormValues,
@@ -214,7 +214,7 @@ export function validateSpecialOrder(
         })),
       );
   if (lines.length === 0) {
-    // Netinkamas kiekis jau pažymėtas prie eilutės; kitaip prašom pasirinkti.
+    // An invalid quantity is already marked on the line; otherwise we ask to select something.
     if (Object.keys(qtyErrors).length === 0) fieldErrors.items = NO_ITEMS_MESSAGE;
     else delete fieldErrors.items;
   }
@@ -228,7 +228,7 @@ export function validateSpecialOrder(
   };
 }
 
-// --- Server Action būsena ---
+// --- Server Action state ---
 
 export type SpecialOrderFormState =
   | { status: 'idle' }
@@ -237,25 +237,25 @@ export type SpecialOrderFormState =
       status: 'error';
       message: string;
       fieldErrors?: FieldErrors;
-      /** Kiekių klaidos prie eilučių (variantId -> tekstas). */
+      /** Quantity errors on the lines (variantId -> text). */
       quantityErrors?: Record<string, string>;
-      /** Naujas mažiausias kiekis iš API (adminas ką tik pakeitė). */
+      /** A new minimum quantity from the API (the admin has just changed it). */
       minimums?: Record<string, number>;
-      /** Variantai, kurių užsakyti nebegalima: forma juos pašalina ir pažymi. */
+      /** Variants that can no longer be ordered: the form removes and marks them. */
       unavailableVariantIds?: string[];
-      /** Naujos datos ribos iš API (pvz., po vidurnakčio). */
+      /** New date limits from the API (e.g. after midnight). */
       dateLimits?: { earliestDate?: string; latestDate?: string };
-      /** Užklausos ID jau panaudotas kitam pirkėjui: naršyklė turi sugeneruoti naują. */
+      /** The request ID was already used for another customer: the browser must generate a new one. */
       resetRequestId?: boolean;
     }
-  /** Specialūs užsakymai ką tik išjungti: forma užrakinama. */
+  /** Special orders have just been disabled: the form is locked. */
   | { status: 'disabled'; message: string };
 
 export interface ApiFailure {
   status: number;
-  /** Klaidos atsakymo body (`code`, `details`, `issues`). */
+  /** The error response body (`code`, `details`, `issues`). */
   body: unknown;
-  /** API pranešimas (lietuviškai). */
+  /** The API message (in Lithuanian). */
   message: string;
 }
 
@@ -275,8 +275,8 @@ const calendarDateOrUndefined = (v: unknown) =>
   typeof v === 'string' && isCalendarDate(v) ? v : undefined;
 
 /**
- * API klaida -> formos būsena. `log`: ką užrašyti serverio loguose (konfigūracijos ar
- * serverio klaida, ne pirkėjo).
+ * API error -> form state. `log`: what to write to the server logs (a configuration or
+ * server error, not the customer's).
  */
 export function stateFromApiError(error: ApiFailure): {
   state: SpecialOrderFormState;

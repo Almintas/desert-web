@@ -3,9 +3,9 @@
 import { useEffect, useState } from 'react';
 
 /**
- * Paskutinė užsakymo puslapyje atidaryta prekė (`?preke=`), atskirai kiekvienam langui. Pagal ją
- * krepšelio juosta prekių sąraše grąžina į tą patį puslapį (pvz. po „Pridėti kitų desertų“).
- * Laikoma sessionStorage (tik šiam skirtukui); be jo juosta veda į įprastą užsakymą.
+ * The last item opened on the order page (`?preke=`), separately for each window. With it
+ * the cart bar on the items list returns to the same page (e.g. after "Pridėti kitų desertų").
+ * Kept in sessionStorage (only for this tab); without it the bar links to the regular order.
  */
 const PREFIX = 'dw:lastProduct:';
 
@@ -13,7 +13,7 @@ export function rememberLastProduct(windowId: string, variantId: string): void {
   try {
     sessionStorage.setItem(PREFIX + windowId, variantId);
   } catch {
-    // ignoruojam: juosta tiesiog ves į įprastą užsakymą
+    // ignored: the bar will simply link to the regular order
   }
 }
 
@@ -26,13 +26,13 @@ function readLastProduct(windowId: string): string | null {
 }
 
 /**
- * Paskutinė atidaryta prekė: `undefined`, kol dar neperskaityta (serveris ir pirmas kliento
- * atvaizdavimas, kad nebūtų hidratacijos neatitikimo), tada varianto ID arba null.
+ * The last opened item: `undefined` until read (the server and the first client
+ * render, so there is no hydration mismatch), then the variant ID or null.
  */
 export function useLastProduct(windowId: string): string | null | undefined {
   const [lastProduct, setLastProduct] = useState<string | null | undefined>(undefined);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage pasiekiamas tik po hidratacijos
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage is available only after hydration
     setLastProduct(readLastProduct(windowId));
   }, [windowId]);
   return lastProduct;

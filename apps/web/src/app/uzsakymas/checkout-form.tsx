@@ -54,15 +54,15 @@ export function CheckoutForm({
   pickup,
 }: {
   saleWindow: PublicSaleWindowDto;
-  /** Šio lango prekių puslapis. */
+  /** The items page of this window. */
   backHref: string;
-  /** Prekė, kurią pirkėjas atsidarė iš kortelės (`?preke=`, jau patikrinta, kad yra lange). */
+  /** The item the customer opened from a card (`?preke=`, already checked to be in the window). */
   selectedVariantId: string | null;
-  /** Cloudflare Turnstile site key (NEXT_TURNSTILE_SITE_KEY, žr. lib/env.ts). */
+  /** Cloudflare Turnstile site key (NEXT_TURNSTILE_SITE_KEY, see lib/env.ts). */
   turnstileSiteKey: string;
-  /** Pardavėjo kontaktai (iš admin nustatymų). */
+  /** Seller contacts (from admin settings). */
   seller: Pick<SellerDetails, 'email' | 'phone'>;
-  /** Atsiėmimo vieta ir laikas (iš admin nustatymų, bendri visiems langams). */
+  /** Pickup location and time (from admin settings, shared by all windows). */
   pickup: PickupInfo;
 }) {
   const router = useRouter();
@@ -76,7 +76,7 @@ export function CheckoutForm({
     notes: '',
     pickupDate: '',
   });
-  /** Naršyklės patikra: kelių dienų lange diena nepasirinkta. */
+  /** Browser check: in a multi-day window no day is selected. */
   const [pickupDateMissing, setPickupDateMissing] = useState(false);
   const [requestId, setRequestId] = useState<string | null>(null);
   const [cartChanges, setCartChanges] = useState<string[]>([]);
@@ -88,28 +88,28 @@ export function CheckoutForm({
   const formRef = useRef<HTMLFormElement>(null);
   const summaryRef = useRef<HTMLElement>(null);
 
-  // Turnstile api.js pradedam krauti iškart, dar prieš įkeliant krepšelį ir rodant formą.
+  // We start loading Turnstile api.js right away, even before loading the cart and showing the form.
   useEffect(preloadTurnstile, []);
 
-  // Rodoma prekė (SelectedProduct): krepšelio juosta prekių sąraše grąžins būtent į ją.
+  // The displayed item (SelectedProduct): the cart bar on the items list will return exactly to it.
   const shownVariantId = saleWindow.items.find((i) => i.variantId === selectedVariantId)?.variantId;
   useEffect(() => {
     if (shownVariantId) rememberLastProduct(saleWindow.id, shownVariantId);
   }, [saleWindow.id, shownVariantId]);
 
-  // Vienas ID visam pateikimo bandymui (ir pakartojimams), žr. request-id.ts.
+  // One ID for the whole submission attempt (and retries), see request-id.ts.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage pasiekiamas tik po hidratacijos
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage is available only after hydration
     setRequestId(getRequestId(saleWindow.id));
   }, [saleWindow.id]);
 
-  // Server Action rezultatas: apdorojam kiekvieną naują būseną vieną kartą.
+  // Server Action result: each new state is handled once.
   useEffect(() => {
     if (handled.current === state) return;
     handled.current = state;
     submitting.current = false;
 
-    // Turnstile tokenas vienkartinis: po kiekvieno nepavykusio bandymo reikia naujo.
+    // The Turnstile token is single-use: a new one is needed after every failed attempt.
     if (state.status !== 'success') turnstile.current?.reset();
 
     switch (state.status) {
@@ -121,7 +121,7 @@ export function CheckoutForm({
       case 'stock': {
         const adjusted = adjustCart(cart.lines, state.window, state.problems);
         cart.replace(adjusted.lines);
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- reakcija į naują Server Action rezultatą (apdorojama vieną kartą)
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- reacting to a new Server Action result (handled once)
         setSaleWindow(state.window);
         setCartChanges(adjusted.changes.length > 0 ? adjusted.changes : [state.message]);
         break;
@@ -137,7 +137,7 @@ export function CheckoutForm({
         if (state.resetRequestId) setRequestId(resetRequestId(saleWindow.id));
         if (state.window) {
           setSaleWindow(state.window);
-          // Pasirinkta diena galėjo dingti: pirkėjas renkasi iš naujų.
+          // The selected day may be gone: the customer picks from the new ones.
           if (!(state.window.pickupDates ?? []).includes(values.pickupDate)) {
             setValues((v) => ({ ...v, pickupDate: '' }));
           }
@@ -145,7 +145,7 @@ export function CheckoutForm({
         break;
     }
 
-    // Fokusas: pirmas klaidingas laukas, kitaip pranešimas.
+    // Focus: the first invalid field, otherwise the notice.
     requestAnimationFrame(() => {
       const invalid = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
       (invalid ?? messageRef.current)?.focus();
@@ -161,7 +161,7 @@ export function CheckoutForm({
     const items = new Map(saleWindow.items.map((i) => [i.variantId, i]));
     if (pending || submitting.current || done || closed || !requestId || !turnstileToken) return;
     if (cart.lines.length === 0) return;
-    // Kelios atsiėmimo dienos: be pasirinkimo nesiunčiam (API vis tiek atmestų).
+    // Several pickup days: we do not submit without a choice (the API would reject it anyway).
     if (pickupDates.length > 1 && !pickupDates.includes(values.pickupDate)) {
       setPickupDateMissing(true);
       requestAnimationFrame(() =>
@@ -191,7 +191,7 @@ export function CheckoutForm({
     startTransition(() => dispatch(formData));
   }
 
-  // Vardas, el. paštas ir telefonas: ContactFields; čia tik pastabos.
+  // Name, email and phone: ContactFields; only the notes here.
   const field = (name: CheckoutField) => ({
     id: `field-${name}`,
     name,
@@ -221,9 +221,9 @@ export function CheckoutForm({
   }
 
   const items = new Map(saleWindow.items.map((i) => [i.variantId, i]));
-  // Kol krepšelis tuščias, kontaktų laukai matomi, bet užrakinti (įvestos reikšmės lieka).
+  // While the cart is empty, the contact fields are visible but locked (entered values stay).
   const empty = cart.lines.length === 0 && !done;
-  // Pasirinkta prekė imama iš dabartinio lango: po likučių klaidos langas atnaujinamas.
+  // The selected item is taken from the current window: after a stock error the window is refreshed.
   const selected = selectedVariantId ? items.get(selectedVariantId) : undefined;
   const variants = selected
     ? saleWindow.items.filter((i) => i.productId === selected.productId)
@@ -245,7 +245,7 @@ export function CheckoutForm({
         />
       ) : null}
 
-      {/* Plačiame ekrane dešinysis stulpelis (sticky), siaurame iškart po prekės. */}
+      {/* On a wide screen the right column (sticky), on a narrow one right after the item. */}
       <aside ref={summaryRef} className="checkout-summary" aria-labelledby="cart-heading">
         <section className="checkout-section cart-summary">
           <h2 id="cart-heading">Jūsų krepšelis</h2>
@@ -304,7 +304,7 @@ export function CheckoutForm({
                     <AllergenLine allergens={item.allergens} />
                   </div>
                   <p className="cart-line-total">{formatEur(item.priceCents * line.quantity)}</p>
-                  {/* Atskira eilutė po prekės (per tekstą ir sumą), kad telefone neliktų siaura. */}
+                  {/* A separate line after the item (across the text and the amount), so it is not cramped on a phone. */}
                   {giftWrap ? (
                     <GiftWrapControl
                       label={line.label}
@@ -345,7 +345,7 @@ export function CheckoutForm({
           />
           {empty && !selected ? null : (
             <p className="allergy-note">
-              {/* Pastaba rodoma visada; kontaktai tik užpildyti (tušti laukai praleidžiami). */}
+              {/* The note is always shown; contacts only when filled in (empty fields are skipped). */}
               {seller.email || seller.phone ? (
                 <>
                   Jei turite alergijų ar klausimų dėl sudėties, prieš užsakydami susisiekite:{' '}
@@ -474,13 +474,13 @@ export function CheckoutForm({
   );
 }
 
-/** Atstumas nuo ekrano viršaus prilipusiam krepšeliui (kaip 1.5rem CSS). */
+/** Distance from the top of the screen for the sticky cart (like 1.5rem in CSS). */
 const STICKY_GAP_REM = 1.5;
 
 /**
- * Plačiame ekrane krepšelis `position: sticky`. Jei jis aukštesnis už ekraną, `top` tampa
- * neigiamas (--summary-top), kad prilimptų apačia: suma ir atsiėmimas lieka matomi, o
- * viršus atsiskleidžia slenkant atgal. Siaurame ekrane kintamasis nenaudojamas (žr. globals.css).
+ * On a wide screen the cart is `position: sticky`. If it is taller than the screen, `top` becomes
+ * negative (--summary-top) so it sticks by its bottom: the total and pickup stay visible, and
+ * the top is revealed when scrolling back. On a narrow screen the variable is not used (see globals.css).
  */
 function useStickyTop(ref: RefObject<HTMLElement | null>, ready: boolean) {
   useEffect(() => {
@@ -503,7 +503,7 @@ function useStickyTop(ref: RefObject<HTMLElement | null>, ready: boolean) {
   }, [ref, ready]);
 }
 
-/** Atsiėmimas, apmokėjimas ir lango pabaiga (parduotuvės laiku) po krepšelio suma. */
+/** Pickup, payment and the window end (in shop time) under the cart total. */
 function CheckoutFacts({
   saleWindow,
   pickup,
@@ -511,7 +511,7 @@ function CheckoutFacts({
 }: {
   saleWindow: PublicSaleWindowDto;
   pickup: PickupInfo;
-  /** Pasirinkta diena (kai lange kelios); null: dar nepasirinkta. */
+  /** The selected day (when the window has several); null: not selected yet. */
   selectedDate: string | null;
 }) {
   const dates = saleWindow.pickupDates ?? [];

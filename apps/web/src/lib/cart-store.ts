@@ -16,9 +16,9 @@ import {
 } from './cart-logic';
 
 /**
- * Krepšelis naršyklėje, atskirai kiekvienam langui (`dw-cart:v1:<windowId>`).
- * localStorage gali nebūti (privatus režimas, išjungti slapukai, pilna atmintis): tada
- * krepšelis gyvena atmintyje, kol puslapis atidarytas. Kiekviena prieiga apgaubta try/catch.
+ * The cart in the browser, separately for each window (`dw-cart:v1:<windowId>`).
+ * localStorage may be missing (private mode, cookies disabled, storage full): then
+ * the cart lives in memory while the page is open. Every access is wrapped in try/catch.
  */
 const PREFIX = 'dw-cart:v1:';
 const EMPTY: CartLine[] = [];
@@ -55,7 +55,7 @@ function parse(raw: string | null): CartLine[] | null {
         label: line.label,
         quantity: line.quantity!,
       };
-      // Senas krepšelis be pakavimo arba sugadinta reikšmė: tiesiog be pakavimo.
+      // An old cart without wrapping or a corrupted value: simply no wrapping.
       const gift = Number.isInteger(line.giftWrapQuantity) ? line.giftWrapQuantity! : 0;
       return [withGiftWrap(parsed, gift)];
     });
@@ -71,7 +71,7 @@ function load(windowId: string): CartLine[] {
   try {
     lines = parse(safeStorage()?.getItem(PREFIX + windowId) ?? null) ?? EMPTY;
   } catch {
-    // ignoruojam: liekam su tuščiu krepšeliu atmintyje
+    // ignored: we stay with an empty cart in memory
   }
   memory.set(windowId, lines);
   return lines;
@@ -84,12 +84,12 @@ function save(windowId: string, lines: CartLine[]): void {
     if (lines.length > 0) storage?.setItem(PREFIX + windowId, JSON.stringify(lines));
     else storage?.removeItem(PREFIX + windowId);
   } catch {
-    // ignoruojam: atmintyje krepšelis vis tiek atnaujintas
+    // ignored: the cart in memory is updated anyway
   }
   listeners.forEach((l) => l());
 }
 
-/** Išvalo kitų (senų) langų krepšelius, kad localStorage neaugtų. */
+/** Clears the carts of other (old) windows, so localStorage does not grow. */
 function dropOtherWindows(windowId: string): void {
   try {
     const storage = safeStorage();
@@ -101,13 +101,13 @@ function dropOtherWindows(windowId: string): void {
     }
     stale.forEach((k) => storage.removeItem(k));
   } catch {
-    // ignoruojam
+    // ignored
   }
 }
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
-  // Kitas skirtukas pakeitė krepšelį: perskaitom iš naujo.
+  // Another tab changed the cart: read it again.
   const onStorage = (e: StorageEvent) => {
     if (e.key === null || e.key.startsWith(PREFIX)) {
       memory.clear();
@@ -126,25 +126,25 @@ export function clearCart(windowId: string): void {
 }
 
 export interface UseCart {
-  /** false serverio ir pirmo kliento atvaizdavimo metu (krepšelis dar neperskaitytas). */
+  /** false during server and first client rendering (the cart has not been read yet). */
   ready: boolean;
   lines: CartLine[];
   count: number;
   totalCents: number;
-  /** Sumos su išskaidymu (prekės ir dovanų pakavimas). */
+  /** Totals with the breakdown (items and gift wrapping). */
   totals: CartTotals;
   quantityOf: (variantId: string) => number;
   setQuantity: (variantId: string, quantity: number) => void;
-  /** Kiek vienetų supakuoti kaip dovaną (apribojama iki kiekio; tik kur pakavimas galimas). */
+  /** How many units to gift-wrap (clamped to the quantity; only where wrapping is available). */
   setGiftWrap: (variantId: string, giftWrapQuantity: number) => void;
   replace: (lines: CartLine[]) => void;
   clear: () => void;
-  /** Ką pakeitė suderinimas su langu įkeliant (rodoma vieną kartą). */
+  /** What reconciling with the window changed on load (shown once). */
   loadChanges: string[];
   dismissLoadChanges: () => void;
 }
 
-/** Atidaryto lango krepšelis. Įkeliant pašalina dingusias prekes ir sumažina kiekius. */
+/** The open window's cart. On load removes items that disappeared and reduces quantities. */
 export function useCart(saleWindow: PublicSaleWindowDto): UseCart {
   const windowId = saleWindow.id;
   const lines = useSyncExternalStore(
@@ -159,7 +159,7 @@ export function useCart(saleWindow: PublicSaleWindowDto): UseCart {
   );
   const [loadChanges, setLoadChanges] = useState<string[]>([]);
 
-  // Įkeliant (ir kai pasikeičia lango duomenys) suderinam su langu.
+  // On load (and when the window data changes) we reconcile with the window.
   useEffect(() => {
     dropOtherWindows(windowId);
     const current = load(windowId);
@@ -168,7 +168,7 @@ export function useCart(saleWindow: PublicSaleWindowDto): UseCart {
       adjusted.lines.length !== current.length ||
       adjusted.lines.some((l, i) => !sameLine(l, current[i]));
     if (changed) save(windowId, adjusted.lines);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- krepšelis (localStorage) suderinamas su langu tik po hidratacijos
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the cart (localStorage) is reconciled with the window only after hydration
     if (adjusted.changes.length > 0) setLoadChanges(adjusted.changes);
   }, [windowId, saleWindow]);
 
@@ -179,7 +179,7 @@ export function useCart(saleWindow: PublicSaleWindowDto): UseCart {
       const q = Math.max(0, Math.min(Math.trunc(quantity), maxQuantity(item)));
       const current = load(windowId);
       const exists = current.some((l) => l.variantId === variantId);
-      // Sumažinus kiekį, pakavimas apribojamas iki naujo kiekio (withGiftWrap).
+      // When the quantity is reduced, wrapping is clamped to the new quantity (withGiftWrap).
       const next =
         q === 0
           ? current.filter((l) => l.variantId !== variantId)
@@ -228,9 +228,9 @@ export function useCart(saleWindow: PublicSaleWindowDto): UseCart {
 }
 
 /**
- * Pirmas netuščias krepšelis iš nurodytų langų (antraštės indikatoriui): „<windowId>|<kiekis>“
- * arba '' (eilutė, kad useSyncExternalStore gautų stabilią reikšmę). Atsinaujina pasikeitus
- * krepšeliui ir kitame skirtuke.
+ * The first non-empty cart of the given windows (for the header indicator): "<windowId>|<quantity>"
+ * or '' (a string, so useSyncExternalStore gets a stable value). Updates when the
+ * cart changes, in another tab too.
  */
 export function useFirstCartCount(windowIds: readonly string[]): {
   windowId: string;

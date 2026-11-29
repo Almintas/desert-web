@@ -10,15 +10,15 @@ import {
 import { cache } from 'react';
 import { webEnv } from './env';
 
-/** Kiek sekundžių talpinama parduotuvės informacija (admin pakeitimai matomi per ~minutę). */
+/** How many seconds the shop info is cached (admin changes are visible within ~a minute). */
 export const SHOP_INFO_REVALIDATE_SECONDS = 60;
-/** Talpyklos žymė: išvaloma po admin nustatymų pakeitimų (žr. app/api/revalidate). */
+/** Cache tag: cleared after admin settings changes (see app/api/revalidate). */
 export const SHOP_INFO_TAG = 'shop-info' satisfies WebCacheTag;
 const SHOP_INFO_TIMEOUT_MS = 3_000;
 
 /**
- * Kai API nepasiekiamas ar atsakymas netinkamas. customerEmails: false, kad niekada
- * nežadėtume laiško, kurio galbūt nesiųsime.
+ * When the API is unreachable or the response is invalid. customerEmails: false, so we never
+ * promise an email we might not send.
  */
 export const FALLBACK_SHOP_INFO: ShopInfoDto = {
   ...DEFAULT_SHOP_INFO,
@@ -32,19 +32,19 @@ type Fetch = (
 ) => Promise<Response>;
 
 /**
- * Parduotuvės informacija ir atsiėmimas iš API (GET /shop-info), talpinama 60 s. Bet kokia
- * klaida (API nepasiekiamas, ne 2xx, netinkamas atsakymas) grąžina numatytąsias reikšmes, kad
- * poraštė ir pagrindinis puslapis niekada nesulūžtų (taip pat ir build metu, kai API ar API_URL
- * nėra). Be `pickup` (senas API): numatytasis atsiėmimas pagal pardavėjo adresą. Be
- * `customerEmails` (senas API) ar ne true: laiškai pirkėjams laikomi išjungtais.
+ * Shop info and pickup from the API (GET /shop-info), cached for 60 s. Any
+ * error (API unreachable, non-2xx, invalid response) returns the defaults, so
+ * the footer and the home page never break (also at build time, when the API or API_URL
+ * is missing). Without `pickup` (old API): the default pickup by the seller address. Without
+ * `customerEmails` (old API) or when not true: customer emails are treated as disabled.
  */
 export async function loadShopInfo(
   fetchImpl: Fetch = fetch,
   apiUrl?: string,
 ): Promise<ShopInfoDto> {
   try {
-    // Kintamieji tikrinami čia (ne parametro reikšmėje): produkcinio build'o metu API_URL
-    // gali nebūti, tada irgi numatytosios reikšmės.
+    // The variables are checked here (not in the parameter default): during a production build API_URL
+    // may be missing, and then the defaults apply too.
     const res = await fetchImpl(`${apiUrl ?? webEnv().apiUrl}/shop-info`, {
       headers: { Accept: 'application/json' },
       next: { revalidate: SHOP_INFO_REVALIDATE_SECONDS, tags: [SHOP_INFO_TAG] },
@@ -65,5 +65,5 @@ export async function loadShopInfo(
   }
 }
 
-/** Vienas kreipinys per užklausą (layout, puslapis ir komponentai dalijasi rezultatu). */
+/** One call per request (the layout, the page and components share the result). */
 export const getShopInfo = cache(() => loadShopInfo());

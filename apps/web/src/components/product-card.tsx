@@ -8,24 +8,24 @@ import { AllergenLine } from './allergens';
 import { ProductImage } from './product-image';
 import { Stepper } from './stepper';
 
-/** Kiek kortelių telpa pirmoje eilėje plačiausiame ekrane (jos įkeliamos ne lazy). */
+/** How many cards fit in the first row on the widest screen (they are not loaded lazily). */
 const FIRST_ROW = 3;
 
 interface Props {
   item: PublicSaleWindowItemDto;
   index: number;
-  /** null: tik peržiūra (būsimas langas). */
+  /** null: view only (an upcoming window). */
   cart: { quantity: number; onChange: (q: number) => void } | null;
   /**
-   * Užsakymo puslapis su šia preke. Visa kortelė tampa nuoroda („stretched link“), o kiekio
-   * pasirinkimas lieka virš jos. Nėra: kortelė nespaudžiama (būsimas langas).
+   * The order page with this item. The whole card becomes a link ("stretched link"), while the quantity
+   * picker stays above it. Missing: the card is not clickable (an upcoming window).
    */
   href?: string;
 }
 
 /**
- * Aprašymas po varianto pavadinimu (iki 2 eilučių). Atskiras gabalas: jei aprašymų kortelėje
- * neberodysim, užtenka išimti šį komponentą ir .product-description stilių.
+ * The description under the variant name (up to 2 lines). A separate piece: if we stop showing
+ * descriptions on the card, it is enough to remove this component and the .product-description styles.
  */
 function ProductDescription({ text }: { text: string }) {
   const trimmed = text.trim();
@@ -38,9 +38,9 @@ function ProductDescription({ text }: { text: string }) {
 }
 
 /**
- * Alergenai po kiekio pasirinkimu, kai prekė jau krepšelyje. Vieta plačiame ekrane rezervuota
- * iš anksto (tekstas tik permatomas), kad eilutėje esančios kortelės nepašoktų; siaurame
- * (vienas stulpelis) eilutė išsiskleidžia. Ekrano skaitytuvai alergenus girdi visada.
+ * Allergens under the quantity picker once the item is in the cart. On a wide screen the space is reserved
+ * in advance (the text is only transparent), so the cards in the row do not jump; on a narrow one
+ * (one column) the line expands. Screen readers always hear the allergens.
  */
 function AllergenReveal({ allergens, shown }: { allergens: string[]; shown: boolean }) {
   if (allergens.length === 0) return null;

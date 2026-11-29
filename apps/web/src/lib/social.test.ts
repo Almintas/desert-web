@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { visibleSocialLinks } from './social';
 
 describe('visibleSocialLinks', () => {
-  it('praleidžia tuščias ir vien tarpų nuorodas, išlaiko tinklų tvarką', () => {
+  it('skips empty and whitespace-only links, keeps the network order', () => {
     expect(
       visibleSocialLinks({
         tiktok: '',
@@ -18,7 +18,7 @@ describe('visibleSocialLinks', () => {
     ]);
   });
 
-  it('rodo visus profilius', () => {
+  it('shows all profiles', () => {
     expect(
       visibleSocialLinks({
         facebook: 'https://www.facebook.com/vincentomacarons',
@@ -28,7 +28,7 @@ describe('visibleSocialLinks', () => {
     ).toEqual(['Facebook', 'Instagram', 'TikTok']);
   });
 
-  it('platformų pradžios puslapiai (be profilio) nerodomi', () => {
+  it('platform home pages (without a profile) are not shown', () => {
     expect(
       visibleSocialLinks({
         facebook: 'https://www.facebook.com/',
@@ -38,7 +38,7 @@ describe('visibleSocialLinks', () => {
     ).toEqual([]);
   });
 
-  it('visos tuščios → tuščias sąrašas (poraštėje nieko nerodom)', () => {
+  it('all empty → an empty list (nothing shown in the footer)', () => {
     expect(visibleSocialLinks({ facebook: '', instagram: '', tiktok: '' })).toEqual([]);
   });
 });

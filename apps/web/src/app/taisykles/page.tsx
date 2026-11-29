@@ -1,8 +1,8 @@
 /*
- * JUODRAŠTIS. Pirkimo taisykles turi peržiūrėti ir patvirtinti parduotuvės savininkas
- * (prireikus su teisininku) prieš jas laikant galutinėmis. Pardavėjo duomenys, atsiėmimo
- * vieta ir laikas imami iš admin nustatymų, o savininko sprendimai – iš lib/legal.ts
- * (UNCLAIMED_ORDER_TEXT su TODO).
+ * DRAFT. The terms of purchase must be reviewed and approved by the shop owner
+ * (with a lawyer if needed) before they are treated as final. The seller details, pickup
+ * location and time come from admin settings, and the owner's decisions from lib/legal.ts
+ * (UNCLAIMED_ORDER_TEXT with a TODO).
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';

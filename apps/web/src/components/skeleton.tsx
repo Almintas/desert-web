@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 
-/** Pilka įkėlimo juosta (loading.tsx). `width`: CSS plotis, pvz., '60%' ar '8rem'. */
+/** A grey loading bar (loading.tsx). `width`: CSS width, e.g. '60%' or '8rem'. */
 export function SkeletonLine({
   width = '100%',
   className = '',
@@ -18,7 +18,7 @@ export function SkeletonLine({
   );
 }
 
-/** Prekės kortelės skeletas: tokio pat dydžio kaip tikra kortelė (nuotrauka 4:3 ir tekstas). */
+/** Item card skeleton: the same size as a real card (4:3 image and text). */
 export function ProductCardSkeleton() {
   return (
     <li className="product-card">

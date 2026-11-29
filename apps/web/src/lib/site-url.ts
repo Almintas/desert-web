@@ -1,7 +1,7 @@
 /**
- * Bazinis svetainės adresas absoliutiems URL (OG, sitemap, robots, JSON-LD): SITE_URL
- * (pvz., https://desertai.lt), o jo nenustačius Vercel produkcijos domenas
- * (VERCEL_PROJECT_PRODUCTION_URL, be https://). Be abiejų: undefined.
+ * The base site address for absolute URLs (OG, sitemap, robots, JSON-LD): SITE_URL
+ * (e.g. https://desertai.lt), or if it is not set, the Vercel production domain
+ * (VERCEL_PROJECT_PRODUCTION_URL, without https://). Without both: undefined.
  */
 export function siteUrl(env: Record<string, string | undefined> = process.env): URL | undefined {
   const explicit = env.SITE_URL?.trim();
@@ -10,7 +10,7 @@ export function siteUrl(env: Record<string, string | undefined> = process.env): 
   return vercel ? new URL(`https://${vercel}`) : undefined;
 }
 
-/** Absoliutus adresas (sitemap, robots): be SITE_URL vystant – http://localhost:3000. */
+/** An absolute address (sitemap, robots): without SITE_URL in development – http://localhost:3000. */
 export function absoluteUrl(
   path: string,
   env: Record<string, string | undefined> = process.env,

@@ -5,9 +5,9 @@ import { parseQuantity, sanitizeQuantityInput, stepDown, stepUp } from '@/lib/sp
 
 interface Props {
   id: string;
-  /** Prekės pavadinimas ekrano skaitytuvams („Makaronai 12 vnt.“). */
+  /** Item name for screen readers ("Makaronai 12 vnt."). */
   label: string;
-  /** Kaip įvesta laukelyje (tuščia = 0). */
+  /** As typed in the field (empty = 0). */
   value: string;
   minQuantity: number;
   onChange: (value: string) => void;
@@ -18,8 +18,8 @@ interface Props {
 }
 
 /**
- * Kiekis specialiam užsakymui: „−“, įvedamas skaičius, „+“. Kiekiai dideli, todėl skaičių
- * galima įvesti klaviatūra; „+“ nuo 0 iškart nustato mažiausią kiekį, „−“ nuo jo grąžina į 0.
+ * Quantity for a special order: "−", a typed number, "+". Quantities are large, so the number
+ * can be typed on the keyboard; "+" from 0 jumps straight to the minimum, "−" from it goes back to 0.
  */
 export function QuantityInput({
   id,

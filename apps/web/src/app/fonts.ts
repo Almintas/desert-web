@@ -1,12 +1,12 @@
 import { Bodoni_Moda, Fraunces, Manrope } from 'next/font/google';
 
-// Šriftai talpinami kartu su svetaine (next/font): jokių užklausų į Google ir be išdėstymo šuolio.
+// Fonts are hosted together with the site (next/font): no requests to Google and no layout shift.
 // latin-ext: ą č ę ė į š ų ū ž.
 
 /**
- * Tik logotipas (tekstinis ženklas). Kintamas šriftas: storis 400–900 ir optinis dydis
- * (opsz 6–96). Logotipas opsz nustato pats (plonos, kontrastingos linijos). Antraštėms netinka:
- * plaukinės linijos jų dydžiuose vargina akis.
+ * Logo only (the wordmark). A variable font: weight 400–900 and optical size
+ * (opsz 6–96). The logo sets opsz itself (thin, high-contrast strokes). Not suitable for headings:
+ * the hairlines are tiring to read at their sizes.
  */
 export const displayFont = Bodoni_Moda({
   subsets: ['latin', 'latin-ext'],
@@ -17,9 +17,9 @@ export const displayFont = Bodoni_Moda({
 });
 
 /**
- * Antraštės (h1–h3), prekių pavadinimai, parduotuvės pavadinimas poraštėje. Kintamas šriftas:
- * storis 100–900, optinis dydis (opsz 9–144, naršyklė parenka pagal šrifto dydį) ir SOFT
- * (0–100, suapvalina kampus; globals.css naudoja 50). Linijų kontrastas mažesnis nei Bodoni.
+ * Headings (h1–h3), item names, the shop name in the footer. A variable font:
+ * weight 100–900, optical size (opsz 9–144, the browser picks it by font size) and SOFT
+ * (0–100, rounds the corners; globals.css uses 50). Lower stroke contrast than Bodoni.
  */
 export const headingFont = Fraunces({
   subsets: ['latin', 'latin-ext'],
@@ -29,7 +29,7 @@ export const headingFont = Fraunces({
   variable: '--font-fraunces',
 });
 
-/** Tekstas ir sąsaja. */
+/** Text and UI. */
 export const bodyFont = Manrope({
   subsets: ['latin', 'latin-ext'],
   weight: ['400', '500', '600', '700'],

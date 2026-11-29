@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og';
 
-// iOS „Į pradžios ekraną“: nepermatomas fonas (permatomą iOS užpildo juodai).
+// iOS "Į pradžios ekraną": an opaque background (iOS fills a transparent one with black).
 
 export const size = { width: 180, height: 180 };
 export const contentType = 'image/png';

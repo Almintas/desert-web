@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect } from 'react';
 import { CrackedMacaronArt } from '@/components/macaron-art';
 
-/** Netikėta klaida puslapyje: rami versija su perskilusiu macaron ir klaidos kodu pagalbai. */
+/** An unexpected error on a page: a calm version with a cracked macaron and an error code for support. */
 export default function ErrorPage({
   error,
   reset,

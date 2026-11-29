@@ -7,7 +7,7 @@ import { getShopInfo } from '@/lib/shop-info';
 import { loadSpecialOrderConfig, SPECIAL_ORDER_PATH } from '@/lib/special-orders';
 import { SpecialOrderForm } from './special-order-form';
 
-// Įjungimas, datų ribos ir produktai tikrinami kiekvienos užklausos metu (žr. loadSpecialOrderConfig).
+// Enabled flag, date limits and products are checked on every request (see loadSpecialOrderConfig).
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
@@ -50,7 +50,7 @@ export default async function SpecialOrderPage() {
     );
   }
 
-  // Ryšys su Cloudflare užmezgamas dar kraunant puslapį (api.js kraunamas iškart prijungus formą).
+  // The connection to Cloudflare is opened while the page is still loading (api.js loads as soon as the form mounts).
   preconnect(TURNSTILE_ORIGIN);
 
   return (

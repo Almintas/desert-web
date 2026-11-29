@@ -15,9 +15,9 @@ export const metadata: Metadata = {
 };
 
 /**
- * 404 „Pasiklydęs macaron“: „Į parduotuvę“ matomas iš karto (žaisti nebūtina), o kol žmogus
- * čia, gali sudėti macarons į dėžutę. Vykstantis pardavimas ir specialūs užsakymai rodomi,
- * jei API pasiekiamas (klaidos atveju tyliai praleidžiami).
+ * 404 "Pasiklydęs macaron": "Į parduotuvę" is visible right away (playing is optional), and while the person
+ * is here, they can put macarons in the box. The running sale and special orders are shown
+ * if the API is reachable (on error they are silently skipped).
  */
 export default async function NotFound() {
   const [current, special] = await Promise.all([
