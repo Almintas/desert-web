@@ -23,8 +23,8 @@ export function CreateAdminForm() {
   const describedBy = (key: string) => (errors[key] ? `${uid}-${key}` : undefined);
 
   return (
-    // key: po kiekvieno pateikimo forma perpiešiama: po sėkmės tuščia, po klaidos su įvestomis
-    // reikšmėmis (React 19 po veiksmo formą išvalo, todėl defaultValue turi būti pritaikytas iš naujo).
+    // key: after every submission the form is re-rendered: empty after success, with the entered
+    // values after an error (React 19 resets the form after an action, so defaultValue must be applied again).
     <form key={state.attempt ?? 0} action={action} className="form admin-form" noValidate>
       <fieldset>
         <legend>Naujas adminas</legend>

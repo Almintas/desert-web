@@ -59,7 +59,7 @@ export default async function EditProductPage({
         productName={product.name}
         initialImages={product.images}
       />
-      {/* key: po išsaugojimo ir grįžimo forma inicializuojama iš naujų duomenų. */}
+      {/* key: after saving and coming back the form is initialized from the new data. */}
       <ProductForm
         key={product.updatedAt}
         productId={product.id}

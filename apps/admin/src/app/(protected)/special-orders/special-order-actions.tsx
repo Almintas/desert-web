@@ -18,25 +18,25 @@ function FieldError({ message }: { message?: string }) {
 }
 
 /**
- * Veiksmai pagal leidžiamus perėjimus (SPECIAL_ORDER_TRANSITIONS): naujai užklausai
- * patvirtinti / atmesti / atšaukti, patvirtintai įvykdyti / atšaukti. Galutinėms nieko.
+ * Actions by the allowed transitions (SPECIAL_ORDER_TRANSITIONS): for a new request
+ * confirm / reject / cancel, for a confirmed one complete / cancel. Nothing for final ones.
  *
- * Patvirtinimo formoje vieta iš anksto užpildoma atsiėmimo vieta iš nustatymų, o laikas, jei
- * nustatymuose jis „HH:MM–HH:MM“ (abu galima keisti).
+ * In the confirmation form the location is prefilled with the pickup location from settings, and the time, if
+ * it is "HH:MM–HH:MM" in settings (both can be changed).
  */
 export function SpecialOrderActions({
   specialOrder,
   pickup,
 }: {
   specialOrder: AdminSpecialOrderDto;
-  /** Atsiėmimas iš nustatymų; null, jei nepavyko gauti. */
+  /** Pickup from settings; null if it could not be loaded. */
   pickup: PickupInfo | null;
 }) {
   const pickupHours = pickup ? parsePickupHours(pickup.hours) : null;
   const action = specialOrderAction.bind(null, specialOrder.id);
   const [state, dispatch, pending] = useActionState<SpecialOrderActionState, FormData>(action, {});
   const [selected, setSelected] = useState<SpecialOrderCommand | null>(null);
-  // Patvirtinimo forma valdoma, kad po klaidos įvestos reikšmės liktų.
+  // The confirmation form is controlled, so the entered values stay after an error.
   const [confirmValues, setConfirmValues] = useState({
     totalPrice: centsToInput(specialOrder.estimatedTotalCents),
     adminMessage: '',

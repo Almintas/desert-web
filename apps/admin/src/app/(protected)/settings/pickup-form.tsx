@@ -10,8 +10,8 @@ function FieldError({ message }: { message?: string }) {
 }
 
 /**
- * Atsiėmimo vieta ir laikas: bendri visiems pardavimo langams. Valdomi laukai: po klaidos
- * įvestos reikšmės lieka.
+ * Pickup location and time: shared by all sale windows. Controlled fields: after an error
+ * the entered values stay.
  */
 export function PickupForm({ initial, canEdit }: { initial: PickupInfo; canEdit: boolean }) {
   const [state, dispatch, pending] = useActionState<SettingsFormState, FormData>(

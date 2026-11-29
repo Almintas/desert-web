@@ -3,8 +3,8 @@ import type { AdminSaleWindowDto, AdminSaleWindowItemDto } from '@desert-web/sha
 const time = (iso: string) => new Date(iso).getTime();
 
 /**
- * Apžvalgos langas: atidarytas (anksčiausiai atidarytas), kitaip artimiausias paskelbtas
- * būsimas, kitaip naujausias (pagal atidarymo laiką) neatšauktas. Atšaukti nerodomi.
+ * The overview window: the open one (the earliest opened), otherwise the nearest published
+ * upcoming one, otherwise the newest (by opening time) non-cancelled one. Cancelled ones are not shown.
  */
 export function pickDashboardWindow(windows: AdminSaleWindowDto[]): AdminSaleWindowDto | null {
   const byOpensAsc = [...windows].sort((a, b) => time(a.opensAt) - time(b.opensAt));
@@ -18,7 +18,7 @@ export function pickDashboardWindow(windows: AdminSaleWindowDto[]): AdminSaleWin
 
 export type StockLevel = 'sold-out' | 'low' | 'ok';
 
-/** Išparduota (0) arba mažai liko (≤ 20 % kiekio, bet ne mažiau nei 3 vnt. riba). */
+/** Sold out (0) or running low (≤ 20 % of the quantity, but with a threshold of at least 3 units). */
 export function stockLevel(
   item: Pick<AdminSaleWindowItemDto, 'quantityAvailable' | 'quantityTotal'>,
 ): StockLevel {
@@ -28,9 +28,9 @@ export function stockLevel(
 }
 
 /**
- * Langai atsiėmimo sąrašo mygtukui: paskelbti ir jau atsidarę (vyksta arba pasibaigę). Ar
- * juose dar yra neužbaigtų užsakymų, tikrina apžvalga. Gali būti ir ne apžvalgos langas
- * (pvz., vakar uždarytas, kai jau paskelbtas kitas).
+ * Windows for the pickup list button: published and already opened (running or finished). Whether
+ * they still have unfinished orders is checked by the overview. It may also be a window other than the overview one
+ * (e.g. closed yesterday when another one is already published).
  */
 export function windowsForPickupList(
   windows: AdminSaleWindowDto[],

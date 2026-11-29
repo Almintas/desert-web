@@ -1,8 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * Paleidžiama per `pnpm e2e` (scripts/run.mjs), kuris paleidžia serverius ir nustato E2E_* aplinką.
- * Testai dalijasi viena DB ir vienu atidarytu langu, todėl vykdomi nuosekliai.
+ * Run via `pnpm e2e` (scripts/run.mjs), which starts the servers and sets the E2E_* environment.
+ * The tests share one DB and one open window, so they run sequentially.
  */
 export default defineConfig({
   testDir: './tests',
@@ -23,7 +23,7 @@ export default defineConfig({
   },
   projects: [
     { name: 'main', testIgnore: /turnstile-fail\.spec\.ts/ },
-    // API paleistas su Turnstile „visada atmeta“ secret (žr. scripts/run.mjs).
+    // The API is started with the Turnstile "always fails" secret (see scripts/run.mjs).
     { name: 'turnstile-fail', testMatch: /turnstile-fail\.spec\.ts/ },
   ],
 });

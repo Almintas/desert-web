@@ -7,8 +7,8 @@ import {
 } from '@desert-web/shared';
 
 /**
- * Naršyklės pusės nuotraukų įkėlimas (naudoja ProductImages ir naujo produkto forma).
- * Tik klientiniams komponentams: naudoja XMLHttpRequest.
+ * Browser-side image upload (used by ProductImages and the new product form).
+ * For client components only: uses XMLHttpRequest.
  */
 
 export const MAX_MB = Math.round(PRODUCT_IMAGE_MAX_BYTES / (1024 * 1024));
@@ -16,8 +16,8 @@ export const MAX_MB = Math.round(PRODUCT_IMAGE_MAX_BYTES / (1024 * 1024));
 export class UploadError extends Error {}
 
 /**
- * Siunčia failą tiesiai į Cloudinary su pasirašytais parametrais (XMLHttpRequest, kad
- * matytųsi progresas). Parametrai siunčiami lygiai tokie, kokius pasirašė API.
+ * Sends the file straight to Cloudinary with the signed parameters (XMLHttpRequest, so that
+ * progress is visible). The parameters are sent exactly as the API signed them.
  */
 export function uploadToCloudinary(
   file: File,
@@ -74,7 +74,7 @@ export function uploadToCloudinary(
   });
 }
 
-/** Naršyklėje patikrina tipą ir dydį. Grąžina klaidos tekstą arba null. */
+/** Checks the type and size in the browser. Returns the error text or null. */
 export function imageFileError(file: File): string | null {
   if (!isAllowedProductImageFile(file)) return 'Netinkamas formatas: tik JPG, PNG, WEBP arba HEIC.';
   if (file.size > PRODUCT_IMAGE_MAX_BYTES) return `Per didelis failas: daugiausia ${MAX_MB} MB.`;

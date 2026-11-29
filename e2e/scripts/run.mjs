@@ -1,24 +1,24 @@
 #!/usr/bin/env node
 /**
- * pnpm e2e: paleidžia visą sistemą produkcijos režimu ir Playwright testus.
+ * pnpm e2e: starts the whole system in production mode and runs the Playwright tests.
  *
- * 1. Sukompiliuoja api, web ir admin (turbo).
- * 2. Paleidžia laikiną MongoDB replica set (mongodb-memory-server, kaip API Jest testai).
- * 3. Sukuria indeksus (db:indexes) ir adminą (admin:create).
- * 4. Paleidžia API, web (su Turnstile testiniu site key) ir admin (NODE_ENV=production)
- *    laisvuose portuose.
- * 5. Playwright: projektas „main“, tada API perleidžiamas su Turnstile „visada atmeta“
- *    secret ir paleidžiamas projektas „turnstile-fail“.
- * 6. Viską sustabdo (ir po klaidos ar Ctrl+C).
+ * 1. Builds api, web and admin (turbo).
+ * 2. Starts a temporary MongoDB replica set (mongodb-memory-server, like the API Jest tests).
+ * 3. Creates the indexes (db:indexes) and the admin (admin:create).
+ * 4. Starts the API, web (with the Turnstile test site key) and admin (NODE_ENV=production)
+ *    on free ports.
+ * 5. Playwright: the "main" project, then the API is restarted with the Turnstile "always fails"
+ *    secret and the "turnstile-fail" project runs.
+ * 6. Stops everything (also after an error or Ctrl+C).
  *
- * Tik Node (be bash), todėl veikia ir Windows. Papildomi argumentai perduodami Playwright,
- * pvz.: pnpm e2e -- --grep checkout
+ * Node only (no bash), so it works on Windows too. Extra arguments are passed to Playwright,
+ * e.g.: pnpm e2e -- --grep checkout
  *
- * Aplinka:
- *   E2E_SKIP_BUILD=1        nekompiliuoti (naudoti esamus dist/ ir .next/)
- *   E2E_TURNSTILE=real|fake tikras Cloudflare su testiniais raktais arba vietinis pakaitalas
- *                           (numatyta: real, jei challenges.cloudflare.com pasiekiamas)
- *   E2E_HEADED=1            matoma naršyklė
+ * Environment:
+ *   E2E_SKIP_BUILD=1        do not build (use the existing dist/ and .next/)
+ *   E2E_TURNSTILE=real|fake real Cloudflare with test keys or a local stand-in
+ *                           (default: real if challenges.cloudflare.com is reachable)
+ *   E2E_HEADED=1            visible browser
  */
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -35,13 +35,13 @@ const ROOT = resolve(E2E_DIR, '..');
 const LOG_DIR = join(E2E_DIR, '.logs');
 const require = createRequire(join(E2E_DIR, 'package.json'));
 
-/** Cloudflare testiniai raktai: https://developers.cloudflare.com/turnstile/troubleshooting/testing/ */
+/** Cloudflare test keys: https://developers.cloudflare.com/turnstile/troubleshooting/testing/ */
 const TURNSTILE = {
   siteKeyPass: '1x00000000000000000000AA',
   secretPass: '1x0000000000000000000000000000000AA',
   secretFail: '2x0000000000000000000000000000000AA',
 };
-/** Ta pati versija kaip API testuose (apps/api/test/global-setup.ts). */
+/** The same version as in the API tests (apps/api/test/global-setup.ts). */
 const MONGOD_VERSION = process.env.MONGOMS_VERSION ?? '8.2.6';
 const ADMIN = { email: 'admin@e2e.test', password: 'e2e-admino-slaptazodis-123' };
 const CLOUDINARY = {
@@ -59,7 +59,7 @@ function log(message) {
   console.log(`[e2e] ${message}`);
 }
 
-/** pnpm kvietimas visose OS: per npm_execpath (kai paleista per pnpm) arba per shell Windows. */
+/** Calling pnpm on every OS: via npm_execpath (when run via pnpm) or via the shell on Windows. */
 function pnpmCommand(args) {
   const execPath = process.env.npm_execpath;
   if (execPath && /\.(c?js|mjs)$/.test(execPath) && execPath.includes('pnpm')) {
@@ -68,7 +68,7 @@ function pnpmCommand(args) {
   return { command: 'pnpm', args, shell: process.platform === 'win32' };
 }
 
-/** Paleidžia procesą ir laukia pabaigos (išvestis į konsolę). */
+/** Starts a process and waits for it to finish (output to the console). */
 function runToEnd(command, args, options = {}) {
   return new Promise((resolvePromise, reject) => {
     const child = spawn(command, args, { stdio: 'inherit', ...options });
@@ -81,7 +81,7 @@ function runToEnd(command, args, options = {}) {
   });
 }
 
-/** Paleidžia ilgai veikiantį procesą, išvestį rašo į .logs/<name>.log. */
+/** Starts a long-running process, writes its output to .logs/<name>.log. */
 function startService(name, args, { cwd, env }) {
   const logPath = join(LOG_DIR, `${name}.log`);
   const out = createWriteStream(logPath, { flags: 'a' });
@@ -129,25 +129,25 @@ async function freePort() {
   });
 }
 
-/** Laukia, kol URL atsakys 2xx/3xx (arba procesas nukris). */
+/** Waits until the URL responds with 2xx/3xx (or the process dies). */
 async function waitForHttp(service, url, timeoutMs = 90_000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (service.exited) {
       throw new Error(
-        `${service.name} nukrito (kodas ${service.exitCode}). Logas ${service.logPath}:\n${tail(service.logPath)}`,
+        `${service.name} died (code ${service.exitCode}). Log ${service.logPath}:\n${tail(service.logPath)}`,
       );
     }
     try {
       const res = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(5_000) });
       if (res.status < 400) return;
     } catch {
-      // dar nepasileido
+      // not started yet
     }
     await sleep(300);
   }
   throw new Error(
-    `${service.name} neatsakė per ${timeoutMs / 1000} s (${url}). Logas:\n${tail(service.logPath)}`,
+    `${service.name} did not respond within ${timeoutMs / 1000} s (${url}). Log:\n${tail(service.logPath)}`,
   );
 }
 
@@ -169,21 +169,21 @@ async function cleanup() {
     try {
       child.kill('SIGTERM');
     } catch {
-      // jau baigėsi
+      // already finished
     }
   }
   for (const fn of cleanups.reverse()) {
     try {
       await fn();
     } catch (error) {
-      console.error('[e2e] valymo klaida', error);
+      console.error('[e2e] cleanup error', error);
     }
   }
 }
 
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.on(signal, () => {
-    log(`gautas ${signal}, stabdoma…`);
+    log(`received ${signal}, stopping…`);
     void cleanup().finally(() => process.exit(130));
   });
 }
@@ -196,9 +196,9 @@ async function main() {
 
   // 1. Build.
   if (process.env.E2E_SKIP_BUILD === '1') {
-    log('E2E_SKIP_BUILD=1: naudojami esami buildai');
+    log('E2E_SKIP_BUILD=1: using the existing builds');
   } else {
-    log('kompiliuojama: api, web, admin…');
+    log('building: api, web, admin…');
     const { command, args, shell } = pnpmCommand([
       'turbo',
       'run',
@@ -208,10 +208,10 @@ async function main() {
       '--filter=@desert-web/admin',
     ]);
     const code = await runToEnd(command, args, { cwd: ROOT, shell, env: process.env });
-    if (code !== 0) throw new Error(`build nepavyko (kodas ${code})`);
+    if (code !== 0) throw new Error(`build failed (code ${code})`);
   }
 
-  // 2. Turnstile: tikras Cloudflare su testiniais raktais arba vietinis pakaitalas.
+  // 2. Turnstile: real Cloudflare with test keys or a local stand-in.
   const mode =
     process.env.E2E_TURNSTILE === 'real' || process.env.E2E_TURNSTILE === 'fake'
       ? process.env.E2E_TURNSTILE
@@ -223,13 +223,13 @@ async function main() {
     const fake = await startFakeSiteverify();
     cleanups.push(fake.close);
     verifyUrl = fake.url;
-    log('Turnstile: challenges.cloudflare.com nepasiekiamas, naudojamas vietinis pakaitalas');
+    log('Turnstile: challenges.cloudflare.com is unreachable, using the local stand-in');
   } else {
-    log('Turnstile: tikras Cloudflare su testiniais raktais');
+    log('Turnstile: real Cloudflare with test keys');
   }
 
-  // 3. MongoDB replica set (transakcijoms).
-  log(`paleidžiama MongoDB ${MONGOD_VERSION}…`);
+  // 3. MongoDB replica set (for transactions).
+  log(`starting MongoDB ${MONGOD_VERSION}…`);
   const { MongoMemoryReplSet } = await import('mongodb-memory-server');
   const replSet = await MongoMemoryReplSet.create({
     binary: { version: MONGOD_VERSION },
@@ -253,7 +253,7 @@ async function main() {
     MONGODB_URI: mongoUri,
     CORS_ORIGIN: `${webUrl},${adminUrl}`,
     INTERNAL_API_SECRET: internalSecret,
-    // Po admin pakeitimų API išvalo web talpyklą (POST ${webUrl}/api/revalidate).
+    // After admin changes the API clears the web cache (POST ${webUrl}/api/revalidate).
     WEB_URL: webUrl,
     CLOUDINARY_CLOUD_NAME: CLOUDINARY.cloudName,
     CLOUDINARY_API_KEY: CLOUDINARY.apiKey,
@@ -261,25 +261,25 @@ async function main() {
     CLOUDINARY_FOLDER: CLOUDINARY.folder,
     TURNSTILE_SECRET_KEY: turnstileSecret,
     ...(verifyUrl ? { TURNSTILE_VERIFY_URL: verifyUrl } : {}),
-    // Testai daug kartų jungiasi ir užsako iš vieno IP; ribojimus tikrina Jest testai.
+    // The tests log in and order many times from one IP; the rate limits are tested by the Jest tests.
     ADMIN_LOGIN_RATE_LIMIT: '1000',
     ORDER_RATE_LIMIT_SHORT: '1000',
     ORDER_RATE_LIMIT_DAILY: '1000',
     ORDER_ACCESS_RATE_LIMIT: '1000',
-    // Lokaliai nėra Railway edge, kuris nustatytų X-Real-IP.
+    // Locally there is no Railway edge to set X-Real-IP.
     TRUST_X_REAL_IP: 'false',
   });
   const apiDir = join(ROOT, 'apps/api');
 
-  // 4. Indeksai ir adminas (kaip Railway Pre-deploy ir admin:create).
-  log('kuriami indeksai ir adminas…');
+  // 4. Indexes and the admin (like the Railway Pre-deploy and admin:create).
+  log('creating indexes and the admin…');
   if (
     (await runToEnd(process.execPath, [join(apiDir, 'dist/scripts/sync-indexes.js')], {
       cwd: E2E_DIR,
       env: apiEnv(TURNSTILE.secretPass),
     })) !== 0
   ) {
-    throw new Error('db:indexes nepavyko');
+    throw new Error('db:indexes failed');
   }
   if (
     (await runToEnd(
@@ -288,10 +288,10 @@ async function main() {
       { cwd: E2E_DIR, env: { ...apiEnv(TURNSTILE.secretPass), ADMIN_PASSWORD: ADMIN.password } },
     )) !== 0
   ) {
-    throw new Error('admin:create nepavyko');
+    throw new Error('admin:create failed');
   }
 
-  // 5. Serveriai.
+  // 5. Servers.
   const nextBin = (app) =>
     createRequire(join(ROOT, 'apps', app, 'package.json')).resolve('next/dist/bin/next');
   const startApi = async (turnstileSecret) => {
@@ -302,7 +302,7 @@ async function main() {
     await waitForHttp(api, `${apiUrl}/health`);
     return api;
   };
-  log('paleidžiami API, web ir admin…');
+  log('starting the API, web and admin…');
   let api = await startApi(TURNSTILE.secretPass);
   const appEnv = (port) => ({
     ...baseEnv,
@@ -324,7 +324,7 @@ async function main() {
     waitForHttp(admin, `${adminUrl}/login`),
   ]);
 
-  // 6. Testai.
+  // 6. Tests.
   const testEnv = {
     ...baseEnv,
     E2E_API_URL: apiUrl,
@@ -349,7 +349,7 @@ async function main() {
   log('Playwright: main');
   const mainCode = await playwright('main');
 
-  log('API perleidžiamas su Turnstile „visada atmeta“ secret…');
+  log('restarting the API with the Turnstile "always fails" secret…');
   await stopService(api);
   api = await startApi(TURNSTILE.secretFail);
   log('Playwright: turnstile-fail');
@@ -358,13 +358,11 @@ async function main() {
   const seconds = Math.round((Date.now() - started) / 1000);
   if (mainCode !== 0 || failCode !== 0) {
     for (const s of [api, web, admin]) {
-      console.error(`\n[e2e] --- ${s.name} logo pabaiga (${s.logPath}) ---\n${tail(s.logPath)}`);
+      console.error(`\n[e2e] --- end of ${s.name} log (${s.logPath}) ---\n${tail(s.logPath)}`);
     }
-    throw new Error(
-      `testai nepavyko (main: ${mainCode}, turnstile-fail: ${failCode}), ${seconds} s`,
-    );
+    throw new Error(`tests failed (main: ${mainCode}, turnstile-fail: ${failCode}), ${seconds} s`);
   }
-  log(`viskas praėjo per ${seconds} s`);
+  log(`all passed in ${seconds} s`);
 }
 
 let exitCode = 0;

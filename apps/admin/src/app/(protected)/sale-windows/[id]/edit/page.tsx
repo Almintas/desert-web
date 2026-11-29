@@ -14,7 +14,7 @@ export default async function EditSaleWindowPage({ params }: { params: Promise<{
     fetchProductOptions(),
     fetchPickupInfo(),
   ]);
-  // Atšauktas langas tik skaitomas.
+  // A cancelled window is read-only.
   if (saleWindow.status === 'cancelled') redirect(`/sale-windows/${id}`);
 
   return (
@@ -31,7 +31,7 @@ export default async function EditSaleWindowPage({ params }: { params: Promise<{
           Langas šiuo metu atidarytas. Kiekių ir kainų pakeitimai galios naujiems užsakymams.
         </p>
       ) : null}
-      {/* key: po išsaugojimo forma inicializuojama iš naujų duomenų. */}
+      {/* key: after saving the form is initialized from the new data. */}
       <SaleWindowForm
         key={saleWindow.updatedAt}
         windowId={saleWindow.id}

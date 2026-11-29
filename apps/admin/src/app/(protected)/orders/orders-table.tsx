@@ -29,7 +29,7 @@ const BULK_ACTIONS: Record<BulkOrderStatus, { label: string; done: string; confi
   },
 };
 
-/** „1 užsakymas“, „2 užsakymai“, „10 užsakymų“, „21 užsakymas“. */
+/** "1 užsakymas", "2 užsakymai", "10 užsakymų", "21 užsakymas". */
 function ordersWord(n: number): string {
   const mod10 = n % 10;
   const mod100 = n % 100;
@@ -87,7 +87,7 @@ export function OrdersTable({
   );
 
   const selectable = items.filter((o) => !isFinalOrderStatus(o.status));
-  // Po perpiešimo pasirinkimas gali rodyti į nebe matomus ar galutinius užsakymus.
+  // After a re-render the selection may point to orders that are no longer visible or are final.
   const chosen = selectable.filter((o) => selected.has(o.id));
   const allChosen = selectable.length > 0 && chosen.length === selectable.length;
 

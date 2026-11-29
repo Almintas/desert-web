@@ -1,6 +1,6 @@
 import type { SpecialOrderStatus } from '@desert-web/shared';
 
-/** Būsena (vienaskaita: ženkleliai, istorija). */
+/** Status (singular: badges, history). */
 export const SPECIAL_ORDER_STATUS_LABELS: Record<SpecialOrderStatus, string> = {
   requested: 'Nauja užklausa',
   confirmed: 'Patvirtinta',
@@ -9,7 +9,7 @@ export const SPECIAL_ORDER_STATUS_LABELS: Record<SpecialOrderStatus, string> = {
   cancelled: 'Atšaukta',
 };
 
-/** Sąrašo skirtukas: „active“ (requested + confirmed, numatyta), būsena arba „all“. */
+/** List tab: "active" (requested + confirmed, the default), a status or "all". */
 export type SpecialOrderTab = 'active' | SpecialOrderStatus | 'all';
 
 export const SPECIAL_ORDER_TABS: { tab: SpecialOrderTab; label: string }[] = [

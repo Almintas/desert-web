@@ -1,21 +1,21 @@
 import type { AdminProductDto } from '@desert-web/shared';
 
-/** Server Action atsakymas formai (sėkmės atveju vyksta redirect, todėl jo čia nėra). */
+/** Server Action response for the form (on success a redirect happens, so it is not here). */
 export interface ProductFormState {
-  /** Bendra klaida formos viršuje. */
+  /** A general error at the top of the form. */
   error?: string;
   /**
-   * Laukų klaidos pagal kelią, kaip API `issues` (pvz., "name", "variants.0.priceCents").
-   * Kiekvienam keliui pirmas pranešimas.
+   * Field errors by path, like the API `issues` (e.g. "name", "variants.0.priceCents").
+   * The first message for each path.
    */
   fieldErrors?: Record<string, string>;
-  /** Sukurto produkto ID, kai naršyklė dar turi įkelti pasirinktas nuotraukas. */
+  /** The created product ID, when the browser still has to upload the selected images. */
   createdId?: string;
-  /** VARIANT_IN_USE: langai, kuriuose naudojami šalinami variantai. */
+  /** VARIANT_IN_USE: the windows that use the variants being removed. */
   saleWindows?: { id: string; title: string }[];
 }
 
-/** Formos laukų pavadinimai (FormData raktai). Variantai: variants.<i>.id|name|price. */
+/** Form field names (FormData keys). Variants: variants.<i>.id|name|price. */
 export const FIELD = {
   name: 'name',
   category: 'category',
@@ -24,7 +24,7 @@ export const FIELD = {
   specialOrderEnabled: 'specialOrder.enabled',
   specialOrderMinQuantity: 'specialOrder.minQuantity',
   isActive: 'isActive',
-  /** "1", jei kuriant pasirinkta nuotraukų (žr. saveProductAction). */
+  /** "1" if images were selected on create (see saveProductAction). */
   withImages: 'withImages',
 } as const;
 

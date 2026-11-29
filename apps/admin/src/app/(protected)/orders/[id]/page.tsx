@@ -61,7 +61,7 @@ export default async function OrderPage({
         </div>
       ) : null}
 
-      {/* key: po veiksmo patvirtinimo būsena išvaloma. */}
+      {/* key: after an action the confirmation state is reset. */}
       <OrderActions key={order.updatedAt} order={order} />
 
       <dl className="summary">

@@ -18,13 +18,13 @@ const MISSING_SECRET_MESSAGE =
 class MissingInternalSecretError extends Error {}
 
 /**
- * Naršyklės IP API ribojimui (žr. INTERNAL_API_SECRET). Vercel x-forwarded-for nustato pats.
+ * The browser IP for API rate limiting (see INTERNAL_API_SECRET). Vercel sets x-forwarded-for itself.
  *
- * Produkcijoje be paslapties neprisijungiam: kitaip API visus prisijungimus skaičiuotų
- * vienam admin serverio IP ir bet kas galėtų užblokuoti visus adminus. Tikrinama čia,
- * pirmo prisijungimo metu, o ne builde (Vercel buildui runtime paslapčių gali neduoti)
- * ir ne instrumentation.ts (serverless aplinkoje „serverio startas“ yra kiekvienas
- * šaltas paleidimas, o ten numesta klaida numuštų visą admin be aiškaus pranešimo).
+ * In production we do not log in without the secret: otherwise the API would count all logins as
+ * one admin server IP and anyone could block all admins. It is checked here,
+ * on the first login, and not at build time (Vercel may not provide runtime secrets to the build)
+ * and not in instrumentation.ts (in a serverless environment the "server start" is every
+ * cold start, and an error thrown there would take down the whole admin without a clear message).
  */
 async function forwardedClientHeaders(): Promise<Record<string, string>> {
   const secret = process.env.INTERNAL_API_SECRET?.trim();

@@ -10,11 +10,11 @@ import {
 
 function required(name: string): string {
   const value = process.env[name];
-  if (!value) throw new Error(`${name} nenustatytas: e2e paleidžiami per \`pnpm e2e\``);
+  if (!value) throw new Error(`${name} is not set: e2e runs via \`pnpm e2e\``);
   return value;
 }
 
-/** Aplinka iš scripts/run.mjs. */
+/** Environment from scripts/run.mjs. */
 export const env = {
   apiUrl: required('E2E_API_URL'),
   webUrl: required('E2E_WEB_URL'),
@@ -32,18 +32,18 @@ export const env = {
 
 const TURNSTILE_API_JS = 'https://challenges.cloudflare.com/turnstile/v0/api.js**';
 
-/** 1×1 PNG vietoj Cloudinary nuotraukų. */
+/** A 1×1 PNG instead of Cloudinary images. */
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
   'base64',
 );
 
 /**
- * Naršyklės užklausų perėmimas:
- * - api.cloudinary.com įkėlimas: atsakymas kaip Cloudinary, pasirašytas e2e API paslaptimi
- *   (API tikrina parašą, katalogą ir URL lygiai kaip produkcijoje);
- * - res.cloudinary.com nuotraukos: 1×1 PNG;
- * - Turnstile api.js: vietinis pakaitalas, jei Cloudflare nepasiekiamas (žr. run.mjs).
+ * Intercepting browser requests:
+ * - api.cloudinary.com upload: a response like Cloudinary's, signed with the e2e API secret
+ *   (the API checks the signature, folder and URL exactly as in production);
+ * - res.cloudinary.com images: a 1×1 PNG;
+ * - Turnstile api.js: a local stand-in if Cloudflare is unreachable (see run.mjs).
  */
 async function interceptExternal(context: BrowserContext): Promise<void> {
   await context.route('https://api.cloudinary.com/**', async (route) => {
@@ -84,8 +84,8 @@ async function interceptExternal(context: BrowserContext): Promise<void> {
 }
 
 /**
- * Šiam puslapiui Turnstile pakaitalas su nurodytu scenarijumi (ir kai run.mjs naudoja tikrą
- * Cloudflare): valdiklio būsenoms tikrinti. Tokenas tas pats testinis, todėl API jį priima.
+ * A Turnstile stand-in with the given scenario for this page (also when run.mjs uses the real
+ * Cloudflare): for checking the widget states. The token is the same test one, so the API accepts it.
  */
 export async function scriptTurnstile(page: Page, options: FakeWidgetOptions): Promise<void> {
   await page.route(TURNSTILE_API_JS, (route) =>
@@ -105,7 +105,7 @@ export const test = base.extend({
 });
 export { expect };
 
-// --- API (paruošimui ir patikrinimams; UI tikrinamas per naršyklę) ---
+// --- API (for setup and checks; the UI is checked through the browser) ---
 
 interface Variant {
   id: string;
@@ -201,9 +201,9 @@ const HOUR = 3_600_000;
 const iso = (ms: number) => new Date(Date.now() + ms).toISOString();
 
 /**
- * Sukuria ir iškart atidaro langą (open-now). Prieš tai uždaro / atšaukia kitus langus, kad
- * pagrindiniame puslapyje būtų rodomas būtent šis langas (`reset: false`: palieka juos, pvz.,
- * keliems vienu metu atidarytiems langams).
+ * Creates and immediately opens a window (open-now). Before that it closes / cancels other windows, so that
+ * exactly this window is shown on the home page (`reset: false`: keeps them, e.g. for
+ * several windows open at the same time).
  */
 export async function openWindow(
   items: WindowInputItem[],
@@ -219,7 +219,7 @@ export async function openWindow(
   return adminApi<SaleWindow>('POST', `/admin/sale-windows/${draft.id}/open-now`);
 }
 
-/** Paskelbtas būsimas langas (prasidės po valandos). Kitus langus uždaro / atšaukia. */
+/** A published upcoming window (starts in an hour). Closes / cancels the other windows. */
 export async function publishUpcomingWindow(
   items: WindowInputItem[],
   title = `E2E būsimas langas ${unique()}`,
@@ -234,21 +234,21 @@ type WindowInputItem = {
   variant?: number;
   quantity?: number;
   priceCents?: number;
-  /** Numatyta: true. */
+  /** Default: true. */
   giftWrapAllowed?: boolean;
 };
 
-/** Lango dovanų pakavimas (numatyta: išjungtas). */
+/** The window's gift wrapping (default: disabled). */
 export type GiftWrap = { enabled: boolean; priceCents: number };
 
-/** Atsiėmimo diena: kita diena po uždarymo (Vilniaus kalendorius). */
+/** Pickup day: the day after closing (Vilnius calendar). */
 export const dayAfterClose = (closesAt: string): string => addCalendarDays(shopToday(closesAt), 1);
 
 export function createDraftWindow(
   items: WindowInputItem[],
   title = `E2E juodraštis ${unique()}`,
   giftWrap?: GiftWrap,
-  /** Numatyta: viena diena po uždarymo (paskelbti be dienos negalima). */
+  /** Default: one day after closing (it cannot be published without a day). */
   pickupDates?: string[],
 ): Promise<SaleWindow> {
   const closesAt = iso(48 * HOUR);
@@ -272,7 +272,7 @@ export function createDraftWindow(
   });
 }
 
-/** Atidarytus langus uždaro, būsimus ir juodraščius atšaukia. */
+/** Closes open windows, cancels upcoming ones and drafts. */
 export async function resetWindows(): Promise<void> {
   const windows = await adminApi<SaleWindow[]>('GET', '/admin/sale-windows');
   for (const w of windows) {
@@ -294,7 +294,7 @@ export function customer() {
   return { name: `Pirkėjas ${n}`, email: `pirkejas-${unique()}@example.com`, phone: `+37060${n}` };
 }
 
-/** Užsakymas kaip iš web serverio (paslaptis + Turnstile testinis tokenas). */
+/** An order as if from the web server (secret + Turnstile test token). */
 export async function placeOrder(
   saleWindow: SaleWindow,
   items: { variantId: string; quantity: number }[],
@@ -316,7 +316,7 @@ export async function placeOrder(
   return res.body as { order: { id: string; orderNumber: string }; accessToken: string };
 }
 
-/** Specialių užsakymų nustatymai (PUT /admin/settings, kaip owner). */
+/** Special order settings (PUT /admin/settings, as the owner). */
 export function setSpecialOrderSettings(specialOrders: {
   enabled: boolean;
   leadTimeDays: number;
@@ -325,7 +325,7 @@ export function setSpecialOrderSettings(specialOrders: {
   return adminApi('PUT', '/admin/settings', { specialOrders });
 }
 
-/** Speciali užklausa kaip iš web serverio (paslaptis + Turnstile testinis tokenas). */
+/** A special request as if from the web server (secret + Turnstile test token). */
 export async function placeSpecialOrder(
   items: { variantId: string; quantity: number }[],
   desiredDate: string,
@@ -349,7 +349,7 @@ export async function placeSpecialOrder(
   return res.body as { specialOrder: { id: string; requestNumber: string }; accessToken: string };
 }
 
-/** Pirkėjo vaizdas pagal slaptą nuorodą. */
+/** The customer's view by the secret link. */
 export async function getSpecialOrderByToken<T = Record<string, unknown>>(
   accessToken: string,
 ): Promise<T> {
@@ -393,7 +393,7 @@ export async function fillCheckout(page: Page, who = customer()): Promise<typeof
   return who;
 }
 
-/** Užsakymo mygtukas (įjungiamas tik gavus Turnstile tokeną ir kai krepšelis netuščias). */
+/** The order button (enabled only after getting a Turnstile token and when the cart is not empty). */
 export const submitButton = (page: Page) => page.getByRole('button', { name: /^Užsakyti/ });
 
 export async function expectNoHorizontalScroll(page: Page): Promise<void> {
@@ -401,5 +401,5 @@ export async function expectNoHorizontalScroll(page: Page): Promise<void> {
     scrollWidth: document.documentElement.scrollWidth,
     clientWidth: document.documentElement.clientWidth,
   }));
-  expect(scrollWidth, `horizontalus slinkimas: ${page.url()}`).toBeLessThanOrEqual(clientWidth);
+  expect(scrollWidth, `horizontal scrolling: ${page.url()}`).toBeLessThanOrEqual(clientWidth);
 }

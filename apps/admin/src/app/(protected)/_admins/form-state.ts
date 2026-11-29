@@ -5,15 +5,15 @@ export const ROLE_LABELS: Record<AdminRole, string> = {
   staff: 'Darbuotojas',
 };
 
-/** createAdminAction atsakymas formai. */
+/** createAdminAction response for the form. */
 export interface CreateAdminState {
   error?: string;
-  /** Laukų klaidos: email, password, passwordRepeat, role. */
+  /** Field errors: email, password, passwordRepeat, role. */
   fieldErrors?: Record<string, string>;
-  /** Sukurto admino el. paštas (sėkmės pranešimui). */
+  /** The created admin's email (for the success message). */
   createdEmail?: string;
-  /** Įvestos reikšmės, kad po klaidos nereikėtų jų vesti iš naujo (slaptažodžiai negrąžinami). */
+  /** The entered values, so they do not have to be typed again after an error (passwords are not returned). */
   values?: { email: string; role: string };
-  /** Pateikimų skaičius: formos `key`, kad po kiekvieno atsakymo ji būtų perpiešta. */
+  /** Submission count: the form `key`, so it is re-rendered after every response. */
   attempt?: number;
 }

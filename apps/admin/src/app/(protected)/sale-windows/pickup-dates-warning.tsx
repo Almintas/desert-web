@@ -1,7 +1,7 @@
 import type { AdminSaleWindowDto } from '@desert-web/shared';
 import Link from 'next/link';
 
-/** Paskelbtas (būsimas ar vykstantis) langas be atsiėmimo dienos: pirkėjai nemato, kada atsiimti. */
+/** A published (upcoming or running) window without a pickup day: customers do not see when to pick up. */
 export function needsPickupDate(w: AdminSaleWindowDto): boolean {
   return (
     w.status === 'published' &&

@@ -13,9 +13,9 @@ concurrency:
 permissions:
   contents: read
 
-# Buildui jokių paslapčių nereikia: web instrumentation.ts env netikrina build metu, admin
-# API_URL turi numatytą reikšmę, o parduotuvės informacija (GET /shop-info) be API
-# pakeičiama numatytosiomis reikšmėmis.
+# The build needs no secrets: web instrumentation.ts does not check env at build time, admin
+# API_URL has a default value, and the shop info (GET /shop-info) is replaced with default
+# values without the API.
 
 jobs:
   ci:
@@ -25,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # pnpm versija paimama iš package.json → packageManager.
+      # The pnpm version is taken from package.json → packageManager.
       - uses: pnpm/action-setup@v6
 
       - uses: actions/setup-node@v7
@@ -35,7 +35,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # mongod, kurį API testams atsisiunčia mongodb-memory-server (versija: apps/api/test/global-setup.ts).
+      # The mongod that mongodb-memory-server downloads for the API tests (version: apps/api/test/global-setup.ts).
       - name: Cache MongoDB binary
         uses: actions/cache@v6
         with:
@@ -43,7 +43,7 @@ jobs:
           key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'apps/api/test/global-setup.ts') }}
           restore-keys: mongodb-binaries-${{ runner.os }}-
 
-      # Turbo vietinė talpykla (be Vercel remote cache): nepakitę paketai neperkompiliuojami.
+      # Turbo local cache (no Vercel remote cache): unchanged packages are not rebuilt.
       - name: Cache Turborepo
         uses: actions/cache@v6
         with:

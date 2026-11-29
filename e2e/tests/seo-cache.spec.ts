@@ -1,8 +1,8 @@
 import type { AdminSaleWindowDto } from '@desert-web/shared';
 import { adminApi, createProduct, env, expect, openWindow, test } from './support';
 
-test.describe('SEO ir talpykla', () => {
-  test('robots.txt ir sitemap.xml', async ({ request }) => {
+test.describe('SEO and cache', () => {
+  test('robots.txt and sitemap.xml', async ({ request }) => {
     const robots = await request.get(`${env.webUrl}/robots.txt`);
     expect(robots.status()).toBe(200);
     const text = await robots.text();
@@ -18,7 +18,7 @@ test.describe('SEO ir talpykla', () => {
     expect(xml).not.toContain('/uzsakymas');
   });
 
-  test('pagrindiniame puslapyje Bakery JSON-LD', async ({ page }) => {
+  test('Bakery JSON-LD on the home page', async ({ page }) => {
     await page.goto(env.webUrl);
     const json = await page.locator('script[type="application/ld+json"]').first().textContent();
     const data = JSON.parse(json!) as Record<string, unknown>;
@@ -26,7 +26,7 @@ test.describe('SEO ir talpykla', () => {
     expect(typeof data.name).toBe('string');
   });
 
-  test('revalidacija: be paslapties 401; po admin pakeitimo puslapis iškart naujas', async ({
+  test('revalidation: 401 without the secret; after an admin change the page is new right away', async ({
     page,
     request,
   }) => {
@@ -45,7 +45,7 @@ test.describe('SEO ir talpykla', () => {
     await page.goto(env.webUrl);
     await expect(page.getByRole('heading', { level: 2, name: w.title })).toBeVisible();
 
-    // Pakeitus pavadinimą admin API išvalo web talpyklą: perkrovus iškart naujas (ne po 15 s).
+    // After the name changes the admin API clears the web cache: after a reload it is new right away (not after 15 s).
     const renamed = `${w.title} (pakeista)`;
     const current = await adminApi<AdminSaleWindowDto>('GET', `/admin/sale-windows/${w.id}`);
     await adminApi('PUT', `/admin/sale-windows/${w.id}`, {

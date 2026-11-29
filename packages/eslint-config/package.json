@@ -2,7 +2,7 @@
   "name": "@desert-web/eslint-config",
   "version": "0.1.0",
   "private": true,
-  "description": "Bendra ESLint (flat config) konfigūracija: base (TS), nest, next.",
+  "description": "Shared ESLint (flat config) configuration: base (TS), nest, next.",
   "type": "module",
   "exports": {
     "./base": "./base.js",

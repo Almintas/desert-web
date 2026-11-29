@@ -1,31 +1,31 @@
 /**
- * Vietinis Cloudflare Turnstile pakaitalas, kai challenges.cloudflare.com nepasiekiamas
- * (pvz., uždaroje CI aplinkoje). Elgiasi kaip Cloudflare testiniai raktai
+ * A local Cloudflare Turnstile stand-in for when challenges.cloudflare.com is unreachable
+ * (e.g. in a closed CI environment). Behaves like the Cloudflare test keys
  * (https://developers.cloudflare.com/turnstile/troubleshooting/testing/):
- *   site key 1x…  → valdiklis iškart duoda tokeną XXXX.DUMMY.TOKEN.XXXX
- *   site key 2x…  → valdiklis praneša klaidą (error-callback)
- *   secret 1x…    → siteverify priima tik XXXX.DUMMY.TOKEN.XXXX
- *   secret 2x…    → siteverify visada atmeta (invalid-input-response)
- *   secret 3x…    → siteverify grąžina timeout-or-duplicate
- * Kai Cloudflare pasiekiamas, run.mjs naudoja tikrą Cloudflare su tais pačiais testiniais raktais.
+ *   site key 1x…  → the widget gives the token XXXX.DUMMY.TOKEN.XXXX right away
+ *   site key 2x…  → the widget reports an error (error-callback)
+ *   secret 1x…    → siteverify accepts only XXXX.DUMMY.TOKEN.XXXX
+ *   secret 2x…    → siteverify always rejects (invalid-input-response)
+ *   secret 3x…    → siteverify returns timeout-or-duplicate
+ * When Cloudflare is reachable, run.mjs uses the real Cloudflare with the same test keys.
  */
 import { createServer } from 'node:http';
 
 export const DUMMY_TOKEN = 'XXXX.DUMMY.TOKEN.XXXX';
 
 /**
- * Naršyklės api.js pakaitalas (render, reset, remove, getResponse).
+ * A stand-in for the browser api.js (render, reset, remove, getResponse).
  *
- * Be parametrų elgiasi pagal site key (kaip Cloudflare testiniai raktai): 1x… praeina,
- * 2x… klaida. Testai gali priverstinai nustatyti scenarijų:
+ * Without parameters it behaves by the site key (like the Cloudflare test keys): 1x… passes,
+ * 2x… errors. Tests can force a scenario:
  *   mode: 'pass'        → callback(token)
  *         'error'       → error-callback
  *         'unsupported' → unsupported-callback
- *         'interactive' → before-interactive-callback, valdiklyje langelis; jį pažymėjus
- *                         after-interactive-callback ir callback(token)
- *   failTimes: N        → pirmi N bandymai baigiasi error-callback, toliau pagal mode
- *   delayMs             → kiek laukti iki rezultato (numatyta 150 ms)
- * Testams: window.__fakeTurnstile.expire() iškviečia expired-callback visiems valdikliams.
+ *         'interactive' → before-interactive-callback, a checkbox in the widget; once checked
+ *                         after-interactive-callback and callback(token)
+ *   failTimes: N        → the first N attempts end with error-callback, then by mode
+ *   delayMs             → how long to wait for the result (default 150 ms)
+ * For tests: window.__fakeTurnstile.expire() calls expired-callback for all widgets.
  *
  * @param {{ mode?: 'pass' | 'error' | 'unsupported' | 'interactive', failTimes?: number, delayMs?: number }} [options]
  */
@@ -114,7 +114,7 @@ export function fakeWidgetScript(options = {}) {
 `;
 }
 
-/** Numatytasis pakaitalas (elgiasi pagal site key). */
+/** The default stand-in (behaves by the site key). */
 export const FAKE_WIDGET_SCRIPT = fakeWidgetScript();
 
 function siteverifyResult(secret, response) {
@@ -131,7 +131,7 @@ function siteverifyResult(secret, response) {
   return { success: false, 'error-codes': ['invalid-input-response'] };
 }
 
-/** Paleidžia siteverify pakaitalą. Grąžina { url, close }. */
+/** Starts the siteverify stand-in. Returns { url, close }. */
 export async function startFakeSiteverify() {
   const server = createServer((req, res) => {
     if (req.method !== 'POST' || !req.url?.startsWith('/turnstile/v0/siteverify')) {

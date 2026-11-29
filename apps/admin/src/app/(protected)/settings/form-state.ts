@@ -1,9 +1,9 @@
 import type { SpecialOrderSettings } from '@desert-web/shared';
 
-/** saveSettingsAction atsakymas (sėkmės atveju vyksta redirect). */
+/** saveSettingsAction response (on success a redirect happens). */
 export interface SettingsFormState {
   error?: string;
-  /** Laukų klaidos pagal API kelią (pvz., "specialOrders.leadTimeDays"). */
+  /** Field errors by the API path (e.g. "specialOrders.leadTimeDays"). */
   fieldErrors?: Record<string, string>;
 }
 

@@ -1,21 +1,21 @@
 import { env, expect, test } from './support';
 
-test.describe('404 „Pasiklydęs macaron“', () => {
-  test('nežinomas adresas: 404, lietuviška antraštė, „Į parduotuvę“ veikia', async ({ page }) => {
+test.describe('404 "Pasiklydęs macaron"', () => {
+  test('unknown address: 404, a Lithuanian heading, "Į parduotuvę" works', async ({ page }) => {
     const response = await page.goto(`${env.webUrl}/sio-puslapio-nera`);
     expect(response?.status()).toBe(404);
     await expect(page).toHaveTitle(/Puslapis nerastas/);
     await expect(
       page.getByRole('heading', { level: 1, name: 'Šio puslapio dėžutėje nėra' }),
     ).toBeVisible();
-    // Mygtukas matomas iš karto, žaisti nebūtina.
+    // The button is visible right away, playing is optional.
     const home = page.getByRole('main').getByRole('link', { name: 'Į parduotuvę' });
     await expect(home).toBeInViewport();
     await home.click();
     await expect(page).toHaveURL(new RegExp(`^${env.webUrl}/?$`));
   });
 
-  test('6 macarons klaviatūra: „Dėžutė pilna“, „Pradėti iš naujo“ grąžina macarons', async ({
+  test('6 macarons with the keyboard: "Dėžutė pilna", "Pradėti iš naujo" returns the macarons', async ({
     page,
   }) => {
     await page.goto(`${env.webUrl}/nera-tokio-puslapio`);
@@ -35,7 +35,7 @@ test.describe('404 „Pasiklydęs macaron“', () => {
     await expect(pieces).toHaveCount(6);
   });
 
-  test('tempiant pele macaron atsiduria dėžutėje', async ({ page }) => {
+  test('dragging with the mouse puts a macaron in the box', async ({ page }) => {
     await page.goto(`${env.webUrl}/dar-vienas-nezinomas`);
     const piece = page.getByRole('button', { name: /macaron: įdėti į dėžutę$/ }).first();
     const box = page.locator('.macaron-box');

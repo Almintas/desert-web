@@ -14,10 +14,10 @@ import {
 } from './support';
 
 /**
- * Prekės kortelė veda į užsakymo puslapį (`?preke=<variantId>`): ten rodoma prekė su kiekio
- * pasirinkimu, o kontaktų laukai užrakinti, kol krepšelis tuščias.
+ * An item card leads to the order page (`?preke=<variantId>`): the item is shown there with a quantity
+ * picker, and the contact fields are locked while the cart is empty.
  */
-test.describe('Prekė užsakymo puslapyje', () => {
+test.describe('Item on the order page', () => {
   const cardLink = (page: Page, item: WindowItem) =>
     page.getByRole('link', {
       name: `${item.productName}, ${item.variantName} – peržiūrėti ir užsakyti`,
@@ -28,7 +28,9 @@ test.describe('Prekė užsakymo puslapyje', () => {
   const lockedNote = (page: Page) =>
     page.getByText('Pirmiausia pasirinkite kiekį – tada galėsite įvesti savo duomenis.');
 
-  test('paspaudus kortelę atidaroma prekė, forma atrakinama pasirinkus kiekį', async ({ page }) => {
+  test('clicking a card opens the item, the form unlocks once a quantity is chosen', async ({
+    page,
+  }) => {
     const cake = await createProduct(
       `Braškių sūrio pyragas ${Date.now()}`,
       [{ name: 'visas (8 gab.)', priceCents: 3200 }],
@@ -62,7 +64,7 @@ test.describe('Prekė užsakymo puslapyje', () => {
     await expect(lines.first()).toContainText(item.productName);
     await expect(page.locator('.cart-total')).toContainText('32,00');
 
-    // Perkrovus rodoma ta pati prekė su esamu kiekiu.
+    // After a reload the same item is shown with the current quantity.
     await page.reload();
     await expect(selected.getByRole('group', { name: `Kiekis: ${itemLabel(item)}` })).toContainText(
       '1',
@@ -74,7 +76,7 @@ test.describe('Prekė užsakymo puslapyje', () => {
     await expect(page.getByRole('region', { name: 'Krepšelis' })).toContainText('1 prekė');
   });
 
-  test('krepšelio juostos suvestinė grąžina į paskutinę atidarytą prekę, „Užsakyti“ – į užsakymą', async ({
+  test('the cart bar summary returns to the last opened item, "Užsakyti" to the order', async ({
     page,
   }) => {
     const first = await createProduct(`Obuolių pyragas ${Date.now()}`);
@@ -101,7 +103,7 @@ test.describe('Prekė užsakymo puslapyje', () => {
     const order = bar.getByRole('link', { name: 'Užsakyti', exact: true });
     await expect(summary).toHaveAttribute('href', `/uzsakymas?preke=${item.variantId}`);
 
-    // Suvestinė užima visą juostą kairiau mygtuko: spaudžiam tuščią vietą prie pat mygtuko.
+    // The summary takes the whole bar left of the button: we click the empty space right next to the button.
     const [summaryBox, orderBox] = [await summary.boundingBox(), await order.boundingBox()];
     expect(summaryBox!.x).toBe(0);
     expect(summaryBox!.x + summaryBox!.width).toBeCloseTo(orderBox!.x, 0);
@@ -116,7 +118,7 @@ test.describe('Prekė užsakymo puslapyje', () => {
     await expect(page.getByRole('heading', { level: 2, name: item.productName })).toHaveCount(0);
   });
 
-  test('kortelės kiekio mygtukai prideda neišeinant iš puslapio, nuotrauka atidaro prekę', async ({
+  test('card quantity buttons add without leaving the page, the image opens the item', async ({
     page,
   }) => {
     const cake = await createProduct(`Medaus tortas ${Date.now()}`);
@@ -128,7 +130,7 @@ test.describe('Prekė užsakymo puslapyje', () => {
     await expect(page).toHaveURL(new RegExp(`^${env.webUrl}/?$`));
     await expect(page.getByRole('region', { name: 'Krepšelis' })).toContainText('2 prekės');
 
-    // Visa kortelė yra nuoroda: paspaudimas ant nuotraukos atidaro prekę.
+    // The whole card is a link: clicking the image opens the item.
     const card = page.getByRole('listitem').filter({ hasText: item.productName });
     await card.locator('.product-image').click({ force: true });
     await expect(page).toHaveURL(new RegExp(`/uzsakymas\\?preke=${item.variantId}$`));
@@ -136,7 +138,9 @@ test.describe('Prekė užsakymo puslapyje', () => {
     await expect(nameField(page)).toBeEnabled();
   });
 
-  test('produktas su dviem variantais: abu rodomi, URL variantas paryškintas', async ({ page }) => {
+  test('a product with two variants: both are shown, the URL variant is highlighted', async ({
+    page,
+  }) => {
     const pie = await createProduct(`Moliūgų pyragas ${Date.now()}`, [
       { name: '3 vnt.', priceCents: 4000 },
       { name: '6 vnt.', priceCents: 7000 },
@@ -168,7 +172,7 @@ test.describe('Prekė užsakymo puslapyje', () => {
     await expect(nameField(page)).toBeEnabled();
   });
 
-  test('neteisinga ar kito lango prekė ignoruojama', async ({ page }) => {
+  test('an invalid item or an item of another window is ignored', async ({ page }) => {
     const first = await createProduct(`Pirmo lango tortas ${Date.now()}`);
     const second = await createProduct(`Antro lango tortas ${Date.now()}`);
     const w1 = await openWindow([{ product: first }]);
@@ -188,7 +192,9 @@ test.describe('Prekė užsakymo puslapyje', () => {
     }
   });
 
-  test('ištuštinus krepšelį forma vėl užrakinama, įvesti duomenys lieka', async ({ page }) => {
+  test('after emptying the cart the form is locked again, the entered data stays', async ({
+    page,
+  }) => {
     const cake = await createProduct(`Morkų tortas ${Date.now()}`);
     const w = await openWindow([{ product: cake, quantity: 10 }]);
     const item = w.items[0]!;
@@ -211,7 +217,7 @@ test.describe('Prekė užsakymo puslapyje', () => {
     await expect(nameField(page)).toHaveValue('Ona Onaitė');
   });
 
-  test('išparduota prekė: rodoma informacija ir „Išparduota“', async ({ page }) => {
+  test('a sold-out item: information and "Išparduota" are shown', async ({ page }) => {
     const cake = await createProduct(`Obuolių pyragas ${Date.now()}`, undefined, {
       description: 'Su cinamonu.',
     });
@@ -229,7 +235,7 @@ test.describe('Prekė užsakymo puslapyje', () => {
     await expect(nameField(page)).toBeDisabled();
   });
 
-  test('būsimo lango kortelė nėra nuoroda', async ({ page }) => {
+  test('an upcoming window card is not a link', async ({ page }) => {
     const cake = await createProduct(`Būsimas tortas ${Date.now()}`);
     await publishUpcomingWindow([{ product: cake }]);
 

@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 
-/** Dar nesukurti admin puslapiai rodomi su šoniniu meniu (žr. not-found.tsx šalia). */
+/** Admin pages not built yet are shown with the side menu (see not-found.tsx next to it). */
 export default function MissingPage() {
   notFound();
 }

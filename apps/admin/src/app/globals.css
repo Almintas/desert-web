@@ -46,7 +46,7 @@ a {
 .brand {
   font-family: var(--font-wordmark), Didot, 'Bodoni 72', 'Bodoni MT', Georgia, serif;
   font-weight: 400;
-  /* Mažame dydyje žemesnis opsz: plaukinės linijos (M kairė) neišnyksta. */
+  /* Lower opsz at a small size: the hairlines (left of the M) do not disappear. */
   font-variation-settings: 'opsz' 32;
   font-size: 1.75rem;
   line-height: 0.9;
@@ -54,7 +54,7 @@ a {
   margin: 0 0 1.5rem 0.5rem;
 }
 
-/* „Vincento“ virš „Macarons“. */
+/* "Vincento" above "Macarons". */
 .brand-line {
   display: block;
   white-space: nowrap;
@@ -77,7 +77,7 @@ a {
 
 .content {
   padding: 2rem;
-  /* Leidžia plačiai lentelei slinkti savo konteineryje, o ne platinti puslapį. */
+  /* Lets a wide table scroll within its container instead of widening the page. */
   min-width: 0;
 }
 
@@ -210,7 +210,7 @@ a {
   outline-offset: 1px;
 }
 
-/* Laukas su atskiru label (htmlFor), kai šalia lauko yra mygtukas. */
+/* A field with a separate label (htmlFor), when there is a button next to the field. */
 .form .field {
   display: flex;
   flex-direction: column;
@@ -254,7 +254,7 @@ a {
   outline-offset: -2px;
 }
 
-/* Edge rodo savo „akutę“ slaptažodžio lauke: paliekam tik mūsų. */
+/* Edge shows its own password "eye" in the password field: we keep only ours. */
 .password-field input::-ms-reveal {
   display: none;
 }
@@ -264,7 +264,7 @@ a {
   color: #b42318;
 }
 
-/* Puslapio antraštė su veiksmu */
+/* Page header with an action */
 
 .page-header {
   display: flex;
@@ -315,7 +315,7 @@ a.button {
   white-space: nowrap;
 }
 
-/* Pranešimai */
+/* Notices */
 
 .alert {
   margin: 0 0 1.25rem;
@@ -369,10 +369,10 @@ a.button {
   color: var(--muted);
 }
 
-/* Lentelė */
+/* Table */
 
 .table-wrap {
-  /* position: kad absoliučiai pozicionuoti vaikai (.visually-hidden) liktų slinkties ribose. */
+  /* position: so that absolutely positioned children (.visually-hidden) stay within the scroll bounds. */
   position: relative;
   overflow-x: auto;
   background: var(--surface);
@@ -427,14 +427,14 @@ a.button {
   white-space: nowrap;
 }
 
-/* Produkto forma */
+/* Product form */
 
 .product-form {
   max-width: 760px;
 }
 
 .form fieldset {
-  /* Fieldset pagal nutylėjimą yra min-content pločio: be šito plati lentelė platintų puslapį. */
+  /* A fieldset is min-content wide by default: without this a wide table would widen the page. */
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -511,7 +511,7 @@ a.button {
 }
 
 .variant-row .remove {
-  /* Sulygiuota su laukais, ne su jų antraštėmis. */
+  /* Aligned with the fields, not with their headings. */
   margin-top: 1.85rem;
 }
 
@@ -539,7 +539,7 @@ a.button {
   }
 }
 
-/* Pardavimo langai */
+/* Sale windows */
 
 .nowrap {
   white-space: nowrap;
@@ -719,7 +719,7 @@ details.group > summary {
   width: 5.5rem;
 }
 
-/* Užsakymai */
+/* Orders */
 
 .badge.order-pending {
   background: #fffaeb;
@@ -889,7 +889,7 @@ details.group > summary {
   text-decoration: underline;
 }
 
-/* Produktų nuotraukos */
+/* Product images */
 
 .product-images {
   max-width: 760px;
@@ -948,7 +948,7 @@ details.group > summary {
 }
 
 .image-actions {
-  /* Rodyklės vienoje eilutėje, „Pašalinti“ per visą plotį: telpa ir siaurame (~150 px) langelyje. */
+  /* Arrows on one line, "Pašalinti" across the full width: fits even a narrow (~150 px) cell. */
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.35rem;
@@ -1068,7 +1068,7 @@ details.group > summary {
   }
 }
 
-/* Apžvalga: administratoriai (tik owner) */
+/* Overview: administrators (owner only) */
 
 .admins {
   display: flex;
@@ -1081,7 +1081,7 @@ details.group > summary {
   margin-bottom: 0;
 }
 
-/* Dovanų pakavimas */
+/* Gift wrapping */
 
 .items-table .gift-wrap-allowed {
   align-items: flex-start;
@@ -1118,7 +1118,7 @@ details.group > summary {
   border-top: 0;
 }
 
-/* Specialūs užsakymai */
+/* Special orders */
 
 .sidebar nav a {
   display: flex;
@@ -1193,7 +1193,7 @@ details.group > summary {
   max-width: 640px;
 }
 
-/* Apžvalga */
+/* Overview */
 
 .link {
   color: var(--accent);
@@ -1442,7 +1442,7 @@ details.group > summary {
   }
 }
 
-/* Telefone: kompaktiška navigacija viršuje (slenkama horizontaliai), kad turinys matytųsi iškart. */
+/* On a phone: a compact navigation at the top (scrolls horizontally), so the content is visible right away. */
 @media (max-width: 720px) {
   .sidebar {
     display: flex;
@@ -1491,7 +1491,7 @@ details.group > summary {
   }
 }
 
-/* Atsiėmimo sąrašas */
+/* Pickup list */
 
 .print-only {
   display: none;
@@ -1545,7 +1545,7 @@ details.group > summary {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem 1rem;
-  /* Paieška lieka matoma slenkant ilgą sąrašą telefone. */
+  /* The search stays visible while scrolling a long list on a phone. */
   position: sticky;
   top: 0;
   z-index: 2;
@@ -1753,7 +1753,7 @@ details.group > summary {
   }
 }
 
-/* Spausdinimas: tik kompaktiška lentelė (A4 stačias), be navigacijos ir mygtukų. */
+/* Printing: only a compact table (A4 portrait), without the navigation and buttons. */
 @media print {
   @page {
     size: A4 portrait;
@@ -1863,7 +1863,7 @@ details.group > summary {
   opacity: 0.95;
 }
 
-/* Užsakymų sąrašas: pasirinkimas ir masiniai veiksmai */
+/* Order list: selection and bulk actions */
 
 .orders-table .select-col {
   width: 1%;
@@ -1921,7 +1921,7 @@ details.group > summary {
   }
 }
 
-/* Nustatymai: parduotuvės informacija */
+/* Settings: shop info */
 
 .settings-form + .settings-form {
   margin-top: 2rem;
@@ -1946,7 +1946,7 @@ details.group > summary {
   margin-top: 0.35rem;
 }
 
-/* --- Produktas: alergenai ir rašybos įspėjimai --- */
+/* --- Product: allergens and spelling warnings --- */
 
 .field-warning {
   color: #93370d;
@@ -1971,7 +1971,7 @@ details.group > summary {
   min-height: 2rem;
 }
 
-/* --- Lango forma: atsiėmimo dienos --- */
+/* --- Window form: pickup days --- */
 
 .pickup-date-rows {
   list-style: none;

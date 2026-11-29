@@ -59,7 +59,7 @@ export default async function SpecialOrdersPage({
   const tabCount = (t: SpecialOrderTab) =>
     t === 'active' ? result.counts.requested + result.counts.confirmed : result.counts[t];
 
-  /** Nuoroda, išlaikanti kitus filtrus. */
+  /** A link that keeps the other filters. */
   const href = (patch: Partial<Record<keyof SearchParams, string | undefined>>) => {
     const next: Record<string, string | undefined> = {
       status: tab === 'active' ? undefined : tab,

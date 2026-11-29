@@ -3,7 +3,7 @@ packages:
   - 'packages/*'
   - 'e2e'
 
-# pnpm 10 nepaleidžia priklausomybių install skriptų, kol jie neleisti aiškiai.
+# pnpm 10 does not run dependency install scripts until they are explicitly allowed.
 onlyBuiltDependencies:
   - '@nestjs/core'
   - 'sharp'

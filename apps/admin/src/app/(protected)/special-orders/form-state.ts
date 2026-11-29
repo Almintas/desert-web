@@ -9,12 +9,12 @@ import {
 export const SPECIAL_ORDER_COMMANDS = ['confirm', 'reject', 'cancel', 'complete'] as const;
 export type SpecialOrderCommand = (typeof SPECIAL_ORDER_COMMANDS)[number];
 
-/** Server Action atsakymas (sėkmės atveju vyksta redirect). */
+/** Server Action response (on success a redirect happens). */
 export interface SpecialOrderActionState {
   error?: string;
   /**
-   * Laukų klaidos: totalCents, adminMessage, pickupDate, pickupFrom, pickupTo, pickupLocation
-   * (patvirtinimas) ir reason (atmetimas / atšaukimas).
+   * Field errors: totalCents, adminMessage, pickupDate, pickupFrom, pickupTo, pickupLocation
+   * (confirmation) and reason (rejection / cancellation).
    */
   fieldErrors?: Record<string, string>;
 }
@@ -27,9 +27,9 @@ function text(formData: FormData, key: string): string {
 }
 
 /**
- * Patvirtinimo forma -> API įvestis. Atsiėmimas įvedamas kaip diena (date) ir laiko
- * intervalas (time) Vilniaus laiku; abu laikai verčiami į UTC per vilniusLocalToUtc (ta pati
- * DST taisyklė kaip pardavimo languose). Suma įvedama eurais („150,00“) ir verčiama centais.
+ * Confirmation form -> API input. Pickup is entered as a day (date) and a time
+ * range (time) in Vilnius time; both times are converted to UTC via vilniusLocalToUtc (the same
+ * DST rule as in sale windows). The total is entered in euros ("150,00") and converted to cents.
  */
 export function readConfirmForm(formData: FormData): {
   input: ConfirmSpecialOrderInputBody | null;

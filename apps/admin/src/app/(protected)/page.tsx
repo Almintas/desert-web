@@ -34,7 +34,7 @@ function Counter({
   href: string;
   count: number | null;
   label: string;
-  /** Paryškinti, kai yra ką daryti (count > 0). */
+  /** Highlight when there is something to do (count > 0). */
   attention?: boolean;
 }) {
   const active = attention && (count ?? 0) > 0;
@@ -53,25 +53,25 @@ export default async function DashboardPage({
 }: {
   searchParams: Promise<{ done?: string }>;
 }) {
-  // Layout'as navigacijos metu nebūtinai perpiešiamas, todėl tikrinam ir puslapyje.
+  // The layout is not necessarily re-rendered on navigation, so we check on the page too.
   const admin = await requireAdmin();
   const isOwner = admin.role === 'owner';
   const token = await getSessionToken();
   const [{ done }, windows, orders, requested, admins, settings] = await Promise.all([
     searchParams,
     fetchSaleWindows(),
-    // Tik skaičiai pagal būseną (visuose languose).
+    // Only counts by status (across all windows).
     fetchOrders({ pageSize: '1' }),
     fetchRequestedCount(),
     isOwner ? apiFetch<AdminDto[]>('/admin/admins', { token }) : Promise.resolve([]),
-    // Pardavėjo duomenų įspėjimui ir atsiėmimui (klaida neturi sugadinti apžvalgos).
+    // For the seller details warning and pickup (an error must not break the overview).
     apiFetch<SettingsDto>('/admin/settings', { token }).catch(() => null),
   ]);
   const missingSeller = settings ? sellerTodoFields(settings.shop.seller) : [];
   const now = new Date();
   const current = pickDashboardWindow(windows);
-  // Mygtukas į atsiėmimo sąrašą kiekvienam atsidariusiam paskelbtam langui, kuriame dar yra
-  // neužbaigtų (ne atsiimtų ir ne atšauktų) užsakymų.
+  // A pickup list button for every opened published window that still has
+  // unfinished (not picked up and not cancelled) orders.
   const pickups = (
     await Promise.all(
       windowsForPickupList(windows, now).map(async (w) => {

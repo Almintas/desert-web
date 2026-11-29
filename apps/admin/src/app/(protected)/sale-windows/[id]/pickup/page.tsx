@@ -11,7 +11,7 @@ import { PickupList } from './pickup-list';
 
 export const metadata: Metadata = { title: 'Atsiėmimo sąrašas' };
 
-/** `?diena=visos`: visų dienų užsakymai. */
+/** `?diena=visos`: orders of all days. */
 const ALL_DAYS = 'visos';
 
 export default async function PickupPage({
@@ -24,7 +24,7 @@ export default async function PickupPage({
   const [{ id }, { diena }] = await Promise.all([params, searchParams]);
   const w = await fetchSaleWindow(id);
   const dates = w.pickupDates ?? [];
-  // Kelios dienos: numatyta artimiausia (šiandien ar vėliau), kitaip paskutinė.
+  // Several days: the default is the nearest (today or later), otherwise the last one.
   const selected =
     dates.length <= 1
       ? (dates[0] ?? null)
@@ -72,7 +72,7 @@ export default async function PickupPage({
           </Link>
         </nav>
       ) : null}
-      {/* key: perjungus dieną paieška ir filtrai išvalomi. */}
+      {/* key: switching the day resets the search and filters. */}
       <PickupList
         key={selected ?? ALL_DAYS}
         orders={orders}

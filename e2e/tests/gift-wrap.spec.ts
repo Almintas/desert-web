@@ -16,11 +16,11 @@ import {
   test,
 } from './support';
 
-/** Ekrane rodoma suma (lt-LT su NBSP prieš €), kaip ją randa getByText / toContainText. */
+/** The amount as shown on screen (lt-LT with an NBSP before €), as getByText / toContainText finds it. */
 const eur = (cents: number) => formatEur(cents);
 
-test.describe('Dovanų pakavimas', () => {
-  test('adminas įjungia pakavimą su kaina ir pažymi, kurias prekes galima pakuoti', async ({
+test.describe('Gift wrapping', () => {
+  test('the admin enables wrapping with a price and marks which items can be wrapped', async ({
     page,
   }) => {
     await resetWindows();
@@ -35,12 +35,12 @@ test.describe('Dovanų pakavimas', () => {
     const section = page.getByRole('group', { name: 'Dovanų pakavimas' });
     const toggle = section.getByLabel('Leisti supakuoti kaip dovaną');
     await expect(toggle).not.toBeChecked();
-    // Išjungus kaina ir prekių stulpelis nerodomi.
+    // When disabled the price and the items column are not shown.
     await expect(section.getByLabel('Kaina už pakuotę, €')).toHaveCount(0);
     await expect(page.getByLabel('Galima supakuoti kaip dovaną')).toHaveCount(0);
 
     await toggle.check();
-    // Be kainos: klaida prie lauko.
+    // Without a price: an error on the field.
     await page.getByRole('button', { name: 'Išsaugoti' }).click();
     await expect(section.getByText('Įvesk kainą')).toBeVisible();
 
@@ -64,12 +64,12 @@ test.describe('Dovanų pakavimas', () => {
       false,
     ]);
 
-    // Redaguojant vėl: kaina rodoma lt-LT formatu.
+    // When editing again: the price is shown in lt-LT format.
     await page.goto(`${env.adminUrl}/sale-windows/${draft.id}/edit`);
     await expect(section.getByLabel('Kaina už pakuotę, €')).toHaveValue('2,50');
   });
 
-  test('pirkėjas supakuoja 2 iš 3: sumos, patvirtinimas ir admino užsakymas', async ({ page }) => {
+  test('the customer wraps 2 of 3: totals, confirmation and the admin order', async ({ page }) => {
     const cake = await createProduct(`Kalėdinis tortas ${Date.now()}`, [
       { name: '1 kg', priceCents: 2000 },
     ]);
@@ -91,7 +91,7 @@ test.describe('Dovanų pakavimas', () => {
     await expect(checkbox).not.toBeChecked();
     await expect(page.locator('.cart-subtotals')).toHaveCount(0);
 
-    // Pažymėjus supakuojami visi trys.
+    // Once checked, all three are wrapped.
     await checkbox.check();
     const count = line.getByRole('group', { name: `Kiek supakuoti kaip dovaną: ${label}` });
     await expect(count).toContainText('3 iš 3');
@@ -106,17 +106,17 @@ test.describe('Dovanų pakavimas', () => {
     await expect(subtotals).toContainText(eur(400));
     await expect(page.locator('.cart-total')).toContainText(eur(6400));
 
-    // Išlieka perkrovus (kaip ir kiekiai).
+    // Stays after a reload (like the quantities).
     await page.reload();
     await expect(count).toContainText('2 iš 3');
 
-    // Sumažinus kiekį iki 1, pakavimas apribojamas, o skaičiuoklė dingsta.
+    // When the quantity is reduced to 1, wrapping is clamped, and the counter disappears.
     await line.getByRole('button', { name: `Mažinti kiekį: ${label}` }).click();
     await line.getByRole('button', { name: `Mažinti kiekį: ${label}` }).click();
     await expect(checkbox).toBeChecked();
     await expect(count).toHaveCount(0);
     await expect(page.locator('.cart-subtotals')).toContainText('Dovanų pakavimas (1 pakuotė)');
-    // Atgal iki 3: pakuojamas lieka 1, padidinam iki 2.
+    // Back to 3: 1 stays wrapped, we raise it to 2.
     await line.getByRole('button', { name: `Didinti kiekį: ${label}` }).click();
     await line.getByRole('button', { name: `Didinti kiekį: ${label}` }).click();
     await expect(count).toContainText('1 iš 3');
@@ -137,7 +137,7 @@ test.describe('Dovanų pakavimas', () => {
       .replace('Užsakymas', '')
       .trim();
 
-    // Admino sąraše ženklelis „Dovana“, detalėje eilutė ir sumų išskaidymas.
+    // In the admin list the "Dovana" badge, in the detail a line and the totals breakdown.
     await loginAdmin(page);
     await page.goto(`${env.adminUrl}/orders?q=${encodeURIComponent(orderNumber)}`);
     const row = page.getByRole('row').filter({ hasText: orderNumber });
@@ -153,7 +153,7 @@ test.describe('Dovanų pakavimas', () => {
     await expect(foot).toContainText(eur(6400));
   });
 
-  test('lange pakavimas išjungtas: varnelės ir užuominų nėra', async ({ page }) => {
+  test('wrapping disabled in the window: no checkboxes or hints', async ({ page }) => {
     const cake = await createProduct(`Paprastas tortas ${Date.now()}`);
     const w = await openWindow([{ product: cake }], undefined, {
       giftWrap: { enabled: false, priceCents: 200 },
@@ -168,7 +168,7 @@ test.describe('Dovanų pakavimas', () => {
     await expect(page.getByRole('checkbox', { name: /Supakuoti kaip dovaną/ })).toHaveCount(0);
   });
 
-  test('prekė pakavimo neleidžia: jos eilutėje varnelės nėra', async ({ page }) => {
+  test('the item does not allow wrapping: no checkbox in its line', async ({ page }) => {
     const cake = await createProduct(`Pakuojamas tortas ${Date.now()}`);
     const cookies = await createProduct(`Nepakuojami sausainiai ${Date.now()}`, [
       { name: '12 vnt.', priceCents: 900 },
@@ -180,7 +180,7 @@ test.describe('Dovanų pakavimas', () => {
     );
     const [cakeItem, cookieItem] = w.items;
 
-    // Pasirinktos prekės skydelyje: tik užuomina, be pasirinkimo.
+    // In the selected item panel: only a hint, no choice.
     await page.goto(`${env.webUrl}/uzsakymas?preke=${cakeItem!.variantId}`);
     const panel = page.locator('.selected-product');
     await expect(panel.getByText('Galima supakuoti kaip dovaną')).toBeVisible();
@@ -198,13 +198,13 @@ test.describe('Dovanų pakavimas', () => {
     const cookieLine = page.locator('.cart-line').filter({ hasText: cookieItem!.productName });
     await expect(cakeLine.getByRole('checkbox', { name: /Supakuoti kaip dovaną/ })).toBeVisible();
     await expect(cookieLine.getByRole('checkbox')).toHaveCount(0);
-    // Vienas vienetas: tik varnelė, be skaičiuoklės.
+    // One unit: only a checkbox, no counter.
     await cakeLine.getByRole('checkbox', { name: /Supakuoti kaip dovaną/ }).check();
     await expect(cakeLine.getByRole('group', { name: /Kiek supakuoti/ })).toHaveCount(0);
     await expect(page.locator('.cart-subtotals')).toContainText('Dovanų pakavimas (1 pakuotė)');
   });
 
-  test('adminas išjungė pakavimą, kol pirkėjas pildė formą: krepšelis pataisomas', async ({
+  test('the admin disabled wrapping while the customer filled in the form: the cart is fixed', async ({
     page,
   }) => {
     const cake = await createProduct(`Netikėtas tortas ${Date.now()}`, [
@@ -223,7 +223,7 @@ test.describe('Dovanų pakavimas', () => {
     await fillCheckout(page);
     await expect(submitButton(page)).toHaveText(/44,00/);
 
-    // Adminas tuo metu išjungia pakavimą (puslapis dar rodo seną lango vaizdą).
+    // Meanwhile the admin disables wrapping (the page still shows the old window view).
     const current = await adminApi<AdminSaleWindowDto>('GET', `/admin/sale-windows/${w.id}`);
     await adminApi('PUT', `/admin/sale-windows/${w.id}`, {
       title: current.title,
@@ -250,7 +250,7 @@ test.describe('Dovanų pakavimas', () => {
     );
     await expect(page.getByRole('checkbox', { name: /Supakuoti kaip dovaną/ })).toHaveCount(0);
     await expect(page.locator('.cart-subtotals')).toHaveCount(0);
-    // Kiekis nepakeistas; pateikus dar kartą užsakymas priimamas be pakavimo.
+    // The quantity is unchanged; when submitted again the order is accepted without wrapping.
     await expect(line.getByRole('group', { name: `Kiekis: ${itemLabel(item)}` })).toContainText(
       '2',
     );

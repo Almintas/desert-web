@@ -64,7 +64,7 @@ export default async function ProductsPage({
                 <tr key={p.id}>
                   <td className="thumb-cell">
                     {p.images[0] ? (
-                      // Paprastas img: dydį ir formatą parenka Cloudinary (f_auto).
+                      // A plain img: Cloudinary picks the size and format (f_auto).
                       <img
                         className="thumb"
                         src={cloudinaryImageUrl(p.images[0].url, { width: 112, height: 112 })}

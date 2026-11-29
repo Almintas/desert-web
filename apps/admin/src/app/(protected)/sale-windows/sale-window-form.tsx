@@ -20,9 +20,9 @@ import { saveSaleWindowAction } from './actions';
 import type { ProductOption, SaleWindowFormState } from './form-state';
 
 interface ItemRow {
-  /** React key (stabilus net pašalinus eilutę). */
+  /** React key (stable even after a row is removed). */
   key: string;
-  /** Esama lango prekė: produkto ir varianto keisti negalima (tapatybė yra variantId). */
+  /** An existing window item: the product and variant cannot be changed (the identity is variantId). */
   existing: boolean;
   productId: string;
   variantId: string;
@@ -30,18 +30,18 @@ interface ItemRow {
   variantLabel: string;
   price: string;
   quantityTotal: string;
-  /** Galima supakuoti kaip dovaną (rodoma tik kai pakavimas lange įjungtas). */
+  /** Can be gift-wrapped (shown only when wrapping is enabled in the window). */
   giftWrapAllowed: boolean;
   sold: number;
   ordersCount: number;
 }
 
 interface Props {
-  /** null: naujas langas. */
+  /** null: a new window. */
   windowId: string | null;
   initial?: AdminSaleWindowDto;
   products: ProductOption[];
-  /** Atsiėmimo vieta ir laikas iš nustatymų (pagalbiniam tekstui); null, jei nepavyko gauti. */
+  /** Pickup location and time from settings (for the helper text); null if it could not be loaded. */
   pickup: PickupInfo | null;
 }
 
@@ -66,8 +66,8 @@ export function SaleWindowForm({ windowId, initial, products, pickup }: Props) {
   const [title, setTitle] = useState(initial?.title ?? '');
   const [opensAt, setOpensAt] = useState(initial ? utcToVilniusLocal(initial.opensAt) : '');
   const [closesAt, setClosesAt] = useState(initial ? utcToVilniusLocal(initial.closesAt) : '');
-  // Naujam langui iškart viena tuščia diena (paskelbti be dienos negalima).
-  // eslint-disable-next-line react-hooks/refs -- eilučių raktų skaitiklis; lazy initializer vykdomas tik pirmo render metu
+  // A new window gets one empty day right away (it cannot be published without a day).
+  // eslint-disable-next-line react-hooks/refs -- row key counter; the lazy initializer runs only on the first render
   const [pickupDates, setPickupDates] = useState<DateRow[]>(() => {
     const dates = initial?.pickupDates ?? [];
     return (dates.length > 0 ? dates : ['']).map((value) => ({ key: nextKey(), value }));
@@ -90,7 +90,7 @@ export function SaleWindowForm({ windowId, initial, products, pickup }: Props) {
     sold: 0,
     ordersCount: 0,
   });
-  // eslint-disable-next-line react-hooks/refs -- eilučių raktų skaitiklis; lazy initializer vykdomas tik pirmo render metu
+  // eslint-disable-next-line react-hooks/refs -- row key counter; the lazy initializer runs only on the first render
   const [items, setItems] = useState<ItemRow[]>(() =>
     initial
       ? initial.items.map((i) => ({
@@ -109,8 +109,8 @@ export function SaleWindowForm({ windowId, initial, products, pickup }: Props) {
       : [emptyRow()],
   );
 
-  // Serverio klaidos galioja iki kito išsaugojimo, bet pakeistos eilutės klaida paslepiama
-  // (kitaip, pvz., „Ši prekė lange jau yra“ liktų ir pasirinkus kitą produktą).
+  // Server errors apply until the next save, but the error of a changed row is hidden
+  // (otherwise, e.g., "Ši prekė lange jau yra" would stay even after picking another product).
   const [errorsState, setErrorsState] = useState(state);
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
   if (errorsState !== state) {
@@ -123,7 +123,7 @@ export function SaleWindowForm({ windowId, initial, products, pickup }: Props) {
   const dismiss = (...keys: string[]) => setDismissed((prev) => new Set([...prev, ...keys]));
 
   const usedVariants = new Set(items.map((i) => i.variantId).filter(Boolean));
-  /** Varianto jau yra kitoje eilutėje. */
+  /** The variant is already in another row. */
   const usedElsewhere = (row: ItemRow, variantId: string) =>
     variantId !== row.variantId && usedVariants.has(variantId);
 
@@ -133,7 +133,7 @@ export function SaleWindowForm({ windowId, initial, products, pickup }: Props) {
 
   function selectProduct(row: ItemRow, index: number, productId: string) {
     const product = activeProducts.find((p) => p.id === productId);
-    // Vienintelis dar nepanaudotas variantas pasirenkamas iškart.
+    // The only variant not used yet is selected right away.
     const free = product?.variants.filter((v) => !usedElsewhere(row, v.id)) ?? [];
     const only = free.length === 1 ? free[0] : undefined;
     updateItem(row.key, {
@@ -148,7 +148,7 @@ export function SaleWindowForm({ windowId, initial, products, pickup }: Props) {
     const variant = activeProducts
       .find((p) => p.id === row.productId)
       ?.variants.find((v) => v.id === variantId);
-    // Kaina užpildoma bazine varianto kaina; ją galima pakeisti.
+    // The price is filled with the variant's base price; it can be changed.
     updateItem(row.key, {
       variantId,
       price: variant ? centsToInput(variant.priceCents) : row.price,
@@ -158,11 +158,11 @@ export function SaleWindowForm({ windowId, initial, products, pickup }: Props) {
 
   function removeItem(key: string) {
     setItems((rows) => rows.filter((r) => r.key !== key));
-    // Eilučių klaidos surištos su indeksu, kuris po išėmimo pasislenka.
+    // Row errors are tied to an index, which shifts after a removal.
     dismiss(...Object.keys(state.fieldErrors ?? {}).filter((k) => k.startsWith('items.')));
   }
 
-  // Valdomi laukai + rankinis dispatch: React neišvalo formos, todėl po klaidos įvestis lieka.
+  // Controlled fields + a manual dispatch: React does not reset the form, so the input stays after an error.
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
@@ -175,7 +175,7 @@ export function SaleWindowForm({ windowId, initial, products, pickup }: Props) {
       : errors['giftWrap.priceCents'];
   const giftWrapPriceCents = parseEurToCents(giftWrapPrice);
 
-  // Uždarymo diena (Vilniaus kalendorius): ankstesnės atsiėmimo dienos netinka.
+  // The closing day (Vilnius calendar): earlier pickup days are not valid.
   const closesUtc = closesAt ? vilniusLocalToUtc(closesAt) : null;
   const closeDay = closesUtc ? shopToday(closesUtc) : undefined;
   const dateError = (row: DateRow, index: number): string | undefined => {
@@ -246,8 +246,8 @@ export function SaleWindowForm({ windowId, initial, products, pickup }: Props) {
           kompiuterio laiko juostos. Užsakymai priimami nuo atidarymo iki uždarymo.
         </p>
       </fieldset>
-      {/* Kol kas tik atsiėmimas (vieta ir laikas nustatymuose): pristatymas lieka duomenų
-          modelyje, bet išjungtas. */}
+      {/* For now only pickup (location and time are in settings): delivery stays in the data
+          model, but disabled. */}
       <FieldError message={errors.fulfillment} />
 
       <fieldset>
@@ -357,7 +357,7 @@ export function SaleWindowForm({ windowId, initial, products, pickup }: Props) {
             </p>
           </>
         ) : (
-          // Išjungus kaina neprarandama: išsaugoma, kad įjungus vėl nereikėtų įvesti.
+          // When disabled the price is not lost: it is saved so it does not have to be re-entered when enabled again.
           <input type="hidden" name="giftWrap.price" value={giftWrapPrice} />
         )}
       </fieldset>
@@ -394,7 +394,7 @@ export function SaleWindowForm({ windowId, initial, products, pickup }: Props) {
                 return (
                   <tr key={row.key}>
                     <td className="item-cell">
-                      {/* Eilutės žymė: išjungtas select į FormData nepatenka. */}
+                      {/* The row's label: a disabled select is not included in FormData. */}
                       <input type="hidden" name={`${prefix}.row`} value="1" />
                       <input
                         type="hidden"

@@ -6,9 +6,9 @@ import { ApiError, apiFetch } from './api';
 import { getSessionToken } from './session';
 
 /**
- * Tikrasis autorizacijos patikrinimas: klausia API, ar sesija galioja.
- * Naudoti kiekviename apsaugotame layout / puslapyje / Server Action.
- * cache() užtikrina vieną kreipinį į API per užklausą.
+ * The real authorization check: asks the API whether the session is valid.
+ * Use it in every protected layout / page / Server Action.
+ * cache() ensures one API call per request.
  */
 export const requireAdmin = cache(async (): Promise<AdminDto> => {
   const token = await getSessionToken();
@@ -18,7 +18,7 @@ export const requireAdmin = cache(async (): Promise<AdminDto> => {
     return await apiFetch<AdminDto>('/admin/auth/me', { token });
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
-      // Server Component cookie ištrinti negali, todėl tai daro Route Handler.
+      // A Server Component cannot delete cookies, so a Route Handler does it.
       redirect('/auth/clear');
     }
     throw error;

@@ -1,18 +1,18 @@
 import type { SaleWindowPhase } from '@desert-web/shared';
 
-/** Server Action atsakymas (sėkmės atveju vyksta redirect). */
+/** Server Action response (on success a redirect happens). */
 export interface SaleWindowFormState {
-  /** Bendra klaida formos viršuje. */
+  /** A general error at the top of the form. */
   error?: string;
-  /** Laukų klaidos pagal kelią kaip API `issues` (pvz., "closesAt", "items.0.quantityTotal"). */
+  /** Field errors by path like the API `issues` (e.g. "closesAt", "items.0.quantityTotal"). */
   fieldErrors?: Record<string, string>;
-  /** WINDOW_HAS_ORDERS: nuoroda į to lango užsakymų sąrašą. */
+  /** WINDOW_HAS_ORDERS: a link to that window's order list. */
   ordersHref?: string;
-  /** PICKUP_DATE_*: nuoroda į lango redagavimą (atsiėmimo dienoms pridėti). */
+  /** PICKUP_DATE_*: a link to the window editing (to add pickup days). */
   editHref?: string;
 }
 
-/** Produktas prekių pasirinkimui formoje. */
+/** A product for the item picker in the form. */
 export interface ProductOption {
   id: string;
   name: string;

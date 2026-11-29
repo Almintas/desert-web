@@ -4,10 +4,10 @@ export interface OrderActionState {
   error?: string;
 }
 
-/** bulkStatusAction atsakymas. */
+/** bulkStatusAction response. */
 export interface BulkActionState {
   error?: string;
-  /** Sėkmės (ar dalinės sėkmės) santrauka. */
+  /** Summary of the success (or partial success). */
   result?: {
     status: 'confirmed' | 'ready';
     updated: number;

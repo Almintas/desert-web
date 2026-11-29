@@ -15,10 +15,10 @@ import {
 } from './support';
 
 /**
- * Ekrano nuotraukos peržiūrai (ne palyginimui): `E2E_SCREENSHOTS=1 pnpm e2e -- visual`.
- * Nuotraukos: e2e/screenshots/<plotis>/<pavadinimas>.png. Be kintamojo praleidžiama.
+ * Screenshots for review (not comparison): `E2E_SCREENSHOTS=1 pnpm e2e -- visual`.
+ * Screenshots: e2e/screenshots/<width>/<name>.png. Skipped without the variable.
  */
-test.skip(process.env.E2E_SCREENSHOTS !== '1', 'tik su E2E_SCREENSHOTS=1');
+test.skip(process.env.E2E_SCREENSHOTS !== '1', 'only with E2E_SCREENSHOTS=1');
 
 const VIEWPORTS = [
   { name: '375', width: 375, height: 812, mobile: true },
@@ -28,7 +28,7 @@ const VIEWPORTS = [
 const firstDay = () => addCalendarDays(shopToday(new Date(Date.now() + 48 * 3600e3)), 1);
 
 for (const vp of VIEWPORTS) {
-  test.describe(`ekrano nuotraukos ${vp.name}`, () => {
+  test.describe(`screenshots ${vp.name}`, () => {
     test.use({
       viewport: { width: vp.width, height: vp.height },
       isMobile: vp.mobile,
@@ -45,7 +45,7 @@ for (const vp of VIEWPORTS) {
       });
     };
 
-    test('pirkėjo puslapiai', async ({ page }) => {
+    test('customer pages', async ({ page }) => {
       test.setTimeout(180_000);
       await setSpecialOrderSettings({ enabled: true, leadTimeDays: 3, maxDaysAhead: 60 });
       const macarons = await createProduct(
@@ -65,20 +65,20 @@ for (const vp of VIEWPORTS) {
         allergens: ['gluten', 'eggs', 'milk'],
       });
 
-      // Nėra prekybos.
+      // No sale.
       await resetWindows();
       await page.goto(env.webUrl);
-      await shot(page, '01-home-nera-prekybos');
+      await shot(page, '01-home-no-sale');
 
-      // Būsima prekyba.
+      // An upcoming sale.
       await publishUpcomingWindow(
         [{ product: macarons }, { product: cake }],
         'Kalėdinis pardavimas',
       );
       await page.goto(env.webUrl);
-      await shot(page, '02-home-busima');
+      await shot(page, '02-home-upcoming');
 
-      // Vyksta prekyba, viena atsiėmimo diena.
+      // A sale is running, one pickup day.
       const day = firstDay();
       const one = await openWindow(
         [{ product: macarons }, { product: cake }],
@@ -88,20 +88,20 @@ for (const vp of VIEWPORTS) {
         },
       );
       await page.goto(env.webUrl);
-      await shot(page, '03-home-vyksta');
+      await shot(page, '03-home-running');
       await addToCart(page, one.items[0]!, 2);
       await page.goto(`${env.webUrl}/uzsakymas`);
       await expect(page.getByRole('heading', { level: 1, name: 'Užsakymas' })).toBeVisible();
-      await shot(page, '04-checkout-viena-diena');
+      await shot(page, '04-checkout-one-day');
 
       const { accessToken } = await placeOrder(one, [
         { variantId: one.items[0]!.variantId, quantity: 2 },
         { variantId: one.items[1]!.variantId, quantity: 1 },
       ]);
       await page.goto(`${env.webUrl}/uzsakymas/${accessToken}`);
-      await shot(page, '05-patvirtinimas');
+      await shot(page, '05-confirmation');
 
-      // Dvi atsiėmimo dienos.
+      // Two pickup days.
       const two = await openWindow(
         [{ product: macarons }, { product: cake }],
         'Naujametis pardavimas',
@@ -113,7 +113,7 @@ for (const vp of VIEWPORTS) {
       await addToCart(page, two.items[1]!, 1);
       await page.goto(`${env.webUrl}/uzsakymas`);
       await expect(page.getByRole('group', { name: 'Atsiėmimo diena' })).toBeVisible();
-      await shot(page, '06-checkout-dvi-dienos');
+      await shot(page, '06-checkout-two-days');
 
       await page.goto(`${env.webUrl}/specialus-uzsakymas`);
       await shot(page, '07-specialus-uzsakymas');
@@ -124,25 +124,25 @@ for (const vp of VIEWPORTS) {
       await shot(page, '09-taisykles');
 
       await page.goto(`${env.webUrl}/nera-tokio-puslapio`);
-      await shot(page, '10-404-tuscia');
+      await shot(page, '10-404-empty');
       const pieces = page.getByRole('button', { name: /macaron: įdėti į dėžutę$/ });
       await pieces.first().focus();
       for (let i = 0; i < 6; i++) await page.keyboard.press('Enter');
       await expect(page.getByText(/Dėžutė pilna!/)).toBeVisible();
-      await shot(page, '11-404-pilna');
+      await shot(page, '11-404-full');
     });
   });
 }
 
-test.describe('pirmas ekranas telefone (390×844)', () => {
+test.describe('first screen on a phone (390×844)', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-  test('vykstant prekybai pirmos kortelės viršus ≤ 650 px', async ({ page }) => {
+  test('during a sale the first card top ≤ 650 px', async ({ page }) => {
     const cake = await createProduct('Medaus tortas', [{ name: '1 kg', priceCents: 2800 }]);
     await openWindow([{ product: cake }], 'Kalėdinis pardavimas', { pickupDates: [firstDay()] });
     await page.goto(env.webUrl);
     const box = await page.locator('.product-card').first().boundingBox();
-    console.log(`[visual] pirmos kortelės viršus: ${Math.round(box!.y)} px`);
+    console.log(`[visual] first card top: ${Math.round(box!.y)} px`);
     expect(box!.y).toBeLessThanOrEqual(650);
   });
 });

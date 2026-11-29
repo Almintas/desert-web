@@ -21,7 +21,7 @@ export async function fetchSaleWindows(): Promise<AdminSaleWindowDto[]> {
   return apiFetch<AdminSaleWindowDto[]>('/admin/sale-windows', { token: await token() });
 }
 
-/** Langas arba notFound() (rodomas [id]/not-found.tsx). */
+/** The window or notFound() (shows [id]/not-found.tsx). */
 export async function fetchSaleWindow(id: string): Promise<AdminSaleWindowDto> {
   try {
     return await apiFetch<AdminSaleWindowDto>(`/admin/sale-windows/${encodeURIComponent(id)}`, {
@@ -33,7 +33,7 @@ export async function fetchSaleWindow(id: string): Promise<AdminSaleWindowDto> {
   }
 }
 
-/** Produktai prekių pasirinkimui (archyvuoti taip pat, kad būtų matyti esamų prekių vardai). */
+/** Products for the item picker (archived ones too, so the names of existing items are visible). */
 export async function fetchProductOptions(): Promise<ProductOption[]> {
   const products = await apiFetch<AdminProductDto[]>('/admin/products', { token: await token() });
   return products.map((p) => ({
@@ -44,7 +44,7 @@ export async function fetchProductOptions(): Promise<ProductOption[]> {
   }));
 }
 
-/** Parduota / iš viso visose lango prekėse. */
+/** Sold / total across all window items. */
 export function quantitySummary(w: AdminSaleWindowDto): { sold: number; total: number } {
   return w.items.reduce(
     (acc, i) => ({ sold: acc.sold + i.sold, total: acc.total + i.quantityTotal }),
@@ -53,8 +53,8 @@ export function quantitySummary(w: AdminSaleWindowDto): { sold: number; total: n
 }
 
 /**
- * Atsiėmimo vieta ir laikas iš nustatymų (bendri visiems langams). null, jei nepavyko gauti:
- * puslapis turi veikti ir be jų.
+ * Pickup location and time from settings (shared by all windows). null if it could not be loaded:
+ * the page must work without them.
  */
 export async function fetchPickupInfo(): Promise<PickupInfo | null> {
   try {
@@ -64,7 +64,7 @@ export async function fetchPickupInfo(): Promise<PickupInfo | null> {
   }
 }
 
-/** Atsiėmimo sąrašas: neatšaukti lango užsakymai pagal pirkėjo vardą (vienai dienai arba visi). */
+/** The pickup list: non-cancelled window orders by customer name (for one day or all). */
 export async function fetchPickupList(
   windowId: string,
   pickupDate?: string,

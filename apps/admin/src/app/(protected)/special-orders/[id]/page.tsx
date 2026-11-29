@@ -64,7 +64,7 @@ export default async function SpecialOrderPage({
         </div>
       ) : null}
 
-      {/* key: po veiksmo būsena išvaloma. */}
+      {/* key: after an action the state is reset. */}
       <SpecialOrderActions key={so.updatedAt} specialOrder={so} pickup={pickup} />
 
       <dl className="summary">

@@ -21,16 +21,16 @@ import {
   test,
 } from './support';
 
-test.describe('Specialūs užsakymai (admin)', () => {
+test.describe('Special orders (admin)', () => {
   test.afterAll(async () => {
     await setSpecialOrderSettings({ enabled: false, leadTimeDays: 7, maxDaysAhead: 90 });
   });
 
-  test('įjungti nustatymuose → užklausa per API → patvirtinti → įvykdyti', async ({ page }) => {
+  test('enable in settings → request via the API → confirm → complete', async ({ page }) => {
     await setSpecialOrderSettings({ enabled: false, leadTimeDays: 7, maxDaysAhead: 90 });
     await loginAdmin(page);
 
-    // 1. Nustatymai: įjungti ir pakeisti dienų ribas.
+    // 1. Settings: enable and change the day limits.
     await page.goto(`${env.adminUrl}/settings`);
     await expect(page.getByRole('heading', { name: 'Nustatymai', level: 1 })).toBeVisible();
     const enabled = page.getByLabel('Priimti specialius užsakymus');
@@ -44,7 +44,7 @@ test.describe('Specialūs užsakymai (admin)', () => {
     const config = await (await fetch(`${env.apiUrl}/special-orders/config`)).json();
     expect(config).toMatchObject({ enabled: true, leadTimeDays: 2, maxDaysAhead: 60 });
 
-    // 2. Užklausa per API (kaip web serveris).
+    // 2. A request via the API (like the web server).
     const product = await createProduct(
       `Makaronų rinkinys ${Date.now()}`,
       [{ name: '24 vnt.', priceCents: 3000 }],
@@ -59,7 +59,7 @@ test.describe('Specialūs užsakymai (admin)', () => {
       'Vestuvėms, be riešutų',
     );
 
-    // 3. Sąraše (numatytai aktyvios) ir navigacijoje su naujų skaičiumi.
+    // 3. In the list (active by default) and in the navigation with the count of new ones.
     await page.goto(`${env.adminUrl}/special-orders`);
     await expect(page.locator('.sidebar .nav-count')).toBeVisible();
     const row = page.getByRole('row').filter({ hasText: specialOrder.requestNumber });
@@ -71,14 +71,14 @@ test.describe('Specialūs užsakymai (admin)', () => {
       page.getByRole('heading', { name: `Užklausa ${specialOrder.requestNumber}` }),
     ).toBeVisible();
     await expect(page.getByText('Vestuvėms, be riešutų')).toBeVisible();
-    // Naujai užklausai įvykdyti dar negalima.
+    // A new request cannot be completed yet.
     await expect(page.getByRole('button', { name: 'Pažymėti įvykdyta' })).toHaveCount(0);
 
-    // 4. Patvirtinti: galutinė suma, atsiėmimo diena ir laikas Vilniaus laiku, vieta.
+    // 4. Confirm: the final total, pickup day and time in Vilnius time, location.
     await page.getByRole('button', { name: 'Patvirtinti', exact: true }).click();
     await expect(page.getByLabel('Galutinė suma, €')).toHaveValue('240,00');
     await expect(page.getByLabel('Atsiėmimo diena')).toHaveValue(desiredDate);
-    // Vieta ir (jei „HH:MM–HH:MM“) laikas iš anksto užpildyti iš atsiėmimo nustatymų.
+    // The location and (if "HH:MM–HH:MM") the time are prefilled from the pickup settings.
     const { pickup } = await adminApi<SettingsDto>('GET', '/admin/settings');
     await expect(page.getByLabel('Atsiėmimo vieta')).toHaveValue(pickup.location);
     const hours = parsePickupHours(pickup.hours);
@@ -86,7 +86,7 @@ test.describe('Specialūs užsakymai (admin)', () => {
       await expect(page.getByLabel(/^Nuo/)).toHaveValue(hours.from);
       await expect(page.getByLabel(/^Iki/)).toHaveValue(hours.to);
     }
-    // Be laiko ir vietos: formos klaidos, būsena nesikeičia.
+    // Without the time and location: form errors, the status does not change.
     await page.getByLabel(/^Nuo/).fill('');
     await page.getByLabel(/^Iki/).fill('');
     await page.getByLabel('Atsiėmimo vieta').fill('');
@@ -115,10 +115,10 @@ test.describe('Specialūs užsakymai (admin)', () => {
       pickupFrom: vilniusLocalToUtc(`${desiredDate}T10:00`)!.toISOString(),
       pickupTo: vilniusLocalToUtc(`${desiredDate}T12:30`)!.toISOString(),
     });
-    // Patvirtintos atmesti nebegalima.
+    // A confirmed one can no longer be rejected.
     await expect(page.getByRole('button', { name: 'Atmesti' })).toHaveCount(0);
 
-    // 5. Įvykdyti: pažymima apmokėta.
+    // 5. Complete: marked as paid.
     await page.getByRole('button', { name: 'Pažymėti įvykdyta' }).click();
     await page.getByRole('button', { name: 'Taip, pažymėti įvykdyta' }).click();
     await expect(page.getByRole('status')).toHaveText('Užklausa pažymėta įvykdyta ir apmokėta.');
@@ -135,7 +135,7 @@ test.describe('Specialūs užsakymai (admin)', () => {
     );
     expect(done).toMatchObject({ status: 'completed', payment: { status: 'paid' } });
 
-    // Aktyvių sąraše įvykdytos nebėra; skirtuke „Įvykdytos“ yra.
+    // In the active list the completed one is gone; it is in the "Įvykdytos" tab.
     await page.goto(`${env.adminUrl}/special-orders`);
     await expect(page.getByRole('row').filter({ hasText: specialOrder.requestNumber })).toHaveCount(
       0,
@@ -147,7 +147,7 @@ test.describe('Specialūs užsakymai (admin)', () => {
   });
 });
 
-test.describe('Specialus užsakymas (pirkėjas)', () => {
+test.describe('Special order (customer)', () => {
   const SETTINGS = { enabled: true, leadTimeDays: 3, maxDaysAhead: 60 };
   const quantityField = (page: Page, label: string) =>
     page.getByRole('textbox', { name: `Kiekis: ${label}` });
@@ -157,7 +157,7 @@ test.describe('Specialus užsakymas (pirkėjas)', () => {
     await setSpecialOrderSettings({ enabled: false, leadTimeDays: 7, maxDaysAhead: 90 });
   });
 
-  test('užklausa per formą → būsenos puslapis → adminas patvirtina → pirkėjas mato kainą ir atsiėmimą', async ({
+  test('request via the form → status page → the admin confirms → the customer sees the price and pickup', async ({
     page,
   }) => {
     await setSpecialOrderSettings(SETTINGS);
@@ -186,12 +186,12 @@ test.describe('Specialus užsakymas (pirkėjas)', () => {
     await expect(card).toContainText('Mažiausias kiekis: 5 pakuotės');
     await expect(card).toContainText('Alergenai: pienas');
 
-    // „+“ nuo 0 iškart nustato mažiausią kiekį; suma skaičiuojama gyvai.
+    // "+" from 0 jumps straight to the minimum quantity; the total is computed live.
     await card.getByRole('button', { name: `Didinti kiekį: ${small}` }).click();
     await expect(quantityField(page, small)).toHaveValue('5');
     await expect(page.locator('.special-estimate')).toContainText('125,00');
 
-    // Per mažas kiekis: klaida prie eilutės palikus laukelį.
+    // Too small a quantity: an error on the line after leaving the field.
     await quantityField(page, big).fill('2');
     await quantityField(page, big).blur();
     await expect(
@@ -232,7 +232,7 @@ test.describe('Specialus užsakymas (pirkėjas)', () => {
     });
     expect(created.items.map((i) => i.quantity)).toEqual([5, 6]);
 
-    // Būsenos puslapis: gauta, prekės su orientacinėmis kainomis, data, pastabos.
+    // Status page: received, items with estimated prices, the date, the notes.
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Užklausa SP-\d{4}-\d{4}$/);
     const requestNumber = (await page.getByRole('heading', { level: 1 }).textContent())!.replace(
       'Užklausa ',
@@ -247,7 +247,7 @@ test.describe('Specialus užsakymas (pirkėjas)', () => {
     await expect(page.getByText('Krikštynoms, baltos spalvos')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Išsisaugokite šią nuorodą' })).toBeVisible();
     await expect(page.getByText(who.email).first()).toBeVisible();
-    // E2E API be RESEND_API_KEY: laiškų pirkėjams nėra, todėl prašom grįžti per nuorodą.
+    // The E2E API has no RESEND_API_KEY: no customer emails, so we ask to come back via the link.
     const shopInfo = await (await fetch(`${env.apiUrl}/shop-info`)).json();
     expect(shopInfo.customerEmails).toBe(false);
     await expect(
@@ -255,7 +255,7 @@ test.describe('Specialus užsakymas (pirkėjas)', () => {
     ).toBeVisible();
     await expect(page.getByText(/parašysime el\. paštu/)).toHaveCount(0);
 
-    // Adminas patvirtina su kita galutine kaina.
+    // The admin confirms with a different final price.
     const admin = await page.context().newPage();
     await loginAdmin(admin);
     await admin.goto(`${env.adminUrl}/special-orders`);
@@ -274,7 +274,7 @@ test.describe('Specialus užsakymas (pirkėjas)', () => {
     await expect(admin.getByRole('status')).toHaveText('Užklausa patvirtinta.');
     await admin.close();
 
-    // Pirkėjas mato galutinę kainą (ir orientacinę, nes skiriasi) ir atsiėmimą.
+    // The customer sees the final price (and the estimate, because they differ) and the pickup.
     await page.reload();
     await expect(page.locator('.status-pill')).toHaveText('Patvirtinta');
     const pickup = page.locator('.special-confirmation');
@@ -287,7 +287,7 @@ test.describe('Specialus užsakymas (pirkėjas)', () => {
     await expect(pickup).toContainText('Apmokėjimas atsiimant');
   });
 
-  test('per mažas kiekis: klaida prie eilutės, užklausa nesiunčiama', async ({ page }) => {
+  test('too small a quantity: an error on the line, the request is not sent', async ({ page }) => {
     await setSpecialOrderSettings(SETTINGS);
     const product = await createProduct(
       `Macarons dėžutė ${Date.now()}`,
@@ -304,7 +304,7 @@ test.describe('Specialus užsakymas (pirkėjas)', () => {
     await expect(error).toHaveText('Mažiausias kiekis: 10 pakuočių');
     await expect(quantityField(page, label)).toHaveAttribute('aria-invalid', 'true');
 
-    // Pateikiant: lieka formoje, fokusas pirmame klaidingame lauke.
+    // On submit: stays in the form, focus on the first invalid field.
     await page.getByLabel('Kada norėtumėte atsiimti?').fill(addCalendarDays(shopToday(), 10));
     await fillCheckout(page);
     await expect(submit(page)).toBeEnabled();
@@ -315,19 +315,21 @@ test.describe('Specialus užsakymas (pirkėjas)', () => {
     await expect(quantityField(page, label)).toBeFocused();
     await expect(page).toHaveURL(/\/specialus-uzsakymas$/);
 
-    // „−“ nuo per mažo kiekio grąžina į 0: klaidos nebelieka.
+    // "−" from too small a quantity goes back to 0: the error is gone.
     await card.getByRole('button', { name: `Mažinti kiekį: ${label}` }).click();
     await expect(quantityField(page, label)).toHaveValue('');
     await expect(error).toHaveCount(0);
   });
 
-  test('nuoroda antraštėje pagal nustatymus; išjungus forma rodo pranešimą', async ({ page }) => {
-    // Antraštė naudoja talpintą (iki 60 s) konfigūraciją, todėl tikrinama perkraunant.
+  test('the header link follows the settings; when disabled the form shows a notice', async ({
+    page,
+  }) => {
+    // The header uses a cached (up to 60 s) config, so it is checked by reloading.
     test.setTimeout(240_000);
     const headerLink = page.locator('.site-header').getByRole('link', {
       name: 'Specialus užsakymas',
     });
-    // Pagrindinio puslapio blokas (tekstas priklauso nuo pardavimo būsenos).
+    // The home page block (the text depends on the sale state).
     const homeLink = page.locator('main a[href="/specialus-uzsakymas"]');
     const reloadUntil = (count: number) =>
       expect(async () => {
@@ -340,7 +342,7 @@ test.describe('Specialus užsakymas (pirkėjas)', () => {
       specialOrder: { enabled: true, minQuantity: 2 },
     });
 
-    // Įjungta: nuoroda telpa 360 px antraštėje šalia logotipo ir veda į formą.
+    // Enabled: the link fits in the 360 px header next to the logo and leads to the form.
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto(env.webUrl);
     await reloadUntil(1);
@@ -358,7 +360,7 @@ test.describe('Specialus užsakymas (pirkėjas)', () => {
       page.getByRole('heading', { level: 1, name: 'Specialus užsakymas' }),
     ).toBeVisible();
 
-    // Išjungta: forma iškart rodo pranešimą, antraštės nuoroda ir blokas dingsta.
+    // Disabled: the form shows a notice right away, the header link and the block disappear.
     await setSpecialOrderSettings({ ...SETTINGS, enabled: false });
     await page.goto(`${env.webUrl}/specialus-uzsakymas`);
     await expect(

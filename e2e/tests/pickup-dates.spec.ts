@@ -21,11 +21,11 @@ import {
   test,
 } from './support';
 
-/** Dienos po lango uždarymo (support.openWindow uždaro po 48 val.). */
+/** Days after the window closes (support.openWindow closes it after 48 h). */
 const firstDay = () => addCalendarDays(shopToday(new Date(Date.now() + 48 * 3600e3)), 1);
 
-test.describe('Atsiėmimo dienos pirkėjui', () => {
-  test('viena diena: rodoma žingsniuose, užsakyme ir patvirtinime', async ({ page }) => {
+test.describe('Pickup days for the customer', () => {
+  test('one day: shown in the steps, the order and the confirmation', async ({ page }) => {
     const day = firstDay();
     const cake = await createProduct(`Aguonų pyragas ${Date.now()}`);
     const w = await openWindow([{ product: cake, quantity: 5 }], undefined, { pickupDates: [day] });
@@ -37,7 +37,7 @@ test.describe('Atsiėmimo dienos pirkėjui', () => {
     await addToCart(page, w.items[0]!, 1);
     await page.getByRole('link', { name: 'Užsakyti', exact: true }).click();
 
-    // Viena diena: pasirinkti nereikia, ji matoma suvestinėje.
+    // One day: no need to choose, it is visible in the summary.
     await expect(page.getByRole('group', { name: 'Atsiėmimo diena' })).toHaveCount(0);
     await expect(page.locator('.checkout-facts')).toContainText(
       `Atsiėmimas: ${formatPickupLine(day, DEFAULT_PICKUP_INFO)}`,
@@ -53,7 +53,7 @@ test.describe('Atsiėmimo dienos pirkėjui', () => {
     await expect(page.locator('.pickup-hero')).toContainText(DEFAULT_PICKUP_INFO.location);
   });
 
-  test('dvi dienos: diena privaloma, pasirinkta matoma patvirtinime ir atsiėmimo sąraše', async ({
+  test('two days: the day is required, the chosen one is visible in the confirmation and the pickup list', async ({
     page,
   }) => {
     const day1 = firstDay();
@@ -74,7 +74,7 @@ test.describe('Atsiėmimo dienos pirkėjui', () => {
     await expect(choice.getByRole('radio')).toHaveCount(2);
     await fillCheckout(page);
     await expect(submitButton(page)).toBeEnabled();
-    // Be pasirinkimo nesiunčiama.
+    // Not submitted without a choice.
     await submitButton(page).click();
     await expect(choice.getByText('Pasirinkite atsiėmimo dieną.')).toBeVisible();
     await expect(page).toHaveURL(/\/uzsakymas$/);
@@ -90,7 +90,7 @@ test.describe('Atsiėmimo dienos pirkėjui', () => {
       `${formatPickupDay(day2)} (${pickupWeekday(day2)})`,
     );
 
-    // Admin: atsiėmimo sąrašas pagal dieną (numatyta artimiausia: pirmoji diena).
+    // Admin: the pickup list by day (the default is the nearest: the first day).
     await loginAdmin(page);
     await page.goto(`${env.adminUrl}/sale-windows/${w.id}/pickup`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
@@ -102,7 +102,7 @@ test.describe('Atsiėmimo dienos pirkėjui', () => {
       `Atsiėmimo sąrašas: ${formatPickupDate(day2)}`,
     );
     await expect(page.locator('.pickup-card')).toHaveCount(1);
-    // Spaudinio antraštėje (ta pati h1) diena; „Visos dienos“ rodo dieną prie užsakymo.
+    // The day in the print header (the same h1); "Visos dienos" shows the day next to the order.
     await page.getByRole('link', { name: 'Visos dienos' }).click();
     await expect(page.locator('.pickup-card').first()).toContainText(formatPickupDayShort(day2));
   });

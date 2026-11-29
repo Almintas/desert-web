@@ -12,7 +12,7 @@ import { PickupDatesWarning } from '../sale-windows/pickup-dates-warning';
 import { WindowActions } from '../sale-windows/window-actions';
 import { stockLevel } from './window-pick';
 
-/** Paprastas paaiškinimas, kada langas atsidaro / užsidaro. */
+/** A simple explanation of when the window opens / closes. */
 function timingHint(w: AdminSaleWindowDto, now: Date): string {
   switch (w.phase) {
     case 'open':
@@ -37,7 +37,7 @@ export function DashboardWindowCard({
 }: {
   saleWindow: AdminSaleWindowDto;
   now: Date;
-  /** Iš nustatymų (bendra visiems langams); null, jei nepavyko gauti. */
+  /** From settings (shared by all windows); null if it could not be loaded. */
   pickup: PickupInfo | null;
 }) {
   return (
@@ -75,7 +75,7 @@ export function DashboardWindowCard({
         </div>
       </dl>
 
-      {/* key: po veiksmo (redirect į apžvalgą) patvirtinimo būsena išvaloma. */}
+      {/* key: after an action (redirect to the overview) the confirmation state is reset. */}
       <WindowActions key={w.updatedAt} saleWindow={w} variant="dashboard" />
 
       {w.items.length > 0 ? (

@@ -20,7 +20,7 @@ function text(formData: FormData, key: string): string {
   return typeof value === 'string' ? value : '';
 }
 
-/** Alergenų laukų klaidos (allergens.2) rodomos prie viso lauko. */
+/** Allergen field errors (allergens.2) are shown on the whole field. */
 function fieldKey(path: string): string {
   return path.startsWith('allergens.') ? 'allergens' : path;
 }
@@ -33,8 +33,8 @@ function addErrors(target: Record<string, string>, issues: ApiIssue[]): void {
 }
 
 /**
- * FormData -> API įvestis. Kainos įvedamos tekstu („12,50“) ir verčiamos centais;
- * netinkamos kainos klaida grąžinama atskirai, o schemai perduodamas NaN.
+ * FormData -> API input. Prices are entered as text ("12,50") and converted to cents;
+ * an invalid price error is returned separately, and NaN is passed to the schema.
  */
 function readProductForm(formData: FormData): {
   input: Record<string, unknown>;
@@ -64,16 +64,16 @@ function readProductForm(formData: FormData): {
 
   const specialOrderEnabled = formData.get(FIELD.specialOrderEnabled) === 'on';
   const rawMin = text(formData, FIELD.specialOrderMinQuantity).trim();
-  // Išjungus specialius užsakymus tuščias minimalus kiekis netrukdo išsaugoti.
+  // With special orders disabled an empty minimum quantity does not block saving.
   const minQuantity = rawMin ? Number(rawMin) : specialOrderEnabled ? Number.NaN : 1;
 
   return {
     input: {
-      // Slug formoje nerodomas: kuriant API jį sudaro iš pavadinimo, redaguojant palieka esamą.
+      // The slug is not shown in the form: on create the API builds it from the name, on edit it keeps the existing one.
       name: text(formData, FIELD.name),
       category: text(formData, FIELD.category),
       description: text(formData, FIELD.description),
-      // Pažymėti ES 14 alergenų kodai (seni laisvo teksto įrašai neišsaugomi).
+      // The checked EU 14 allergen codes (old free-text entries are not saved).
       allergens: formData.getAll(FIELD.allergens).filter((a): a is string => typeof a === 'string'),
       variants,
       specialOrder: { enabled: specialOrderEnabled, minQuantity },
@@ -107,9 +107,9 @@ function apiErrorState(error: ApiError): ProductFormState {
 }
 
 /**
- * Sukuria (productId = null) arba atnaujina produktą. Po atnaujinimo nukreipia į /products,
- * o sukūrus naują produktą į jo redagavimo puslapį. Jei kuriant pasirinkta nuotraukų
- * (FIELD.withImages), grąžinamas `createdId`: nuotraukas įkelia naršyklė ir tada nukreipia.
+ * Creates (productId = null) or updates a product. After an update redirects to /products,
+ * and after creating a new product to its edit page. If images were selected on create
+ * (FIELD.withImages), `createdId` is returned: the browser uploads the images and then redirects.
  */
 export async function saveProductAction(
   productId: string | null,
@@ -150,6 +150,6 @@ export async function saveProductAction(
 
   if (!productId && formData.get(FIELD.withImages) === '1') return { createdId: saved.id };
 
-  // Naujas produktas: į redagavimo puslapį, kad iškart būtų galima pridėti nuotraukų.
+  // A new product: to the edit page, so images can be added right away.
   redirect(productId ? '/products?saved=updated' : `/products/${saved.id}?created=1`);
 }

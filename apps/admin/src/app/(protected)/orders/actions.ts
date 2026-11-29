@@ -14,8 +14,8 @@ import { getSessionToken } from '@/lib/session';
 import type { BulkActionState, OrderActionState } from './form-state';
 
 /**
- * Užsakymo veiksmas: `command` yra nauja būsena (pirmyn) arba "cancel" (su `reason`).
- * Sėkmės atveju nukreipia atgal į užsakymą su pranešimu.
+ * An order action: `command` is the new status (forward) or "cancel" (with a `reason`).
+ * On success redirects back to the order with a message.
  */
 export async function orderAction(
   orderId: string,
@@ -53,8 +53,8 @@ export async function orderAction(
 }
 
 /**
- * Masinis „Patvirtinti“ / „Paruošta“ sąraše. Kiekvienas užsakymas API keičiamas atskirai;
- * grąžinama santrauka, o sąrašas perpiešiamas (be redirect, kad santrauka liktų matoma).
+ * Bulk "Patvirtinti" / "Paruošta" in the list. Each order is changed separately by the API;
+ * a summary is returned and the list is re-rendered (no redirect, so the summary stays visible).
  */
 export async function bulkStatusAction(
   _prev: BulkActionState,

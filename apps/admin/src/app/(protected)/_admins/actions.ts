@@ -13,7 +13,7 @@ function text(formData: FormData, key: string): string {
   return typeof value === 'string' ? value : '';
 }
 
-/** Owner sukuria naują adminą. Teises dar kartą tikrina API (403 ne owner rolei). */
+/** The owner creates a new admin. The API checks the permissions again (403 for a non-owner role). */
 export async function createAdminAction(
   prev: CreateAdminState,
   formData: FormData,

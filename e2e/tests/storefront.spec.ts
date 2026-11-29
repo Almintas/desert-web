@@ -19,15 +19,15 @@ import {
 } from './support';
 
 const SHOP_TAGLINE = 'Tokių macarons niekur kitur nerasite.';
-/** Langai iš support.openWindow: viena atsiėmimo diena po uždarymo. */
+/** Windows from support.openWindow: one pickup day after closing. */
 const pickupText = () =>
   formatPickupLine(
     dayAfterClose(new Date(Date.now() + 48 * 3600e3).toISOString()),
     DEFAULT_PICKUP_INFO,
   );
 
-test.describe('Parduotuvė ir užsakymas', () => {
-  test('krepšelis išlieka perkrovus puslapį', async ({ page }) => {
+test.describe('Shop and order', () => {
+  test('the cart survives a page reload', async ({ page }) => {
     const cake = await createProduct(`Medaus tortas ${Date.now()}`);
     const w = await openWindow([{ product: cake, quantity: 10 }]);
     const item = w.items[0]!;
@@ -35,7 +35,7 @@ test.describe('Parduotuvė ir užsakymas', () => {
     await page.goto(env.webUrl);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(SHOP_TAGLINE);
     await expect(page.getByRole('heading', { name: w.title, level: 2 })).toBeVisible();
-    // Žingsniai su lango duomenimis ir atsiėmimu iš nustatymų vietoj atskiro bloko.
+    // Steps with the window data and pickup from settings instead of a separate block.
     const steps = page.getByRole('list', { name: 'Kaip užsakyti' });
     await expect(steps).toContainText(`Atsiimkite ${pickupText()}`);
     await expect(steps).toContainText('Užsakykite iki');
@@ -49,7 +49,7 @@ test.describe('Parduotuvė ir užsakymas', () => {
       '3',
     );
 
-    // Antraštės krepšelio indikatorius (langų sąrašas antraštėje talpinamas, todėl perkraunam).
+    // The header cart indicator (the windows list in the header is cached, so we reload).
     const headerCart = page
       .locator('.site-header')
       .getByRole('link', { name: 'Krepšelis: 3 prekės' });
@@ -62,7 +62,9 @@ test.describe('Parduotuvė ir užsakymas', () => {
     await expect(page).toHaveURL(/\/uzsakymas$/);
   });
 
-  test('aprašymas kortelėje, alergenai pasirinkus prekę ir krepšelyje', async ({ page }) => {
+  test('description on the card, allergens after choosing an item and in the cart', async ({
+    page,
+  }) => {
     const tart = await createProduct(
       `Migdolų macarons ${Date.now()}`,
       [{ name: '6 vnt.', priceCents: 1200 }],
@@ -101,7 +103,7 @@ test.describe('Parduotuvė ir užsakymas', () => {
     await expect(page.getByText('Jei turite alergijų ar klausimų dėl sudėties')).toBeVisible();
   });
 
-  test('užsakymas ir patvirtinimo puslapis', async ({ page }) => {
+  test('order and the confirmation page', async ({ page }) => {
     const cake = await createProduct(`Šokoladinis tortas ${Date.now()}`, [
       { name: '1 kg', priceCents: 2500 },
     ]);
@@ -115,7 +117,7 @@ test.describe('Parduotuvė ir užsakymas', () => {
     const who = await fillCheckout(page);
     await expect(submitButton(page)).toBeEnabled();
     await expect(submitButton(page)).toHaveText(/44,00/);
-    // Tas pats apmokėjimo tekstas formoje ir patvirtinimo puslapyje (PAYMENT_TEXT).
+    // The same payment text in the form and on the confirmation page (PAYMENT_TEXT).
     await expect(page.getByText('Apmokėjimas atsiimant.', { exact: true })).toBeVisible();
     await expect(page.locator('.checkout-facts')).toContainText(`Atsiėmimas: ${pickupText()}`);
     await submitButton(page).click();
@@ -130,12 +132,12 @@ test.describe('Parduotuvė ir užsakymas', () => {
     expect(await findOrders(who.email)).toHaveLength(1);
     expect((await getWindow(w.id)).items[0]!.quantityAvailable).toBe(8);
 
-    // Krepšelis po užsakymo tuščias.
+    // The cart is empty after the order.
     await page.goto(env.webUrl);
     await expect(page.getByRole('region', { name: 'Krepšelis' })).toHaveCount(0);
   });
 
-  test('kiekių lenktynės: kitas pirkėjas nupirko, krepšelis pataisomas', async ({ page }) => {
+  test('quantity race: another customer bought it, the cart is fixed', async ({ page }) => {
     const cake = await createProduct(`Citrinų tortas ${Date.now()}`);
     const w = await openWindow([{ product: cake, quantity: 5 }]);
     const item = w.items[0]!;
@@ -145,7 +147,7 @@ test.describe('Parduotuvė ir užsakymas', () => {
     await page.goto(`${env.webUrl}/uzsakymas`);
     const who = await fillCheckout(page);
 
-    // Kol pirkėjas pildė formą, kitas nupirko 3 (liko 2).
+    // While the customer filled in the form, another one bought 3 (2 left).
     await placeOrder(w, [{ variantId: item.variantId, quantity: 3 }]);
 
     await submitButton(page).click();
@@ -156,7 +158,7 @@ test.describe('Parduotuvė ir užsakymas', () => {
     );
     expect(await findOrders(who.email)).toHaveLength(0);
 
-    // Naujas bandymas (su nauju Turnstile tokenu) praeina.
+    // A new attempt (with a new Turnstile token) passes.
     await expect(submitButton(page)).toBeEnabled();
     await submitButton(page).click();
     await expect(page).toHaveURL(/\/uzsakymas\/[A-Za-z0-9_-]{32}$/);
@@ -164,7 +166,7 @@ test.describe('Parduotuvė ir užsakymas', () => {
     expect((await getWindow(w.id)).items[0]!.quantityAvailable).toBe(0);
   });
 
-  test('dvigubas paspaudimas sukuria vieną užsakymą', async ({ page }) => {
+  test('a double click creates one order', async ({ page }) => {
     const cake = await createProduct(`Morkų tortas ${Date.now()}`);
     const w = await openWindow([{ product: cake, quantity: 10 }]);
     const item = w.items[0]!;
@@ -181,7 +183,7 @@ test.describe('Parduotuvė ir užsakymas', () => {
     expect((await getWindow(w.id)).items[0]!.quantityAvailable).toBe(9);
   });
 
-  test('uždarius langą užsakyti nebegalima', async ({ page }) => {
+  test('after the window closes ordering is no longer possible', async ({ page }) => {
     const cake = await createProduct(`Obuolių pyragas ${Date.now()}`);
     const w = await openWindow([{ product: cake, quantity: 10 }]);
     const item = w.items[0]!;
@@ -191,7 +193,7 @@ test.describe('Parduotuvė ir užsakymas', () => {
     await page.goto(`${env.webUrl}/uzsakymas`);
     const who = await fillCheckout(page);
 
-    // Adminas uždaro langą per admin UI.
+    // The admin closes the window via the admin UI.
     const admin = await page.context().newPage();
     await loginAdmin(admin);
     await admin.goto(`${env.adminUrl}/sale-windows/${w.id}`);
@@ -216,8 +218,8 @@ test.describe('Parduotuvė ir užsakymas', () => {
   });
 });
 
-test.describe('Užsakymai admin panelėje', () => {
-  test('užsakymas matomas, būsenos keičiamos iki įvykdyto, apmokėjimas pažymimas', async ({
+test.describe('Orders in the admin panel', () => {
+  test('the order is visible, statuses change up to completed, the payment is marked', async ({
     page,
   }) => {
     const cake = await createProduct(`Varškės tortas ${Date.now()}`);
@@ -249,7 +251,7 @@ test.describe('Užsakymai admin panelėje', () => {
       await expect(page).toHaveURL(/done=/);
     }
     await expect(page.getByText('Apmokėtas', { exact: true })).toBeVisible();
-    // Istorijoje rodomas pakeitusio admino el. paštas.
+    // The history shows the email of the admin who changed it.
     await expect(page.locator('.history')).toContainText(`pakeitė ${env.adminEmail}`);
     await expect(page.locator('.history')).toContainText('pateikė pirkėjas');
 
@@ -259,15 +261,15 @@ test.describe('Užsakymai admin panelėje', () => {
     );
     expect([fresh.status, fresh.payment.status]).toEqual(['completed', 'paid']);
 
-    // Pirkėjo puslapyje būsena atnaujinta.
+    // On the customer page the status is updated.
     await page.goto(`${env.webUrl}/uzsakymas/${accessToken}`);
     await expect(page.getByText('Atsiimtas')).toBeVisible();
-    // E2E API be RESEND_API_KEY: laiškų pirkėjams nėra, todėl ir nežadam.
+    // The E2E API has no RESEND_API_KEY: no customer emails, so we do not promise them.
     await expect(page.getByText(/^Laiško nesiųsime: tai vienintelė vieta/)).toBeVisible();
     await expect(page.getByText(/Laišką su šia nuoroda išsiuntėme/)).toHaveCount(0);
   });
 
-  test('atšaukus užsakymą kiekiai grąžinami į langą', async ({ page }) => {
+  test('cancelling an order returns the quantities to the window', async ({ page }) => {
     const cake = await createProduct(`Aguonų vyniotinis ${Date.now()}`);
     const w = await openWindow([{ product: cake, quantity: 10 }]);
     const { order, accessToken } = await placeOrder(w, [
@@ -288,7 +290,9 @@ test.describe('Užsakymai admin panelėje', () => {
     await expect(page.getByText('Šis užsakymas atšauktas.')).toBeVisible();
   });
 
-  test('lango su užsakymu atšaukti negalima: klaida su nuoroda į užsakymus', async ({ page }) => {
+  test('a window with an order cannot be cancelled: an error with a link to the orders', async ({
+    page,
+  }) => {
     const cake = await createProduct(`Napoleonas ${Date.now()}`);
     const w = await openWindow([{ product: cake, quantity: 10 }]);
     await placeOrder(w, [{ variantId: w.items[0]!.variantId, quantity: 1 }]);

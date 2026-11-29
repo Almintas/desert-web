@@ -40,7 +40,7 @@ export default async function SettingsPage({
           Atsiėmimo informacija išsaugota. Svetainėje ji atsinaujins maždaug per minutę.
         </p>
       ) : null}
-      {/* key: po išsaugojimo forma pradedama nuo naujų reikšmių. */}
+      {/* key: after saving the form starts from the new values. */}
       <SettingsForm
         key={settings.updatedAt ?? 'default'}
         initial={settings.specialOrders}

@@ -1,9 +1,9 @@
 import { SHOP_NAME } from '@desert-web/shared';
 
 /**
- * Kompaktiškas parduotuvės logotipas (kaip apps/web components/wordmark.tsx, be macaron taško
- * ir smulkios eilutės): Bodoni Moda, „Vincento“ virš „Macarons“. Tarpas tarp eilučių lieka
- * tekste, todėl ekrano skaitytuvai skaito „Vincento Macarons“.
+ * A compact shop logo (like apps/web components/wordmark.tsx, without the macaron dot
+ * and the small line): Bodoni Moda, "Vincento" above "Macarons". The space between the lines stays
+ * in the text, so screen readers read "Vincento Macarons".
  */
 export function Wordmark() {
   const words = SHOP_NAME.split(/\s+/).filter(Boolean);

@@ -28,9 +28,9 @@ async function adminToken(): Promise<string> {
 }
 
 /**
- * FormData -> API įvestis. Datos įvedamos Vilniaus laiku (datetime-local) ir verčiamos
- * į UTC ISO; kainos tekstu („12,50“) ir verčiamos centais. Formos klaidos (netinkama data,
- * kaina, nepasirinkta prekė) grąžinamos atskirai, o schemai perduodamos netinkamos reikšmės.
+ * FormData -> API input. Dates are entered in Vilnius time (datetime-local) and converted
+ * to UTC ISO; prices as text ("12,50") and converted to cents. Form errors (invalid date,
+ * price, no item selected) are returned separately, and the invalid values are passed to the schema.
  */
 function readSaleWindowForm(formData: FormData) {
   const errors: Record<string, string> = {};
@@ -72,13 +72,13 @@ function readSaleWindowForm(formData: FormData) {
       variantId,
       priceCents: priceCents ?? Number.NaN,
       quantityTotal: integer(text(formData, `${prefix}.quantityTotal`)),
-      // Paslėptas laukas visada siunčiamas (ir išjungus pakavimą lange), kad reikšmė išliktų.
+      // The hidden field is always sent (even with wrapping disabled in the window), so the value is kept.
       giftWrapAllowed: text(formData, `${prefix}.giftWrapAllowed`) !== '0',
     };
   });
 
-  // Dovanų pakavimas: kaina eurais („2,00“) -> centai. Išjungus pakavimą kaina tik
-  // išsaugoma (netinkama ar tuščia -> 0), kad įjungus vėl nereikėtų įvesti iš naujo.
+  // Gift wrapping: price in euros ("2,00") -> cents. With wrapping disabled the price is only
+  // saved (invalid or empty -> 0), so it does not have to be re-entered when enabled again.
   const giftWrapEnabled = text(formData, 'giftWrap.enabled') === 'on';
   const rawGiftWrapPrice = text(formData, 'giftWrap.price');
   const giftWrapPriceCents = parseEurToCents(rawGiftWrapPrice);
@@ -97,21 +97,21 @@ function readSaleWindowForm(formData: FormData) {
     title: text(formData, 'title'),
     opensAt: date('opensAt'),
     closesAt: date('closesAt'),
-    // Kol kas tik atsiėmimas (vieta ir laikas nustatymuose): pristatymas visada išjungtas
-    // (lieka duomenų modelyje).
+    // For now only pickup (location and time are in settings): delivery is always disabled
+    // (it stays in the data model).
     fulfillment: { pickupAvailable: true, deliveryAvailable: false },
     giftWrap: {
       enabled: giftWrapEnabled,
       priceCents: giftWrapPriceCents ?? (giftWrapEnabled ? Number.NaN : 0),
     },
-    // Tuščios dienų eilutės praleidžiamos (juodraštis gali būti be dienų).
+    // Empty day rows are skipped (a draft may have no days).
     pickupDates,
     items,
   };
   return { input, errors, variantIds, pickupDates };
 }
 
-/** Sukuria (windowId = null) arba atnaujina langą. Sėkmės atveju nukreipia į lango puslapį. */
+/** Creates (windowId = null) or updates a window. On success redirects to the window page. */
 export async function saveSaleWindowAction(
   windowId: string | null,
   _prev: SaleWindowFormState,
@@ -152,7 +152,7 @@ export async function saveSaleWindowAction(
   redirect(`/sale-windows/${saved.id}?done=${windowId ? 'saved' : 'created'}`);
 }
 
-/** Būsenos veiksmai (publish, unpublish, open-now, close-now, cancel, delete). */
+/** Status actions (publish, unpublish, open-now, close-now, cancel, delete). */
 export async function saleWindowCommandAction(
   windowId: string,
   _prev: SaleWindowFormState,
@@ -184,7 +184,7 @@ export async function saleWindowCommandAction(
   }
 
   if (command === 'delete') redirect('/sale-windows?done=deleted');
-  // Veiksmas iš apžvalgos (atidaryti / uždaryti dabar): grįžtama ten pat.
+  // An action from the overview (open / close now): we go back to the same place.
   if (formData.get('returnTo') === 'dashboard') redirect(`/?done=${command}`);
   redirect(`/sale-windows/${windowId}?done=${command}`);
 }

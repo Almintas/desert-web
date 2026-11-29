@@ -6,7 +6,7 @@ export async function getSessionToken(): Promise<string | undefined> {
   return (await cookies()).get(SESSION_COOKIE)?.value;
 }
 
-/** Tik Server Action / Route Handler (Server Component cookie keisti negali). */
+/** Server Action / Route Handler only (a Server Component cannot change cookies). */
 export async function setSessionCookie(token: string, expiresAt: Date): Promise<void> {
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true,
@@ -17,7 +17,7 @@ export async function setSessionCookie(token: string, expiresAt: Date): Promise<
   });
 }
 
-/** Tik Server Action / Route Handler. */
+/** Server Action / Route Handler only. */
 export async function deleteSessionCookie(): Promise<void> {
   (await cookies()).delete(SESSION_COOKIE);
 }

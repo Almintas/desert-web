@@ -2,9 +2,9 @@ import type { ApiError } from '@/lib/api';
 import type { SaleWindowFormState } from './form-state';
 
 /**
- * API klaida -> formos būsena. `variantIndex` leidžia prekės klaidą (pagal variantId)
- * parodyti prie atitinkamos lentelės eilutės, `pickupDateIndex` atsiėmimo dienos klaidą prie
- * atitinkamos dienos.
+ * API error -> form state. `variantIndex` lets an item error (by variantId) be shown
+ * on the matching table row, and `pickupDateIndex` a pickup day error on the
+ * matching day.
  */
 export function saleWindowApiErrorState(
   error: ApiError,

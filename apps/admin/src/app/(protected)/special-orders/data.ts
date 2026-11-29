@@ -35,7 +35,7 @@ export async function fetchSpecialOrder(id: string): Promise<AdminSpecialOrderDt
   }
 }
 
-/** Navigacijos ženkleliui. Klaida neturi sugadinti viso puslapio: tada ženklelio nėra. */
+/** For the navigation badge. An error must not break the whole page: then there is no badge. */
 export async function fetchRequestedCount(): Promise<number | null> {
   try {
     const stats = await apiFetch<AdminSpecialOrderStatsDto>('/admin/special-orders/stats', {

@@ -17,7 +17,7 @@ const ALL_WINDOWS = 'all';
 
 interface SearchParams {
   window?: string;
-  /** Atsiėmimo diena „YYYY-MM-DD“ (tik pasirinkto lango dienos). */
+  /** Pickup day "YYYY-MM-DD" (only days of the selected window). */
   diena?: string;
   status?: string;
   q?: string;
@@ -32,7 +32,7 @@ export default async function OrdersPage({
   const params = await searchParams;
   const windows = await fetchWindowsForFilter();
 
-  // Numatytasis langas: šiuo metu atidarytas, kitaip naujausias (sąrašas jau pagal opensAt).
+  // The default window: the one open now, otherwise the newest (the list is already sorted by opensAt).
   const defaultWindow = windows.find((w) => w.phase === 'open') ?? windows[0];
   const windowId =
     params.window === ALL_WINDOWS
@@ -56,7 +56,7 @@ export default async function OrdersPage({
   });
   const pages = Math.max(1, Math.ceil(result.total / PAGE_SIZE));
 
-  /** Nuoroda, išlaikanti kitus filtrus. */
+  /** A link that keeps the other filters. */
   const href = (patch: Partial<Record<keyof SearchParams, string | undefined>>) => {
     const next: Record<string, string | undefined> = {
       window: windowId ?? ALL_WINDOWS,
@@ -141,7 +141,7 @@ export default async function OrdersPage({
         })}
       </nav>
 
-      {/* Visada rodoma (ir tuščia), kad po masinio veiksmo santrauka liktų matoma. */}
+      {/* Always shown (even empty), so the summary stays visible after a bulk action. */}
       <OrdersTable
         items={result.items}
         showWindow={!windowId}

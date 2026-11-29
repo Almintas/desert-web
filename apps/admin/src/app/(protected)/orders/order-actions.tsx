@@ -13,7 +13,7 @@ export function OrderActions({ order }: { order: AdminOrderDto }) {
   const [state, dispatch, pending] = useActionState<OrderActionState, FormData>(action, {});
   const [selected, setSelected] = useState<Command | null>(null);
   const next = nextOrderStatuses(order.status);
-  if (next.length === 0) return null; // įvykdytas arba atšauktas
+  if (next.length === 0) return null; // completed or cancelled
 
   const toggle = (c: Command) => setSelected(selected === c ? null : c);
 

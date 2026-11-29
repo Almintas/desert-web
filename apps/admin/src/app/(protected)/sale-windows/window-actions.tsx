@@ -8,7 +8,7 @@ import type { SaleWindowFormState, WindowCommand } from './form-state';
 
 interface CommandInfo {
   label: string;
-  /** Ką veiksmas padarys (rodoma patvirtinime). */
+  /** What the action will do (shown in the confirmation). */
   confirm: string;
   confirmLabel: string;
   danger?: boolean;
@@ -51,9 +51,9 @@ const COMMANDS: Record<WindowCommand, CommandInfo> = {
 };
 
 /**
- * Kokie veiksmai rodomi pagal fazę. „Grąžinti į juodraštį“ ir „Atšaukti“ rodomi ir tada,
- * kai lange yra užsakymų: API juos atmeta (WINDOW_HAS_ORDERS), o klaida parodoma čia pat
- * su nuoroda į lango užsakymus.
+ * Which actions are shown by phase. "Grąžinti į juodraštį" and "Atšaukti" are shown even
+ * when the window has orders: the API rejects them (WINDOW_HAS_ORDERS), and the error is shown right here
+ * with a link to the window's orders.
  */
 function availableCommands(w: AdminSaleWindowDto): WindowCommand[] {
   switch (w.phase) {
@@ -75,7 +75,7 @@ function availableCommands(w: AdminSaleWindowDto): WindowCommand[] {
   }
 }
 
-/** Apžvalgoje rodomi tik greiti veiksmai: atidaryti arba uždaryti dabar. */
+/** The overview shows only the quick actions: open or close now. */
 const DASHBOARD_COMMANDS: readonly WindowCommand[] = ['open-now', 'close-now'];
 
 export function WindowActions({
@@ -83,7 +83,7 @@ export function WindowActions({
   variant = 'full',
 }: {
   saleWindow: AdminSaleWindowDto;
-  /** `dashboard`: tik „Atidaryti dabar“ / „Uždaryti dabar“, po veiksmo grįžtama į apžvalgą. */
+  /** `dashboard`: only "Atidaryti dabar" / "Uždaryti dabar", after the action it goes back to the overview. */
   variant?: 'full' | 'dashboard';
 }) {
   const action = saleWindowCommandAction.bind(null, saleWindow.id);

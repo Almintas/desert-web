@@ -11,8 +11,8 @@ export interface PickupActionState {
 }
 
 /**
- * „Atsiėmė ir sumokėjo“: užsakymas -> completed (API tame pačiame įraše pažymi apmokėjimą).
- * Be redirect: sąrašas perpiešiamas (revalidatePath), o paieškos laukas lieka koks buvo.
+ * "Atsiėmė ir sumokėjo": order -> completed (the API marks the payment in the same write).
+ * No redirect: the list is re-rendered (revalidatePath), and the search field stays as it was.
  */
 export async function completePickupAction(
   orderId: string,

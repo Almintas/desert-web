@@ -1,6 +1,6 @@
 import type { FulfillmentMethod, OrderStatus, PaymentStatus } from '@desert-web/shared';
 
-/** Būsena (vienaskaita: ženkleliai, istorija). */
+/** Status (singular: badges, history). */
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   pending: 'Laukia',
   confirmed: 'Patvirtintas',
@@ -9,7 +9,7 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   cancelled: 'Atšauktas',
 };
 
-/** Sąrašo skirtukai (daugiskaita). */
+/** List tabs (plural). */
 export const ORDER_STATUS_TABS: { status: OrderStatus | 'all'; label: string }[] = [
   { status: 'all', label: 'Visi' },
   { status: 'pending', label: 'Laukia' },
@@ -19,7 +19,7 @@ export const ORDER_STATUS_TABS: { status: OrderStatus | 'all'; label: string }[]
   { status: 'cancelled', label: 'Atšaukti' },
 ];
 
-/** Mygtukai perėjimams pirmyn. */
+/** Buttons for forward transitions. */
 export const ORDER_STATUS_ACTIONS: Record<OrderStatus, string> = {
   pending: '',
   confirmed: 'Patvirtinti',

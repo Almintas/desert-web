@@ -24,7 +24,7 @@ export function SettingsForm({
     saveSettingsAction,
     {},
   );
-  // Valdomi laukai: po klaidos įvestos reikšmės lieka.
+  // Controlled fields: after an error the entered values stay.
   const [enabled, setEnabled] = useState(initial.enabled);
   const [leadTimeDays, setLeadTimeDays] = useState(String(initial.leadTimeDays));
   const [maxDaysAhead, setMaxDaysAhead] = useState(String(initial.maxDaysAhead));

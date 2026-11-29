@@ -12,9 +12,9 @@ import {
 } from './form-state';
 
 /**
- * Specialaus užsakymo veiksmas (`command`: confirm, reject, cancel, complete). Ar perėjimas
- * leidžiamas, tikrina API (409 INVALID_STATUS_TRANSITION). Sėkmės atveju nukreipia atgal į
- * užklausą su pranešimu.
+ * A special order action (`command`: confirm, reject, cancel, complete). Whether the transition
+ * is allowed is checked by the API (409 INVALID_STATUS_TRANSITION). On success redirects back to
+ * the request with a message.
  */
 export async function specialOrderAction(
   specialOrderId: string,

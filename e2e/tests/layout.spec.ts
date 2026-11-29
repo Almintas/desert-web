@@ -16,10 +16,10 @@ import {
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-/** Ilgi pavadinimai ir el. paštai: dažniausia horizontalaus slinkimo priežastis. */
+/** Long names and emails: the most common cause of horizontal scrolling. */
 const LONG = 'Labai-ilgas-pavadinimas-be-tarpų-kuris-netelpa-ekrane';
 
-test('nėra horizontalaus slinkimo 390 px pločio ekrane (visi puslapiai)', async ({ page }) => {
+test('no horizontal scrolling on a 390 px wide screen (all pages)', async ({ page }) => {
   test.setTimeout(120_000);
   const cake = await createProduct(`${LONG} tortas`, [
     { name: 'Didelis variantas su ilgu pavadinimu 2 kg', priceCents: 123456 },
@@ -95,10 +95,10 @@ test('nėra horizontalaus slinkimo 390 px pločio ekrane (visi puslapiai)', asyn
   }
 });
 
-test.describe('pagrindinis puslapis telefone (375×812)', () => {
+test.describe('home page on a phone (375×812)', () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
-  test('vienas langas: be skirtukų, pirmos prekės nuotrauka matoma be slinkimo', async ({
+  test('one window: no tabs, the first item image is visible without scrolling', async ({
     page,
   }) => {
     const products = await Promise.all(
@@ -113,12 +113,12 @@ test.describe('pagrindinis puslapis telefone (375×812)', () => {
     await expect(page.getByRole('navigation', { name: 'Vykstantys pardavimai' })).toHaveCount(0);
     const image = page.locator('.product-card .product-image').first();
     const box = await image.boundingBox();
-    expect(box, 'pirmos prekės nuotrauka').not.toBeNull();
-    expect(box!.y, 'nuotraukos viršus pirmame ekrane').toBeLessThan(812 - 24);
+    expect(box, 'first item image').not.toBeNull();
+    expect(box!.y, 'image top on the first screen').toBeLessThan(812 - 24);
     await expectNoHorizontalScroll(page);
   });
 
-  test('keli langai: skirtukai vienoje slenkamoje eilutėje, perjungia langą', async ({ page }) => {
+  test('several windows: tabs in one scrollable row, switching the window', async ({ page }) => {
     const cake = await createProduct(`Macarons rinkinys ${Date.now()}`);
     const titles = [`${LONG} pirmas`, 'Kalėdinis pardavimas', 'Naujųjų metų rinkiniai'];
     const first = await openWindow([{ product: cake }], titles[0]);
@@ -131,7 +131,7 @@ test.describe('pagrindinis puslapis telefone (375×812)', () => {
     const tops = await tabs.evaluateAll((links) =>
       links.map((l) => Math.round(l.getBoundingClientRect().top)),
     );
-    expect(new Set(tops).size, 'skirtukai vienoje eilutėje').toBe(1);
+    expect(new Set(tops).size, 'tabs on one row').toBe(1);
     await expectNoHorizontalScroll(page);
 
     await page.goto(`${env.webUrl}/?langas=${second.id}`);

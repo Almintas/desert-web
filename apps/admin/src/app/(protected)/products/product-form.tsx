@@ -31,32 +31,32 @@ import { attachImageAction, getUploadSignatureAction } from './image-actions';
 import { imageFileError, MAX_MB, UploadError, uploadToCloudinary } from './image-upload';
 
 interface VariantRow {
-  /** React key (stabilus net pašalinus eilutę). */
+  /** React key (stable even after a row is removed). */
   key: string;
-  /** Esamo varianto ID; naujiems tuščias. */
+  /** The existing variant ID; empty for new ones. */
   id: string;
   name: string;
   price: string;
 }
 
-/** Naujam produktui pasirinkta, bet dar neįkelta nuotrauka. */
+/** An image selected for a new product but not uploaded yet. */
 interface PendingImage {
   key: string;
   file: File;
-  /** blob: URL peržiūrai (HEIC naršyklės dažnai neparodo, tada rodomas tik pavadinimas). */
+  /** blob: URL for the preview (browsers often do not show HEIC, then only the name is shown). */
   previewUrl: string;
 }
 
-/** Nuotraukų įkėlimas sukūrus produktą. */
+/** Image upload after the product is created. */
 interface UploadPhase {
-  /** Kelinta nuotrauka keliama (nuo 1). */
+  /** Which image is being uploaded (from 1). */
   current: number;
   total: number;
   percent: number;
 }
 
 interface Props {
-  /** null: naujas produktas. */
+  /** null: a new product. */
   productId: string | null;
   initial?: ProductFormInitial;
   categories: string[];
@@ -72,7 +72,7 @@ function FieldError({ message, id }: { message?: string; id?: string }) {
   ) : null;
 }
 
-/** Neblokuojantys rašybos įspėjimai (productTextWarnings): reikšmė nekeičiama. */
+/** Non-blocking spelling warnings (productTextWarnings): the value is not changed. */
 function TextWarnings({ value }: { value: string }) {
   const warnings = productTextWarnings(value);
   if (warnings.length === 0) return null;
@@ -98,7 +98,7 @@ export function ProductForm({ productId, initial, categories }: Props) {
   const [name, setName] = useState(initial?.name ?? '');
   const [category, setCategory] = useState(initial?.category ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
-  // Seni laisvo teksto alergenai: atpažinti iš karto pažymimi, kiti parodomi įspėjime.
+  // Old free-text allergens: recognized ones are checked right away, others are shown in a warning.
   const legacy = migrateAllergens(initial?.allergens ?? []);
   const [allergens, setAllergens] = useState<ReadonlySet<AllergenCode>>(
     () =>
@@ -127,7 +127,7 @@ export function ProductForm({ productId, initial, categories }: Props) {
       {ALLERGEN_LABELS[code]}
     </label>
   );
-  // eslint-disable-next-line react-hooks/refs -- eilučių raktų skaitiklis; lazy initializer vykdomas tik pirmo render metu
+  // eslint-disable-next-line react-hooks/refs -- row key counter; the lazy initializer runs only on the first render
   const [variants, setVariants] = useState<VariantRow[]>(() =>
     initial
       ? initial.variants.map((v) => ({
@@ -152,9 +152,9 @@ export function ProductForm({ productId, initial, categories }: Props) {
   );
   const busy = pending || uploadPhase !== null || Boolean(state.createdId);
 
-  // blob: URL'ai atlaisvinami, kai komponentas dingsta (pašalinus nuotrauką, iškart).
+  // blob: URLs are released when the component goes away (when an image is removed, right away).
   const imagesRef = useRef(images);
-  // eslint-disable-next-line react-hooks/refs -- „latest ref“: naujausi blob URL'ai atlaisvinimui unmount metu
+  // eslint-disable-next-line react-hooks/refs -- "latest ref": the latest blob URLs to release on unmount
   imagesRef.current = images;
   useEffect(
     () => () => {
@@ -165,7 +165,7 @@ export function ProductForm({ productId, initial, categories }: Props) {
 
   function onImagesSelected(event: ChangeEvent<HTMLInputElement>) {
     const files = [...(event.target.files ?? [])];
-    event.target.value = ''; // tą patį failą vėl galima pasirinkti
+    event.target.value = ''; // the same file can be selected again
     const errorsNow: string[] = [];
     const added: PendingImage[] = [];
     let slots = PRODUCT_IMAGE_MAX_COUNT - images.length;
@@ -204,8 +204,8 @@ export function ProductForm({ productId, initial, categories }: Props) {
     });
   }
 
-  // Produktas sukurtas: įkeliam pasirinktas nuotraukas po vieną ir einam į jo puslapį.
-  // Vieno failo klaida kitų nesustabdo; nepavykusias galima pridėti produkto puslapyje.
+  // The product is created: we upload the selected images one by one and go to its page.
+  // One file's error does not stop the others; the failed ones can be added on the product page.
   useEffect(() => {
     const createdId = state.createdId;
     if (!createdId || uploadStarted.current === createdId) return;
@@ -231,7 +231,7 @@ export function ProductForm({ productId, initial, categories }: Props) {
           }
         }
       } catch {
-        // Ryšio su serveriu klaida: likusios nuotraukos lieka neįkeltos.
+        // A connection error to the server: the remaining images stay not uploaded.
       }
       const failed = queue.length - uploaded;
       const query = failed > 0 ? `created=1&imageErrors=${failed}` : 'created=1';
@@ -243,8 +243,8 @@ export function ProductForm({ productId, initial, categories }: Props) {
     setVariants((rows) => rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   }
 
-  // Valdomi laukai + rankinis dispatch: React automatiškai neišvalo formos po veiksmo,
-  // todėl įvestos reikšmės lieka, jei serveris grąžina klaidą.
+  // Controlled fields + a manual dispatch: React does not reset the form automatically after an action,
+  // so the entered values stay if the server returns an error.
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
@@ -532,7 +532,7 @@ export function ProductForm({ productId, initial, categories }: Props) {
             value={minQuantity}
             onChange={(e) => setMinQuantity(e.target.value)}
             inputMode="numeric"
-            // readOnly, ne disabled: išjungus reikšmė vis tiek siunčiama ir neprarandama.
+            // readOnly, not disabled: when turned off the value is still sent and not lost.
             readOnly={!specialEnabled}
             aria-invalid={Boolean(errors['specialOrder.minQuantity'])}
           />

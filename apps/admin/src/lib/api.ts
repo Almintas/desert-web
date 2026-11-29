@@ -1,8 +1,8 @@
 import 'server-only';
 
 /**
- * API adresas. Tik serveryje: naršyklė admin veiksmams į API nesikreipia,
- * tai daro admin Next.js serveris su sesijos tokenu iš savo cookie.
+ * The API address. Server only: the browser does not call the API for admin actions,
+ * the admin Next.js server does it with the session token from its cookie.
  */
 export const API_URL = process.env.API_URL ?? 'http://localhost:4000';
 
@@ -15,19 +15,19 @@ export class ApiError extends Error {
   constructor(
     public readonly status: number,
     message: string,
-    /** Visas klaidos atsakymo body (pvz., `code`, `issues`), jei API grąžino JSON. */
+    /** The whole error response body (e.g. `code`, `issues`), if the API returned JSON. */
     public readonly body: unknown = null,
   ) {
     super(message);
   }
 
-  /** Klaidos kodas iš API (pvz., SLUG_TAKEN), jei yra. */
+  /** The error code from the API (e.g. SLUG_TAKEN), if any. */
   get code(): string | undefined {
     const code = (this.body as { code?: unknown } | null)?.code;
     return typeof code === 'string' ? code : undefined;
   }
 
-  /** ZodValidationPipe klaidos (400), jei yra. */
+  /** ZodValidationPipe errors (400), if any. */
   get issues(): ApiIssue[] {
     const issues = (this.body as { issues?: unknown } | null)?.issues;
     return Array.isArray(issues)
@@ -50,12 +50,12 @@ function messageFrom(body: unknown, status: number): string {
 export interface ApiRequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
-  /** Admino sesijos tokenas (Authorization: Bearer). */
+  /** The admin session token (Authorization: Bearer). */
   token?: string;
   headers?: Record<string, string>;
 }
 
-/** Kreipinys į API. Ne 2xx atsakymas virsta ApiError su API (lietuvišku) pranešimu. */
+/** A call to the API. A non-2xx response becomes an ApiError with the API's (Lithuanian) message. */
 export async function apiFetch<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json', ...options.headers };
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';

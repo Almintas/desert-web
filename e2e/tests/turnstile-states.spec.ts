@@ -13,10 +13,10 @@ import {
 import type { FakeWidgetOptions } from '../support/fake-turnstile.mjs';
 
 /**
- * Turnstile valdiklio būsenos užsakymo formoje. Valdiklis pakeičiamas scenarijumi
- * (scriptTurnstile), todėl testai vienodi ir su tikru Cloudflare, ir be jo.
+ * Turnstile widget states in the order form. The widget is replaced with a scenario
+ * (scriptTurnstile), so the tests are the same with and without the real Cloudflare.
  */
-test.describe('Turnstile būsenos užsakymo formoje', () => {
+test.describe('Turnstile states in the order form', () => {
   async function openCheckout(page: Page, options: FakeWidgetOptions) {
     await scriptTurnstile(page, options);
     const cake = await createProduct(`Turnstile būsenos ${Date.now()}`);
@@ -29,7 +29,7 @@ test.describe('Turnstile būsenos užsakymo formoje', () => {
 
   const status = (page: Page) => page.locator('.turnstile-status');
 
-  test('praeina: „Tikriname…“, tada „Patvirtinta“ ir mygtukas įjungiamas', async ({ page }) => {
+  test('passes: "Tikriname…", then "Patvirtinta" and the button is enabled', async ({ page }) => {
     await openCheckout(page, { mode: 'pass', delayMs: 2500 });
     await expect(status(page)).toHaveText('Tikriname, ar esate ne robotas…');
     await expect(submitButton(page)).toBeDisabled();
@@ -38,7 +38,7 @@ test.describe('Turnstile būsenos užsakymo formoje', () => {
     await expect(submitButton(page)).toBeEnabled();
   });
 
-  test('reikia paspaudimo: prašoma pažymėti langelį, po to patvirtinta', async ({ page }) => {
+  test('click required: asks to check the box, then confirmed', async ({ page }) => {
     await openCheckout(page, { mode: 'interactive' });
     await expect(status(page)).toHaveText('Pažymėkite langelį, kad galėtumėte užsakyti.');
     await expect(submitButton(page)).toBeDisabled();
@@ -48,7 +48,7 @@ test.describe('Turnstile būsenos užsakymo formoje', () => {
     await expect(submitButton(page)).toBeEnabled();
   });
 
-  test('klaida: pranešimas ir „Bandyti dar kartą“ perkrauna valdiklį', async ({ page }) => {
+  test('error: a notice and "Bandyti dar kartą" reloads the widget', async ({ page }) => {
     await openCheckout(page, { mode: 'pass', failTimes: 1 });
     await expect(status(page)).toContainText(
       'Nepavyko patikrinti. Atnaujinkite puslapį arba pabandykite kitą naršyklę.',
@@ -60,14 +60,14 @@ test.describe('Turnstile būsenos užsakymo formoje', () => {
     await expect(submitButton(page)).toBeEnabled();
   });
 
-  test('naršyklė nepalaikoma: rodomas klaidos pranešimas', async ({ page }) => {
+  test('browser not supported: an error notice is shown', async ({ page }) => {
     await openCheckout(page, { mode: 'unsupported' });
     await expect(status(page)).toContainText('Nepavyko patikrinti.');
     await expect(page.getByRole('button', { name: 'Bandyti dar kartą' })).toBeVisible();
     await expect(submitButton(page)).toBeDisabled();
   });
 
-  test('tokenas pasibaigė: tikrinama iš naujo automatiškai', async ({ page }) => {
+  test('token expired: re-checked automatically', async ({ page }) => {
     await openCheckout(page, { mode: 'pass', delayMs: 1500 });
     await expect(status(page)).toHaveText('✓ Patvirtinta');
 

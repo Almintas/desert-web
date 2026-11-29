@@ -20,7 +20,7 @@ export function LoginForm() {
           defaultValue={state.email}
         />
       </label>
-      {/* Atskiras label (ne apgaubiantis): mygtuko tekstas nepatenka į lauko pavadinimą. */}
+      {/* A separate label (not a wrapping one): the button text does not end up in the field name. */}
       <div className="field">
         <label htmlFor={passwordId}>Slaptažodis</label>
         <span className="password-field">

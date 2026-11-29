@@ -13,7 +13,7 @@ import { getSessionToken } from '@/lib/session';
 
 export type ImageActionResult =
   | { ok: true; images: AdminProductImageDto[] }
-  /** `images`: dabartinės nuotraukos, jei jas pavyko gauti po klaidos (sąrašui atnaujinti). */
+  /** `images`: the current images, if they could be loaded after an error (to refresh the list). */
   | { ok: false; error: string; code?: string; images?: AdminProductImageDto[] };
 
 export type SignatureActionResult =
@@ -21,7 +21,7 @@ export type SignatureActionResult =
 
 const NETWORK_ERROR = 'Nepavyko susisiekti su serveriu. Bandyk vėliau.';
 
-/** Kodai, po kurių sąrašas naršyklėje gali būti pasenęs: grąžinam naujausią. */
+/** Codes after which the list in the browser may be stale: we return the latest one. */
 const RESYNC_CODES = new Set([
   'IMAGE_NOT_FOUND',
   'IMAGE_SET_MISMATCH',
@@ -52,7 +52,7 @@ async function failure(error: unknown, productId: string, token: string) {
   return { ok: false as const, error: error.message, code: error.code, images };
 }
 
-/** Pasirašyti parametrai tiesioginiam įkėlimui į Cloudinary (paslaptis lieka API). */
+/** Signed parameters for a direct upload to Cloudinary (the secret stays in the API). */
 export async function getUploadSignatureAction(): Promise<SignatureActionResult> {
   const token = await adminToken();
   try {
@@ -70,7 +70,7 @@ export async function getUploadSignatureAction(): Promise<SignatureActionResult>
   }
 }
 
-/** Perduoda Cloudinary atsakymą API (ten tikrinamas parašas, katalogas ir limitas). */
+/** Passes the Cloudinary response to the API (it checks the signature, folder and limit). */
 export async function attachImageAction(
   productId: string,
   upload: AttachProductImageInput,

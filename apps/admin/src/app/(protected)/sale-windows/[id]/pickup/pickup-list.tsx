@@ -12,12 +12,12 @@ import { PAYMENT_STATUS_LABELS } from '../../../orders/labels';
 import { OrderStatusBadge } from '../../../orders/status-badge';
 import { completePickupAction, type PickupActionState } from './actions';
 
-/** Paieškai: mažosios raidės be diakritikų („sarune“ randa „Šarūnė“). */
+/** For search: lowercase without diacritics ("sarune" finds "Šarūnė"). */
 function fold(value: string): string {
   return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
-/** Telefono skaitmenys tarptautiniu formatu: „8 612…“ ir „+370 612…“ sutampa. */
+/** Phone digits in the international format: "8 612…" and "+370 612…" match. */
 function phoneDigits(value: string): string {
   const digits = value.replace(/\D/g, '');
   return digits.startsWith('8') ? `370${digits.slice(1)}` : digits;
@@ -100,7 +100,7 @@ export function PickupList({
 }: {
   orders: AdminPickupOrderDto[];
   windowId: string;
-  /** Rodomos visų dienų eilutės: prie kiekvienos jos atsiėmimo diena. */
+  /** Rows of all days are shown: each with its pickup day. */
   showDate?: boolean;
   emptyText?: string;
 }) {
@@ -217,7 +217,7 @@ export function PickupList({
                 {o.status === 'completed' ? <span className="done-mark">Atsiėmė ✓</span> : null}
               </div>
               {o.status === 'completed' ? null : (
-                // key: pasikeitus būsenai patvirtinimo būsena išvaloma.
+                // key: when the status changes the confirmation state is reset.
                 <CompleteButton key={o.status} order={o} windowId={windowId} />
               )}
             </li>
@@ -225,7 +225,7 @@ export function PickupList({
         </ul>
       )}
 
-      {/* Spausdinimui: visi neatšaukti užsakymai (atsiimti pažymėti ✓). */}
+      {/* For printing: all non-cancelled orders (picked up ones marked ✓). */}
       <table className="pickup-print print-only">
         <thead>
           <tr>

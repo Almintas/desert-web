@@ -16,8 +16,8 @@ const NAV = [
 
 export default async function ProtectedLayout({ children }: { children: ReactNode }) {
   const admin = await requireAdmin();
-  // Naujų specialių užsakymų skaičius (layout'as perpiešiamas ne kiekvienos navigacijos metu,
-  // todėl skaičius atsinaujina perkrovus ar po veiksmo su redirect).
+  // The number of new special orders (the layout is not re-rendered on every navigation,
+  // so the number updates on reload or after an action with a redirect).
   const requestedCount = await fetchRequestedCount();
 
   return (

@@ -12,10 +12,10 @@ import {
 } from './support';
 
 /**
- * Projektas „turnstile-fail“: API paleistas su Cloudflare „visada atmeta“ secret
- * (2x0000000000000000000000000000000AA), o valdiklis duoda testinį tokeną (site key 1x…AA).
+ * The "turnstile-fail" project: the API is started with the Cloudflare "always fails" secret
+ * (2x0000000000000000000000000000000AA), and the widget gives a test token (site key 1x…AA).
  */
-test('Turnstile atmeta tokeną: rodomas pranešimas, užsakymas nesukuriamas', async ({ page }) => {
+test('Turnstile rejects the token: a notice is shown, no order is created', async ({ page }) => {
   const cake = await createProduct(`Turnstile tortas ${Date.now()}`);
   const w = await openWindow([{ product: cake, quantity: 10 }]);
 
@@ -33,6 +33,6 @@ test('Turnstile atmeta tokeną: rodomas pranešimas, užsakymas nesukuriamas', a
   expect(await findOrders(who.email)).toHaveLength(0);
   expect((await getWindow(w.id)).items[0]!.quantityAvailable).toBe(10);
 
-  // Valdiklis perkrautas: gautas naujas tokenas, galima bandyti dar kartą.
+  // The widget is reloaded: a new token is received, it can be tried again.
   await expect(submitButton(page)).toBeEnabled();
 });

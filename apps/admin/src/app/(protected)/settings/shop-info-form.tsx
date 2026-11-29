@@ -74,7 +74,7 @@ function Field({
   );
 }
 
-/** Formos reikšmės pagal lauko vardą („shop.seller.name“ ir t. t.). */
+/** Form values by field name ("shop.seller.name" etc.). */
 function flatten(info: ShopInfo): Record<string, string> {
   return Object.fromEntries(
     Object.entries(info).flatMap(([group, fields]) =>
@@ -84,8 +84,8 @@ function flatten(info: ShopInfo): Record<string, string> {
 }
 
 /**
- * Parduotuvės informacija: pardavėjo duomenys, socialiniai tinklai ir pagrindinio puslapio
- * tekstai. Valdomi laukai: po klaidos įvestos reikšmės lieka (React formą po veiksmo išvalytų).
+ * Shop info: seller details, social networks and home page
+ * texts. Controlled fields: after an error the entered values stay (React would reset the form after an action).
  */
 export function ShopInfoForm({ initial, canEdit }: { initial: ShopInfo; canEdit: boolean }) {
   const [state, dispatch, pending] = useActionState<SettingsFormState, FormData>(

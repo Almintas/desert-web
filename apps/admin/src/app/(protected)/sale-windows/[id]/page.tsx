@@ -58,7 +58,7 @@ export default async function SaleWindowPage({
 
       <PickupDatesWarning saleWindow={w} />
 
-      {/* key: po veiksmo (redirect į tą patį puslapį) patvirtinimo būsena išvaloma. */}
+      {/* key: after an action (redirect to the same page) the confirmation state is reset. */}
       <WindowActions key={w.updatedAt} saleWindow={w} />
 
       <dl className="summary">

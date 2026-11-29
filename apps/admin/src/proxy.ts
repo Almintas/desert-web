@@ -2,8 +2,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { SESSION_COOKIE } from '@/lib/session-cookie';
 
 /**
- * Optimistinis nukreipimas: be sesijos cookie iškart į /login.
- * Tai NE autorizacija: cookie galiojimą tikrina requireAdmin() (lib/dal.ts) per API.
+ * An optimistic redirect: without a session cookie straight to /login.
+ * This is NOT authorization: the cookie validity is checked by requireAdmin() (lib/dal.ts) via the API.
  */
 export function proxy(request: NextRequest) {
   if (!request.cookies.has(SESSION_COOKIE)) {
@@ -14,7 +14,7 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Viskas, išskyrus prisijungimą, cookie valymą ir statinius failus.
+    // Everything except login, clearing the cookie and static files.
     '/((?!login|auth/clear|_next/static|_next/image|favicon.ico|robots.txt).*)',
   ],
 };

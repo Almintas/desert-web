@@ -16,7 +16,7 @@ function integer(formData: FormData, key: string): number {
   return /^\d+$/.test(raw) ? Number(raw) : Number.NaN;
 }
 
-/** Specialių užsakymų nustatymai. Keisti gali tik owner (API dar kartą tikrina: 403). */
+/** Special order settings. Only the owner can change them (the API checks again: 403). */
 export async function saveSettingsAction(
   _prev: SettingsFormState,
   formData: FormData,
@@ -63,7 +63,7 @@ function text(formData: FormData, key: string): string {
   return typeof value === 'string' ? value : '';
 }
 
-/** Parduotuvės informacija (pardavėjas, soc. tinklai, tekstai). Tik owner (API tikrina: 403). */
+/** Shop info (seller, social networks, texts). Owner only (the API checks: 403). */
 export async function saveShopInfoAction(
   _prev: SettingsFormState,
   formData: FormData,
@@ -116,7 +116,7 @@ export async function saveShopInfoAction(
   redirect('/settings?done=shop#shop');
 }
 
-/** Atsiėmimo vieta ir laikas (bendri visiems langams). Tik owner (API tikrina: 403). */
+/** Pickup location and time (shared by all windows). Owner only (the API checks: 403). */
 export async function savePickupAction(
   _prev: SettingsFormState,
   formData: FormData,

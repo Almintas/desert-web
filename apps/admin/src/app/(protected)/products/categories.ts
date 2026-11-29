@@ -1,6 +1,6 @@
 import type { AdminProductDto } from '@desert-web/shared';
 
-/** Unikalios esamų produktų kategorijos (pasiūlymams formoje), lietuviška abėcėle. */
+/** Unique categories of existing products (suggestions in the form), in Lithuanian alphabetical order. */
 export function categoriesOf(products: AdminProductDto[]): string[] {
   return [...new Set(products.map((p) => p.category))].sort((a, b) => a.localeCompare(b, 'lt'));
 }

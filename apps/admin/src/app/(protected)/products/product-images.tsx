@@ -22,7 +22,7 @@ interface UploadItem {
   key: string;
   name: string;
   status: UploadStatus;
-  /** 0..100, kol keliama į Cloudinary. */
+  /** 0..100 while uploading to Cloudinary. */
   progress: number;
   error?: string;
 }
@@ -62,18 +62,18 @@ export function ProductImages({
     setUploads((list) => list.map((u) => (u.key === key ? { ...u, ...patch } : u)));
   }
 
-  /** Atnaujina sąrašą iš serverio atsakymo (ir po klaidos, jei serveris grąžino naujausią). */
+  /** Refreshes the list from the server response (also after an error, if the server returned the latest one). */
   function applyResult(result: ImageActionResult) {
     if (result.images) setImages(result.images);
   }
 
   async function onFilesSelected(event: ChangeEvent<HTMLInputElement>) {
     const files = [...(event.target.files ?? [])];
-    event.target.value = ''; // tą patį failą vėl galima pasirinkti
+    event.target.value = ''; // the same file can be selected again
     if (files.length === 0) return;
     setError(null);
 
-    // Patikrinimai naršyklėje: tipas, dydis, laisvos vietos.
+    // Checks in the browser: type, size, free slots.
     let slots = remaining;
     const items: (UploadItem & { file: File })[] = files.map((file) => {
       const key = `upload-${keySeq.current++}`;
@@ -104,7 +104,7 @@ export function ProductImages({
       return;
     }
 
-    // Po vieną: vieno failo klaida kitų nesustabdo.
+    // One at a time: one file's error does not stop the others.
     for (const item of queue) {
       try {
         patchUpload(item.key, { status: 'uploading' });
@@ -172,7 +172,7 @@ export function ProductImages({
           {images.map((image, index) => (
             <li key={image.id} className="image-tile">
               <div className="image-frame">
-                {/* Paprastas img, ne next/image: dydį ir formatą parenka Cloudinary (f_auto). */}
+                {/* A plain img, not next/image: Cloudinary picks the size and format (f_auto). */}
                 <img
                   src={cloudinaryImageUrl(image.url, { width: 320, height: 320 })}
                   alt={`${productName}, nuotrauka ${index + 1}`}

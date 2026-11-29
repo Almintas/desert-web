@@ -1,7 +1,7 @@
 import { addToCart, createProduct, env, expect, openWindow, test } from './support';
 
-test.describe('Pirkimo taisyklės ir privatumas', () => {
-  test('poraštėje nuorodos; taisyklės ir privatumas su teisiniais skyriais', async ({ page }) => {
+test.describe('Terms of purchase and privacy', () => {
+  test('links in the footer; the terms and privacy pages with legal sections', async ({ page }) => {
     await page.goto(`${env.webUrl}/privatumas`);
     const footer = page.locator('.site-footer');
     await expect(footer.getByRole('link', { name: 'Privatumas' })).toBeVisible();
@@ -24,11 +24,11 @@ test.describe('Pirkimo taisyklės ir privatumas', () => {
       'href',
       'https://vvtat.lt',
     );
-    // ES ginčų sprendimo internetu platforma uždaryta 2025 m.: nuorodos nėra.
+    // The EU online dispute resolution platform was closed in 2025: no link.
     await expect(page.locator('a[href*="ec.europa.eu/consumers/odr"]')).toHaveCount(0);
   });
 
-  test('užsakymo formoje sutikimas su taisyklėmis ir nuoroda', async ({ page }) => {
+  test('consent to the terms and a link in the order form', async ({ page }) => {
     const cake = await createProduct(`Taisyklių tortas ${Date.now()}`);
     const w = await openWindow([{ product: cake, quantity: 5 }]);
     await page.goto(env.webUrl);
