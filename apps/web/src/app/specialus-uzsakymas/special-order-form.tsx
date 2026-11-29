@@ -25,6 +25,7 @@ import { AllergenLine } from '@/components/allergens';
 import { type ContactField, ContactFields } from '@/components/contact-fields';
 import { ProductImage } from '@/components/product-image';
 import { preloadTurnstile, Turnstile, type TurnstileHandle } from '@/components/turnstile';
+import { PRIVACY_PATH, TERMS_PATH } from '@/lib/legal';
 import { plural } from '@/lib/format';
 import { forgetRequestId, getRequestId, resetRequestId } from '@/lib/request-id';
 import {
@@ -407,8 +408,9 @@ export function SpecialOrderForm({
           showStatus={!done && !disabled}
         />
         <p className="privacy-line">
-          Jūsų duomenis naudosime tik šiai užklausai įvykdyti ir susisiekti dėl jos.{' '}
-          <Link href="/privatumas">Privatumas</Link>
+          Pateikdami užklausą sutinkate su <Link href={TERMS_PATH}>pirkimo taisyklėmis</Link>. Jūsų
+          duomenis naudosime tik šiai užklausai įvykdyti ir susisiekti dėl jos.{' '}
+          <Link href={PRIVACY_PATH}>Privatumas</Link>
         </p>
         <button
           type="submit"

@@ -29,6 +29,7 @@ import { ContactFields } from '@/components/contact-fields';
 import { ProductImage } from '@/components/product-image';
 import { Stepper } from '@/components/stepper';
 import { preloadTurnstile, Turnstile, type TurnstileHandle } from '@/components/turnstile';
+import { PRIVACY_PATH, TERMS_PATH } from '@/lib/legal';
 import { adjustCart, giftWrapQuantityOf, maxQuantity, removeGiftWrap } from '@/lib/cart-logic';
 import { clearCart, useCart } from '@/lib/cart-store';
 import { formatDateTime } from '@/lib/format';
@@ -449,8 +450,9 @@ export function CheckoutForm({
             showStatus={!done && !closed}
           />
           <p className="privacy-line">
-            Jūsų duomenis naudosime tik šiam užsakymui įvykdyti ir susisiekti dėl atsiėmimo.{' '}
-            <Link href="/privatumas">Privatumas</Link>
+            Užsakydami sutinkate su <Link href={TERMS_PATH}>pirkimo taisyklėmis</Link>. Jūsų
+            duomenis naudosime tik šiam užsakymui įvykdyti ir susisiekti dėl atsiėmimo.{' '}
+            <Link href={PRIVACY_PATH}>Privatumas</Link>
           </p>
           <button
             type="submit"

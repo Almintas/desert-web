@@ -63,6 +63,7 @@ test('nėra horizontalaus slinkimo 390 px pločio ekrane (visi puslapiai)', asyn
     '/specialus-uzsakymas',
     `/specialus-uzsakymas/${specialAccessToken}`,
     '/privatumas',
+    '/taisykles',
     '/nera-tokio',
   ]) {
     await page.goto(`${env.webUrl}${path}`);

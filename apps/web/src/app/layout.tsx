@@ -11,6 +11,7 @@ import {
 import { HeaderCart } from '@/components/header-cart';
 import { SocialLinks } from '@/components/social-links';
 import { Wordmark } from '@/components/wordmark';
+import { PRIVACY_PATH, TERMS_PATH } from '@/lib/legal';
 import { SHOP_DESCRIPTION } from '@/lib/shop';
 import { siteUrl } from '@/lib/site-url';
 import { getShopInfo } from '@/lib/shop-info';
@@ -115,8 +116,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               ) : null}
             </p>
             <SocialLinks links={social} />
-            <p>
-              <Link href="/privatumas">Privatumas</Link>
+            <p className="footer-links">
+              <Link href={TERMS_PATH}>Pirkimo taisyklės</Link>
+              <span aria-hidden="true"> · </span>
+              <Link href={PRIVACY_PATH}>Privatumas</Link>
             </p>
           </div>
         </footer>

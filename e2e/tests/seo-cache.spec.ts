@@ -14,6 +14,7 @@ test.describe('SEO ir talpykla', () => {
     expect(sitemap.status()).toBe(200);
     const xml = await sitemap.text();
     expect(xml).toContain('/privatumas</loc>');
+    expect(xml).toContain('/taisykles</loc>');
     expect(xml).not.toContain('/uzsakymas');
   });
 
