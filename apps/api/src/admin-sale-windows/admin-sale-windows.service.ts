@@ -42,7 +42,7 @@ const hasOrders = (message: string) => windowError(ConflictException, 'WINDOW_HA
 const pickupDateRequired = (message: string) =>
   windowError(ConflictException, 'PICKUP_DATE_REQUIRED', message);
 
-/** Kiekviena atsiėmimo diena ne ankstesnė už uždarymo dieną (Vilniaus kalendorius). */
+/** Each pickup day is not earlier than the closing day (Vilnius calendar). */
 function assertPickupDatesAfterClose(pickupDates: readonly string[], closesAt: Date): void {
   const early = pickupDateBeforeClose(pickupDates, closesAt);
   if (!early) return;
@@ -55,7 +55,7 @@ function assertPickupDatesAfterClose(pickupDates: readonly string[], closesAt: D
   );
 }
 
-/** Paskelbtas langas turi turėti bent vieną atsiėmimo dieną, ir visos turi tikti. */
+/** A published window must have at least one pickup day, and all of them must be valid. */
 function assertPublishable(pickupDates: readonly string[], closesAt: Date): void {
   if (pickupDates.length === 0) {
     throw pickupDateRequired(
@@ -70,11 +70,11 @@ const NOT_CANCELLED = { $ne: 'cancelled' } as const;
 const MINUTE_MS = 60_000;
 
 /**
- * Admin forma laikus siunčia minutės tikslumu (datetime-local), o „Atidaryti dabar“ /
- * „Uždaryti dabar“ juos išsaugo su sekundėmis. Jei pateiktas laikas lygus išsaugotam,
- * nukirptam iki minutės, laikom, kad jis nekeistas, ir paliekam išsaugotą (su sekundėmis).
- * Kitaip nepakeistas langas „pasislinktų“ atgal iki minutės pradžios: pvz., ką tik
- * atidarytas langas „atsidarytų“ anksčiau, nei buvo atidarytas iš tikrųjų.
+ * The admin form sends times with minute precision (datetime-local), while "Atidaryti dabar" /
+ * "Uždaryti dabar" save them with seconds. If the submitted time equals the saved one
+ * truncated to the minute, we treat it as unchanged and keep the saved one (with seconds).
+ * Otherwise an unchanged window would "shift" back to the start of the minute: e.g. a window
+ * that was just opened would "open" earlier than it actually did.
  */
 function keepStoredSeconds(input: AdminSaleWindowInput, stored: SaleWindow): AdminSaleWindowInput {
   const keep = (submitted: Date, prev: Date): Date =>
@@ -82,7 +82,7 @@ function keepStoredSeconds(input: AdminSaleWindowInput, stored: SaleWindow): Adm
 
   let opensAt = keep(input.opensAt, stored.opensAt);
   let closesAt = keep(input.closesAt, stored.closesAt);
-  // Teoriškai išsaugotos sekundės galėtų sugadinti eiliškumą: tada imam pateiktus laikus.
+  // In theory the saved seconds could break the ordering: then we take the submitted times.
   if (closesAt <= opensAt) ({ opensAt, closesAt } = input);
 
   return { ...input, opensAt, closesAt };
@@ -97,7 +97,7 @@ export class AdminSaleWindowsService {
     @InjectModel(Order.name) private readonly orderModel: Model<Order>,
   ) {}
 
-  /** Visi langai, naujausias opensAt pirmas. */
+  /** All windows, newest opensAt first. */
   async findAll(): Promise<AdminSaleWindowDto[]> {
     const windows = await this.saleWindowModel
       .find()
@@ -114,7 +114,7 @@ export class AdminSaleWindowsService {
     return (await this.toDtos([w]))[0]!;
   }
 
-  /** Naujas langas visada kuriamas kaip juodraštis. */
+  /** A new window is always created as a draft. */
   async create(input: AdminSaleWindowInput): Promise<AdminSaleWindowDto> {
     const created = await this.connection.transaction((s) => this.createInSession(input, s));
     return (await this.toDtos([created]))[0]!;
@@ -141,17 +141,17 @@ export class AdminSaleWindowsService {
   }
 
   /**
-   * Pilnas atnaujinimas. Prekės suporuojamos pagal variantId:
-   * - nauja prekė: quantityAvailable = quantityTotal;
-   * - esama: quantityAvailable keičiamas tiek pat, kiek quantityTotal (parduotas kiekis
-   *   išlieka), o naujas quantityTotal negali būti mažesnis nei parduota;
-   * - išimta: tik jei jos neturi neatšaukti užsakymai.
-   * Kaina (ir dovanų pakavimo kaina bei jungikliai) keičiama laisvai: užsakymai saugo kainos
-   * kopiją, todėl tai veikia tik naujus.
+   * Full update. Items are matched by variantId:
+   * - new item: quantityAvailable = quantityTotal;
+   * - existing: quantityAvailable changes by as much as quantityTotal (the sold quantity
+   *   stays), and the new quantityTotal cannot be less than sold;
+   * - removed: only if no non-cancelled orders contain it.
+   * The price (and the gift wrap price and toggles) can be changed freely: orders keep a copy of the price,
+   * so this affects only new ones.
    *
-   * Lygiagretūs užsakymai: transakcija skaito ir rašo lango dokumentą, o užsakymas
-   * jame mažina quantityAvailable. Abu rašo tą patį dokumentą, todėl vienas gauna
-   * WriteConflict ir kartojamas su naujausiais kiekiais (jokių prarastų atnaujinimų).
+   * Concurrent orders: the transaction reads and writes the window document, while an order
+   * decreases quantityAvailable in it. Both write the same document, so one gets a
+   * WriteConflict and is retried with the latest quantities (no lost updates).
    */
   async update(id: string, input: AdminSaleWindowInput): Promise<AdminSaleWindowDto> {
     if (!objectIdSchema.safeParse(id).success) throw notFound();
@@ -166,7 +166,7 @@ export class AdminSaleWindowsService {
   ): Promise<SaleWindow> {
     const stored = await this.loadEditable(id, session);
     input = keepStoredSeconds(input, stored);
-    // Paskelbtas langas: dienų negalima palikti tuščių, o pakeistas uždarymas tikrinamas.
+    // Published window: the days cannot be left empty, and a changed closing time is checked.
     if (stored.status === 'published') assertPublishable(input.pickupDates, input.closesAt);
     else assertPickupDatesAfterClose(input.pickupDates, input.closesAt);
     await this.assertRemovedPickupDatesUnused(stored, input.pickupDates, session);
@@ -208,8 +208,8 @@ export class AdminSaleWindowsService {
     });
 
     await this.linkProducts(input.items, session);
-    // Fulfillment laukai keičiami po vieną: seni atsiėmimo laukai (pickupLocation ir kt.)
-    // dokumente lieka nepaliesti.
+    // Fulfillment fields are changed one by one: old pickup fields (pickupLocation etc.)
+    // stay untouched in the document.
     const { fulfillment, ...fields } = this.windowFields(input);
     const updated = await this.saleWindowModel
       .findByIdAndUpdate(
@@ -230,7 +230,7 @@ export class AdminSaleWindowsService {
     return updated;
   }
 
-  /** draft -> published. Paskelbti langai gali persidengti. */
+  /** draft -> published. Published windows may overlap. */
   publish(id: string): Promise<AdminSaleWindowDto> {
     return this.mutate(id, async (w, _session, now) => {
       if (w.status !== 'draft') throw invalidStatus('Paskelbti galima tik juodraštį');
@@ -242,7 +242,7 @@ export class AdminSaleWindowsService {
     });
   }
 
-  /** published -> draft, tik jei lange nėra neatšauktų užsakymų. */
+  /** published -> draft, only if the window has no non-cancelled orders. */
   unpublish(id: string): Promise<AdminSaleWindowDto> {
     return this.mutate(id, async (w, session) => {
       if (w.status !== 'published') throw invalidStatus('Langas nėra paskelbtas');
@@ -253,7 +253,7 @@ export class AdminSaleWindowsService {
     });
   }
 
-  /** draft / published -> cancelled, tik jei nėra neatšauktų užsakymų. */
+  /** draft / published -> cancelled, only if there are no non-cancelled orders. */
   cancel(id: string): Promise<AdminSaleWindowDto> {
     return this.mutate(id, async (w, session) => {
       if ((await this.countOrders(w._id, session)) > 0) {
@@ -265,7 +265,7 @@ export class AdminSaleWindowsService {
     });
   }
 
-  /** opensAt = dabar ir paskelbia. */
+  /** opensAt = now, and publishes. */
   openNow(id: string): Promise<AdminSaleWindowDto> {
     return this.mutate(id, async (w, _session, now) => {
       if (getSaleWindowPhase(w, now) === 'open') throw invalidStatus('Langas jau atidarytas');
@@ -277,7 +277,7 @@ export class AdminSaleWindowsService {
     });
   }
 
-  /** closesAt = dabar paskelbtam, šiuo metu atidarytam langui. */
+  /** closesAt = now for a published window that is currently open. */
   closeNow(id: string): Promise<AdminSaleWindowDto> {
     return this.mutate(id, async (w, _session, now) => {
       if (getSaleWindowPhase(w, now) !== 'open') {
@@ -287,7 +287,7 @@ export class AdminSaleWindowsService {
     });
   }
 
-  /** Tik juodraštis be užsakymų. */
+  /** Only a draft without orders. */
   async remove(id: string): Promise<void> {
     if (!objectIdSchema.safeParse(id).success) throw notFound();
     await this.connection.transaction(async (session) => {
@@ -301,8 +301,8 @@ export class AdminSaleWindowsService {
   }
 
   /**
-   * Bendras būsenos veiksmas: transakcijoje perskaito langą, `change` patikrina taisykles
-   * ir grąžina keičiamus laukus. Laikas imamas kiekvieno (galbūt pakartoto) bandymo metu.
+   * Shared status action: reads the window in a transaction, `change` checks the rules
+   * and returns the fields to change. The time is taken at each (possibly retried) attempt.
    */
   private async mutate(
     id: string,
@@ -327,7 +327,7 @@ export class AdminSaleWindowsService {
     return (await this.toDtos([updated]))[0]!;
   }
 
-  /** Langas transakcijoje; atšauktas tik skaitomas. */
+  /** The window in a transaction; a cancelled one is read-only. */
   private async loadEditable(id: string, session: ClientSession): Promise<SaleWindow> {
     const w = await this.saleWindowModel.findById(id).session(session).lean<SaleWindow>().exec();
     if (!w) throw notFound();
@@ -342,9 +342,9 @@ export class AdminSaleWindowsService {
   }
 
   /**
-   * Produktas turi egzistuoti, variantas jam priklausyti, o produktas būti aktyvus.
-   * Archyvuotas produktas leidžiamas tik jei ta prekė lange jau buvo (`existingVariants`):
-   * tokia prekė lieka ir parduodama, kol adminas jos neišima.
+   * The product must exist, the variant must belong to it, and the product must be active.
+   * An archived product is allowed only if that item was already in the window (`existingVariants`):
+   * such an item stays and is sold until the admin removes it.
    */
   private async assertItemsValid(
     items: AdminSaleWindowInput['items'],
@@ -385,15 +385,15 @@ export class AdminSaleWindowsService {
   }
 
   /**
-   * Tikrai pakeičia (ne no-op) kiekvieną lange nurodytą produktą, kad lygiagretus
-   * produkto PUT (AdminProductsService.updateInSession) su šia transakcija konfliktuotų.
+   * Really changes (not a no-op) every product listed in the window, so that a concurrent
+   * product PUT (AdminProductsService.updateInSession) conflicts with this transaction.
    *
-   * Be šito: PUT perskaito langus („variantas nenaudojamas“) ir rašo produktą, o ši
-   * transakcija perskaito produktą („variantas yra“) ir rašo langą. Nė viena nerašo to,
-   * ką skaito kita, todėl abi commit'intų ir langas nurodytų pašalintą variantą (write
-   * skew). Su $inc abi rašo produkto dokumentą: vėlesnė gauna WriteConflict
-   * (TransientTransactionError) ir kartojama, o pakartojus jau mato kitos rezultatą.
-   * Testas: test/admin-sale-windows.concurrency.spec.ts.
+   * Without this: the PUT reads the windows ("variant not used") and writes the product, while this
+   * transaction reads the product ("variant exists") and writes the window. Neither writes what
+   * the other reads, so both would commit and the window would reference a removed variant (write
+   * skew). With $inc both write the product document: the later one gets a WriteConflict
+   * (TransientTransactionError) and is retried, and on retry it already sees the other's result.
+   * Test: test/admin-sale-windows.concurrency.spec.ts.
    */
   private async linkProducts(
     items: AdminSaleWindowInput['items'],
@@ -409,7 +409,7 @@ export class AdminSaleWindowsService {
       .exec();
   }
 
-  /** Šalinamos atsiėmimo dienos negali turėti neatšauktų užsakymų. */
+  /** Pickup days being removed must not have non-cancelled orders. */
   private async assertRemovedPickupDatesUnused(
     stored: SaleWindow,
     pickupDates: readonly string[],
@@ -445,7 +445,7 @@ export class AdminSaleWindowsService {
       .exec();
   }
 
-  /** Kurie iš `variantIds` turi neatšauktų užsakymų šiame lange. */
+  /** Which of `variantIds` have non-cancelled orders in this window. */
   private async orderedVariantIds(
     windowId: Types.ObjectId,
     variantIds: Types.ObjectId[],
@@ -470,9 +470,9 @@ export class AdminSaleWindowsService {
       opensAt: input.opensAt,
       closesAt: input.closesAt,
       fulfillment: { pickupAvailable: f.pickupAvailable, deliveryAvailable: f.deliveryAvailable },
-      // Kaip ir prekių kainos: keičiama bet kada, užsakymai saugo kopiją.
+      // Like item prices: can be changed at any time, orders keep a copy.
       giftWrap: { enabled: input.giftWrap.enabled, priceCents: input.giftWrap.priceCents },
-      // Schema jau surikiavo ir patikrino unikalumą.
+      // The schema has already sorted them and checked uniqueness.
       pickupDates: input.pickupDates,
     };
   }

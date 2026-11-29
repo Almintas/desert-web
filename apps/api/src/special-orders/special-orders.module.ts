@@ -12,7 +12,7 @@ import { SpecialOrdersService } from './special-orders.service';
 @Module({
   imports: [
     MongooseModule.forFeature([{ name: SpecialOrder.name, schema: SpecialOrderSchema }]),
-    ProductsModule, // Product modelis
+    ProductsModule, // Product model
     SettingsModule,
     CountersModule,
     TurnstileModule,
@@ -20,6 +20,6 @@ import { SpecialOrdersService } from './special-orders.service';
   ],
   controllers: [SpecialOrdersController],
   providers: [SpecialOrdersService],
-  exports: [MongooseModule], // SpecialOrder modelis (admin valdymui)
+  exports: [MongooseModule], // SpecialOrder model (for admin management)
 })
 export class SpecialOrdersModule {}

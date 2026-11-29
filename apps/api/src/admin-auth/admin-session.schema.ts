@@ -5,14 +5,14 @@ import { Schema as MongooseSchema, Types } from 'mongoose';
 export class AdminSession {
   _id!: Types.ObjectId;
 
-  /** SHA-256 (hex) nuo sesijos tokeno. Pats tokenas niekur nesaugomas. */
+  /** SHA-256 (hex) of the session token. The token itself is never stored. */
   @Prop({ required: true })
   tokenHash!: string;
 
   @Prop({ type: MongooseSchema.Types.ObjectId, required: true, ref: 'Admin' })
   adminId!: Types.ObjectId;
 
-  /** TTL indeksas ištrina pasibaigusias sesijas (ne iškart, todėl tikrinam ir užklausoje). */
+  /** A TTL index deletes expired sessions (not immediately, so it is also checked on the request). */
   @Prop({ required: true })
   expiresAt!: Date;
 

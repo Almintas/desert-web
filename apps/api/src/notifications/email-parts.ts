@@ -1,8 +1,8 @@
 import { formatPhone, type SellerDetails, sellerDisplayName, SHOP_NAME } from '@desert-web/shared';
 
 /**
- * Bendros laiškų dalys (užsakymų ir specialių užsakymų šablonams): HTML su inline stiliais,
- * be išorinio CSS ir paveikslėlių, ir tekstinė versija.
+ * Shared email parts (for order and special order templates): HTML with inline styles,
+ * no external CSS or images, and a text version.
  */
 
 export interface RenderedEmail {
@@ -19,15 +19,15 @@ const HTML_ESCAPES: Record<string, string> = {
   "'": '&#39;',
 };
 
-/** Kiekviena į HTML įterpiama reikšmė (ypač pirkėjo vardas, pastabos, priežastis) eina per čia. */
+/** Every value inserted into HTML (especially the customer name, notes, reason) goes through here. */
 export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]!);
 }
 
-/** Pastabos ir priežastis gali būti kelių eilučių: escape, tada <br>. */
+/** Notes and the reason can be multi-line: escape, then <br>. */
 export const multiline = (value: string) => escapeHtml(value).replace(/\r?\n/g, '<br>');
 
-/** Antraštėje eilučių lūžių būti negali. */
+/** A header cannot contain line breaks. */
 export const oneLine = (value: string) => value.replace(/[\r\n]+/g, ' ').trim();
 
 export const COLORS = {
@@ -55,7 +55,7 @@ export function layout(options: {
   preheader: string;
   body: string;
   footer: string;
-  /** Užsakymo ar užklausos numeris (DW-2026-0042, SP-2026-0007): nelūžta per brūkšnelį. */
+  /** Order or request number (DW-2026-0042, SP-2026-0007): does not break at the hyphen. */
   number: string;
 }) {
   const number = escapeHtml(options.number);
@@ -98,23 +98,23 @@ export const h1 = (text: string) =>
 export const h2 = (text: string) =>
   `<h2 style="margin:24px 0 8px;font-size:17px;line-height:1.3;color:${COLORS.text};">${escapeHtml(text)}</h2>`;
 
-/** `html` jau turi būti saugus (escape'intas). */
+/** `html` must already be safe (escaped). */
 export const p = (html: string) => `<p style="margin:0 0 12px;">${html}</p>`;
 
-/** Smulkus pilkas paaiškinimas (escape'inamas). */
+/** Small grey explanation (escaped). */
 export const smallNote = (text: string) =>
   `<p style="margin:0 0 12px;font-size:13px;color:${COLORS.muted};">${escapeHtml(text)}</p>`;
 
 export interface ItemLine {
   label: string;
   quantity: number;
-  /** null: eilutė be sumos (pvz., patvirtintos užklausos prekės, kai yra tik galutinė suma). */
+  /** null: a line without an amount (e.g. items of a confirmed request when there is only a final total). */
   amount: string | null;
-  /** Papildoma eilutė po prekės (akcento spalva), pvz., dovanų pakavimas. */
+  /** An extra line after the item (accent color), e.g. gift wrapping. */
   note?: string | null;
 }
 
-/** Sumos eilutė: [etiketė, suma, ar paryškinta]. */
+/** A total row: [label, amount, bold]. */
 export type TotalRow = [string, string, boolean];
 
 export function itemsTableHtml(lines: ItemLine[], totals: TotalRow[]): string {
@@ -133,7 +133,7 @@ export function itemsTableHtml(lines: ItemLine[], totals: TotalRow[]): string {
   const sums = totals
     .map(([label, amount, bold], index) => {
       const weight = bold ? 'font-weight:bold;' : `color:${COLORS.muted};`;
-      // Pirma sumų eilutė atskiriama nuo prekių šiek tiek didesniu tarpu.
+      // The first total row is separated from the items by a slightly larger gap.
       const top = index === 0 ? 10 : 4;
       const bottom = index === totals.length - 1 ? 10 : 4;
       return `<tr>
@@ -148,7 +148,7 @@ ${sums}
 </table>`;
 }
 
-/** Etiketė / reikšmė. Reikšmės HTML jau saugus. */
+/** Label / value. The value HTML is already safe. */
 export function detailsHtml(rows: [string, string][]): string {
   const cells = rows
     .map(
@@ -176,7 +176,7 @@ export function boxHtml(colors: { bg: string; border: string }, html: string): s
   return `<div style="margin:0 0 16px;padding:16px;background:${colors.bg};border-left:4px solid ${colors.border};border-radius:4px;">${html}</div>`;
 }
 
-/** Langelis su pilka etikete ir kelių eilučių tekstu (priežastis, pardavėjo žinutė). */
+/** A box with a grey label and multi-line text (reason, seller's message). */
 export function labeledBoxHtml(
   colors: { bg: string; border: string },
   label: string,
@@ -188,7 +188,7 @@ export function labeledBoxHtml(
   );
 }
 
-/** Pardavėjo kontaktai laiško poraštėje (neužpildyti laukai praleidžiami). */
+/** Seller contacts in the email footer (empty fields are skipped). */
 function sellerContactsHtml(seller: SellerDetails): string {
   const parts = [
     seller.email
@@ -199,7 +199,7 @@ function sellerContactsHtml(seller: SellerDetails): string {
   return parts.length > 0 ? `${parts.join(' · ')}<br>\n` : '';
 }
 
-/** Kodėl pirkėjas gavo laišką: „Šį laišką gavote, nes {reason} parduotuvėje …“. */
+/** Why the customer got the email: "Šį laišką gavote, nes {reason} parduotuvėje …". */
 export type FooterReason = 'pateikėte užsakymą' | 'pateikėte specialaus užsakymo užklausą';
 
 const footerSentence = (reason: FooterReason) =>
@@ -210,10 +210,10 @@ export function customerFooterHtml(seller: SellerDetails, reason: FooterReason):
 ${sellerContactsHtml(seller)}${escapeHtml(footerSentence(reason))}`;
 }
 
-/** `tel:` nuorodos reikšmė. */
+/** `tel:` link value. */
 export const phoneHref = (phone: string) => phone.replace(/[^\d+]/g, '');
 
-/** Pirkėjo kontaktai pardavėjo laiške: HTML (su tel: ir mailto:) ir teksto eilutės. */
+/** Customer contacts in the seller's email: HTML (with tel: and mailto:) and text lines. */
 export function customerContactRows(
   customer: { name: string; email: string; phone: string },
   notes: string | null,
@@ -240,7 +240,7 @@ export function customerContactRows(
   };
 }
 
-// --- Tekstas ---
+// --- Text ---
 
 export function itemsText(lines: ItemLine[], totals: TotalRow[]): string {
   const rows = lines.flatMap((i) => {
@@ -268,7 +268,7 @@ export function customerFooterText(seller: SellerDetails, reason: FooterReason):
     .join('\n');
 }
 
-/** Tekstinė versija: be nematomų žodžio jungčių (U+2060), kurias naudoja datų formatai. */
+/** Text version: without invisible word joiners (U+2060), which the date formats use. */
 export const textDoc = (parts: (string | null | false)[]) =>
   `${parts
     .filter((x): x is string => typeof x === 'string' && x.length > 0)

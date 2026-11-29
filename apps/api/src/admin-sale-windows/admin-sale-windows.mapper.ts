@@ -13,9 +13,9 @@ import {
 } from '../sale-windows/sale-window.schema';
 
 export interface OrderStats {
-  /** Neatšaukti užsakymai lange. */
+  /** Non-cancelled orders in the window. */
   ordersCount: number;
-  /** variantId -> neatšauktų užsakymų su ta preke skaičius. */
+  /** variantId -> number of non-cancelled orders with that item. */
   ordersByVariant: Map<string, number>;
 }
 

@@ -6,11 +6,11 @@ import type { HydratedDocument, Types } from 'mongoose';
 export class Admin {
   _id!: Types.ObjectId;
 
-  /** Saugomas normalizuotas: trim + lowercase. */
+  /** Stored normalized: trim + lowercase. */
   @Prop({ required: true, unique: true, trim: true, lowercase: true })
   email!: string;
 
-  /** scrypt$N$r$p$salt$hash (žr. password.ts). */
+  /** scrypt$N$r$p$salt$hash (see password.ts). */
   @Prop({ required: true })
   passwordHash!: string;
 

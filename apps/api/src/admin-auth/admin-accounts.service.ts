@@ -9,21 +9,19 @@ import { hashPassword } from './password';
 
 export class AdminExistsError extends Error {
   constructor(email: string) {
-    super(
-      `Adminas ${email} jau egzistuoja. Norėdamas pakeisti slaptažodį, pridėk --reset-password.`,
-    );
+    super(`Admin ${email} already exists. To change the password, add --reset-password.`);
   }
 }
 
 export class AdminNotFoundError extends Error {
   constructor(email: string) {
-    super(`Adminas ${email} nerastas. Be --reset-password jis bus sukurtas (reikia --role).`);
+    super(`Admin ${email} not found. Without --reset-password it will be created (needs --role).`);
   }
 }
 
 /**
- * Adminų paskyrų valdymas (naudoja admin:create skriptas ir /admin/admins).
- * Slaptažodis turi būti jau validuotas.
+ * Admin account management (used by the admin:create script and /admin/admins).
+ * The password must already be validated.
  */
 @Injectable()
 export class AdminAccountsService {
@@ -32,7 +30,7 @@ export class AdminAccountsService {
     @InjectModel(AdminSession.name) private readonly sessionModel: Model<AdminSession>,
   ) {}
 
-  /** ID → el. paštas. Ištrinti adminai į rezultatą nepatenka (kviečiantysis rodo atsarginį tekstą). */
+  /** ID → email. Deleted admins are not in the result (the caller shows a fallback text). */
   async emailsByIds(ids: Types.ObjectId[]): Promise<Map<string, string>> {
     const unique = [...new Set(ids.map((id) => id.toString()))];
     if (unique.length === 0) return new Map();
@@ -43,7 +41,7 @@ export class AdminAccountsService {
     return new Map(admins.map((a) => [a._id.toString(), a.email]));
   }
 
-  /** Visi adminai, seniausi pirmi. */
+  /** All admins, oldest first. */
   async list(): Promise<AdminDto[]> {
     const admins = await this.adminModel
       .find()
@@ -66,13 +64,13 @@ export class AdminAccountsService {
       });
       return toAdminDto(admin.toObject());
     } catch (error) {
-      // Lygiagretus kūrimas tuo pačiu el. paštu: unikalus indeksas.
+      // Concurrent creation with the same email: unique index.
       if ((error as { code?: unknown }).code === 11000) throw new AdminExistsError(normalized);
       throw error;
     }
   }
 
-  /** Pakeičia slaptažodį (ir rolę, jei nurodyta) ir ištrina visas admino sesijas. */
+  /** Changes the password (and the role, if given) and deletes all of the admin's sessions. */
   async resetPassword(
     email: string,
     password: string,

@@ -13,7 +13,7 @@ import {
   windowBody,
 } from './helpers';
 
-describe('Atsiėmimo sąrašas (GET /admin/orders/pickup-list)', () => {
+describe('Pickup list (GET /admin/orders/pickup-list)', () => {
   let ctx: TestContext;
   let token: string;
   let cake: ProductFixture;
@@ -77,14 +77,14 @@ describe('Atsiėmimo sąrašas (GET /admin/orders/pickup-list)', () => {
     saleWindow = await openWindow();
   });
 
-  it('be tokeno: 401', async () => {
+  it('without a token: 401', async () => {
     const res = await http()
       .get('/admin/orders/pickup-list')
       .query({ saleWindowId: saleWindow.id });
     expect(res.status).toBe(401);
   });
 
-  it('netinkamas lango ID: 400; nesamas langas: 404', async () => {
+  it('invalid window ID: 400; non-existent window: 404', async () => {
     expect((await pickupList('ne-id')).status).toBe(400);
     expect((await auth(http().get('/admin/orders/pickup-list'))).status).toBe(400);
     const missing = await pickupList(new Types.ObjectId().toString());
@@ -92,7 +92,7 @@ describe('Atsiėmimo sąrašas (GET /admin/orders/pickup-list)', () => {
     expect(missing.body.code).toBe('SALE_WINDOW_NOT_FOUND');
   });
 
-  it('neatšaukti lango užsakymai pagal vardą (lietuviška abėcėlė), su prekėmis ir apmokėjimu', async () => {
+  it('non-cancelled window orders by name (Lithuanian alphabet), with items and payment', async () => {
     const zigmas = await placeOrder('Žigmas', [{ variantId: cake.variantIds[0]!, quantity: 1 }]);
     const sarune = await placeOrder(
       'Šarūnė',
@@ -121,7 +121,7 @@ describe('Atsiėmimo sąrašas (GET /admin/orders/pickup-list)', () => {
     const res = await pickupList(saleWindow.id);
     expect(res.status).toBe(200);
     const list = res.body as AdminPickupOrderDto[];
-    // „ona“ (mažoji) prieš „Šarūnė“, „Š“ prieš „Ž“ (lietuviška tvarka, ne ASCII).
+    // "ona" (lowercase) before "Šarūnė", "Š" before "Ž" (Lithuanian order, not ASCII).
     expect(list.map((o) => o.id)).toEqual([ona, sarune, zigmas]);
     expect(list[0]).toMatchObject({ status: 'completed', paymentStatus: 'paid', notes: null });
     expect(list[1]).toMatchObject({
@@ -135,11 +135,11 @@ describe('Atsiėmimo sąrašas (GET /admin/orders/pickup-list)', () => {
         { productName: 'Makaronai', variantName: '1 kg', quantity: 1, giftWrapQuantity: 0 },
       ],
     });
-    // Tik atsiėmimui reikalingi laukai (be el. pašto).
+    // Only the fields needed for pickup (no email).
     expect(Object.keys(list[1]!.customer).sort()).toEqual(['name', 'phone']);
   });
 
-  it('staff taip pat gali matyti sąrašą', async () => {
+  it('staff can see the list too', async () => {
     await placeOrder('Ona', [{ variantId: cake.variantIds[0]!, quantity: 1 }]);
     const staff = await loginAdmin(ctx, 'staff');
     const res = await pickupList(saleWindow.id, staff);

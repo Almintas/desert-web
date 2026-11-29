@@ -13,7 +13,7 @@ describe('MONGODB_DB_NAME', () => {
     await ctx?.app.close();
   });
 
-  it('API jungiasi prie nurodytos DB, o ne prie MONGODB_URI kelio', () => {
+  it('the API connects to the given DB, not to the MONGODB_URI path', () => {
     expect(process.env.MONGODB_URI).toContain('/desert-web-test');
     expect(ctx.connection.db!.databaseName).toBe('desert-web-dbname-test');
   });

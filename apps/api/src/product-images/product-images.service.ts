@@ -38,7 +38,7 @@ const limitReached = () =>
     `Produktas jau turi ${PRODUCT_IMAGE_MAX_COUNT} nuotraukas: daugiau pridėti negalima`,
   );
 
-/** E11000 ant images.publicId unikalaus indekso (ta pati nuotrauka kitame produkte). */
+/** E11000 on the images.publicId unique index (the same image in another product). */
 function isDuplicateImageError(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
   const e = error as { code?: unknown; keyPattern?: Record<string, unknown> };
@@ -50,9 +50,9 @@ function escapeRegExp(value: string): string {
 }
 
 /**
- * Produktų nuotraukos. Archyvuotų produktų nuotraukas tvarkyti taip pat galima.
- * Produkto PUT (AdminProductsService) `images` niekada neliečia, todėl su juo
- * konfliktų nėra; vienas kito pakeitimus mato tik šie maršrutai.
+ * Product images. Images of archived products can be managed too.
+ * The product PUT (AdminProductsService) never touches `images`, so there are no
+ * conflicts with it; only these routes see each other's changes.
  */
 @Injectable()
 export class ProductImagesService {
@@ -63,12 +63,12 @@ export class ProductImagesService {
   ) {}
 
   /**
-   * Prideda Cloudinary įkeltą nuotrauką gale. Pirmiau tikrinam, kad atsakymą tikrai
-   * pasirašė Cloudinary mūsų paslaptimi, kad nuotrauka mūsų kataloge ir URL mūsų paskyros.
+   * Appends an image uploaded to Cloudinary. First we check that the response was really
+   * signed by Cloudinary with our secret, that the image is in our folder and the URL is from our account.
    *
-   * Limitas ir dublikatai tikrinami vienu sąlyginiu atnaujinimu (`images.<MAX-1>` neegzistuoja
-   * ir tokio publicId dar nėra), todėl du lygiagretūs pridėjimai prie 7 nuotraukų negali
-   * abu praeiti: MongoDB dokumento atnaujinimai atominiai, antrasis sąlygos nebeatitinka.
+   * The limit and duplicates are checked with a single conditional update (`images.<MAX-1>` does not exist
+   * and there is no such publicId yet), so two concurrent additions to 7 images cannot
+   * both pass: MongoDB document updates are atomic, the second no longer matches the condition.
    */
   async attach(productId: string, input: AttachProductImageInput): Promise<AdminProductDto> {
     const settings = this.cloudinary.require();
@@ -131,7 +131,7 @@ export class ProductImagesService {
     }
 
     if (!updated) {
-      // Sąlyga neatitiko: išsiaiškinam kodėl (tik pranešimui; sprendimą jau priėmė DB).
+      // The condition did not match: find out why (only for the message; the DB has already decided).
       const current = await this.productModel.findById(id, { images: 1 }).lean<Product>().exec();
       if (!current) throw productNotFound();
       if (current.images.some((i) => i.publicId === input.publicId)) throw duplicateImage();
@@ -141,8 +141,8 @@ export class ProductImagesService {
   }
 
   /**
-   * Pašalina nuotrauką iš produkto, o po sėkmingos transakcijos ištrina ją iš Cloudinary
-   * (geriausiomis pastangomis: Cloudinary klaida užsakymo neatmeta, tik užrašoma į logą).
+   * Removes an image from the product, and after a successful transaction deletes it from Cloudinary
+   * (best effort: a Cloudinary error does not fail the request, it is only logged).
    */
   async remove(productId: string, imageId: string): Promise<AdminProductDto> {
     this.cloudinary.require();
@@ -183,10 +183,10 @@ export class ProductImagesService {
   }
 
   /**
-   * Nauja tvarka. `imageIds` turi būti lygiai dabartinis nuotraukų rinkinys, kitaip 409
-   * (adminas matė pasenusį sąrašą). Transakcija: jei kartu pridedama ar šalinama nuotrauka,
-   * abu rašo tą patį dokumentą, todėl vienas gauna WriteConflict ir kartojamas su
-   * naujausiu sąrašu (ir tada gauna 409, jei rinkinys pasikeitė).
+   * New order. `imageIds` must be exactly the current set of images, otherwise 409
+   * (the admin saw a stale list). Transaction: if an image is added or removed at the same time,
+   * both write the same document, so one gets a WriteConflict and is retried with the
+   * latest list (and then gets 409 if the set has changed).
    */
   async reorder(productId: string, imageIds: string[]): Promise<AdminProductDto> {
     this.cloudinary.require();

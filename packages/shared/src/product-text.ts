@@ -1,9 +1,9 @@
 /**
- * Neblokuojantys įspėjimai admin formoje (pavadinimas, varianto užrašas, aprašymas): tipinės
- * rašybos klaidos, dėl kurių parduotuvė atrodo neprofesionaliai. Reikšmė nekeičiama.
+ * Non-blocking warnings in the admin form (name, variant label, description): typical
+ * typos that make the shop look unprofessional. The value is not changed.
  */
 
-/** „vnt“ -> „vnt.“, „kg“ lieka „kg“. */
+/** "vnt" -> "vnt.", "kg" stays "kg". */
 const UNIT_FORMS: Record<string, string> = {
   vnt: 'vnt.',
   gab: 'gab.',

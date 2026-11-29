@@ -12,7 +12,7 @@ import type { AdminRequest } from './admin-request';
 
 const ROLES_KEY = 'adminRoles';
 
-/** Leidžia endpointą tik nurodytoms rolėms. Naudoti su @UseGuards(AdminAuthGuard, RolesGuard). */
+/** Allows the endpoint only for the given roles. Use with @UseGuards(AdminAuthGuard, RolesGuard). */
 export const Roles = (...roles: AdminRole[]) => SetMetadata(ROLES_KEY, roles);
 
 @Injectable()

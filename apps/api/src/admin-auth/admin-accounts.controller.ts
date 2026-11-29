@@ -10,7 +10,7 @@ import { AdminAccountsService, AdminExistsError } from './admin-accounts.service
 import { AdminAuthGuard } from './admin-auth.guard';
 import { Roles, RolesGuard } from './roles';
 
-/** Adminų paskyros. Tik owner rolei: staff negali nei matyti, nei kurti adminų. */
+/** Admin accounts. Owner role only: staff can neither see nor create admins. */
 @Controller('admin/admins')
 @UseGuards(AdminAuthGuard, RolesGuard)
 @Roles('owner')

@@ -23,7 +23,7 @@ function productBody(overrides: Partial<AdminProductInput> = {}): AdminProductIn
   };
 }
 
-/** Body PUT užklausai iš esamo produkto (su variantų id). */
+/** Body for a PUT request from an existing product (with variant ids). */
 function bodyFrom(p: ProductDto, overrides: Partial<AdminProductInput> = {}): AdminProductInput {
   return {
     name: p.name,
@@ -38,7 +38,7 @@ function bodyFrom(p: ProductDto, overrides: Partial<AdminProductInput> = {}): Ad
   };
 }
 
-describe('Admin produktai (/admin/products)', () => {
+describe('Admin products (/admin/products)', () => {
   let ctx: TestContext;
   let token: string;
   let ipSeq = 0;
@@ -80,14 +80,14 @@ describe('Admin produktai (/admin/products)', () => {
     token = await loginAs('owner');
   });
 
-  describe('autentifikacija', () => {
+  describe('authentication', () => {
     const id = new Types.ObjectId().toString();
     it.each([
       ['GET', '/admin/products'],
       ['GET', `/admin/products/${id}`],
       ['POST', '/admin/products'],
       ['PUT', `/admin/products/${id}`],
-    ])('%s %s be tokeno: 401', async (method, path) => {
+    ])('%s %s without a token: 401', async (method, path) => {
       const req =
         method === 'GET'
           ? http().get(path)
@@ -98,7 +98,7 @@ describe('Admin produktai (/admin/products)', () => {
       expect(res.status).toBe(401);
     });
 
-    it('staff rolė taip pat gali valdyti produktus', async () => {
+    it('the staff role can manage products too', async () => {
       token = await loginAs('staff');
       const created = await createOk();
       expect((await list()).status).toBe(200);
@@ -107,7 +107,7 @@ describe('Admin produktai (/admin/products)', () => {
   });
 
   describe('POST /admin/products', () => {
-    it('alergenai: tik ES 14 kodai, be pasikartojimų', async () => {
+    it('allergens: only EU 14 codes, without duplicates', async () => {
       const unknown = await create(
         productBody({ allergens: ['pienas'] as unknown as AdminProductInput['allergens'] }),
       );
@@ -118,7 +118,7 @@ describe('Admin produktai (/admin/products)', () => {
       expect(duplicate.body.issues[0]).toMatchObject({ message: 'Alergenas kartojasi' });
     });
 
-    it('sukuria produktą: 201 su ProductDto', async () => {
+    it('creates a product: 201 with ProductDto', async () => {
       const res = await create(productBody());
 
       expect(res.status).toBe(201);
@@ -129,7 +129,7 @@ describe('Admin produktai (/admin/products)', () => {
         description: 'Su juoduoju šokoladu',
         category: 'Tortai',
         images: [],
-        // Kanonine ALLERGENS tvarka.
+        // Canonical ALLERGENS order.
         allergens: ['eggs', 'milk'],
         specialOrder: { enabled: true, minQuantity: 3 },
         isActive: true,
@@ -145,7 +145,7 @@ describe('Admin produktai (/admin/products)', () => {
       expect((await getOne(dto.id)).body).toEqual(dto);
     });
 
-    it('netinkami duomenys: 400 su issues', async () => {
+    it('invalid data: 400 with issues', async () => {
       const res = await create({
         ...productBody(),
         name: '',
@@ -159,7 +159,7 @@ describe('Admin produktai (/admin/products)', () => {
       expect(paths).toEqual(['name', 'slug', 'variants.0.priceCents']);
     });
 
-    it('be variantų: 400', async () => {
+    it('without variants: 400', async () => {
       const res = await create(productBody({ variants: [] }));
       expect(res.status).toBe(400);
       expect(res.body.issues).toEqual([
@@ -167,7 +167,7 @@ describe('Admin produktai (/admin/products)', () => {
       ]);
     });
 
-    it('images įvestyje ignoruojamas', async () => {
+    it('images in the input is ignored', async () => {
       const res = await create({
         ...productBody(),
         images: [{ url: 'https://example.com/a.jpg', publicId: 'a' }],
@@ -176,7 +176,7 @@ describe('Admin produktai (/admin/products)', () => {
       expect(res.body.images).toEqual([]);
     });
 
-    it('pasikartojantis slug: 409 SLUG_TAKEN', async () => {
+    it('duplicate slug: 409 SLUG_TAKEN', async () => {
       await createOk();
       const res = await create(productBody({ name: 'Kitas tortas' }));
       expect(res.status).toBe(409);
@@ -184,7 +184,7 @@ describe('Admin produktai (/admin/products)', () => {
       expect(res.body.message).toMatch(/jau naudojamas/);
     });
 
-    it('lygiagretūs kūrimai su tuo pačiu slug: vienas 201, kiti 409 SLUG_TAKEN (E11000)', async () => {
+    it('concurrent creations with the same slug: one 201, the others 409 SLUG_TAKEN (E11000)', async () => {
       const results = await Promise.all(
         Array.from({ length: 5 }, (_, i) => create(productBody({ name: `Tortas ${i}` }))),
       );
@@ -195,13 +195,13 @@ describe('Admin produktai (/admin/products)', () => {
       }
     });
 
-    describe('be slug: sudaromas iš pavadinimo', () => {
+    describe('without a slug: built from the name', () => {
       const withoutSlug = (overrides: Partial<AdminProductInput> = {}) => {
         const { slug: _slug, ...body } = productBody(overrides);
         return body;
       };
 
-      it('lietuviškas pavadinimas -> slug, užimtas gauna priesagą -2, -3', async () => {
+      it('Lithuanian name -> slug, a taken one gets the suffix -2, -3', async () => {
         const slugs: string[] = [];
         for (let i = 0; i < 3; i += 1) {
           const res = await create(withoutSlug({ name: 'Šokoladinis tortas (1 kg)' }));
@@ -215,20 +215,20 @@ describe('Admin produktai (/admin/products)', () => {
         ]);
       });
 
-      it('užimtas tik kito produkto slug su panašia pradžia: priesagos nereikia', async () => {
+      it('only another product slug with a similar start is taken: no suffix needed', async () => {
         await createOk({ name: 'Tortas su vyšniomis', slug: 'tortas-su-visniomis' });
         const res = await create(withoutSlug({ name: 'Tortas' }));
         expect(res.status).toBe(201);
         expect(res.body.slug).toBe('tortas');
       });
 
-      it('pavadinimas be raidžių ir skaičių: "produktas"', async () => {
+      it('a name without letters or digits: "produktas"', async () => {
         const res = await create(withoutSlug({ name: '★ ★ ★' }));
         expect(res.status).toBe(201);
         expect(res.body.slug).toBe('produktas');
       });
 
-      it('lygiagretūs kūrimai su tuo pačiu pavadinimu: visi 201, slug skirtingi', async () => {
+      it('concurrent creations with the same name: all 201, different slugs', async () => {
         const results = await Promise.all(
           Array.from({ length: 4 }, () => create(withoutSlug({ name: 'Medaus tortas' }))),
         );
@@ -237,7 +237,7 @@ describe('Admin produktai (/admin/products)', () => {
       });
     });
 
-    it('variantas su id kuriant: 400 VARIANT_NOT_FOUND', async () => {
+    it('variant with an id on create: 400 VARIANT_NOT_FOUND', async () => {
       const id = new Types.ObjectId().toString();
       const res = await create(productBody({ variants: [{ id, name: '1 kg', priceCents: 100 }] }));
       expect(res.status).toBe(400);
@@ -247,7 +247,7 @@ describe('Admin produktai (/admin/products)', () => {
   });
 
   describe('GET /admin/products', () => {
-    it('visi produktai, ir archyvuoti, pagal pavadinimą', async () => {
+    it('all products, archived ones too, by name', async () => {
       await createOk({ name: 'Žemuogių pyragas', slug: 'zemuogiu-pyragas' });
       await createOk({ name: 'Šokoladinis tortas', slug: 'sokoladinis-tortas', isActive: false });
       await createOk({ name: 'Medaus tortas', slug: 'medaus-tortas' });
@@ -255,7 +255,7 @@ describe('Admin produktai (/admin/products)', () => {
 
       const res = await list();
       expect(res.status).toBe(200);
-      // Lietuviška abėcėlė: S < Š < Z < Ž.
+      // Lithuanian alphabet: S < Š < Z < Ž.
       expect((res.body as ProductDto[]).map((p) => p.name)).toEqual([
         'Medaus tortas',
         'Sūrio pyragas',
@@ -264,7 +264,7 @@ describe('Admin produktai (/admin/products)', () => {
       ]);
     });
 
-    it('GET /:id: nežinomas arba netinkamas id: 404', async () => {
+    it('GET /:id: unknown or invalid id: 404', async () => {
       const missing = await getOne(new Types.ObjectId().toString());
       expect(missing.status).toBe(404);
       expect(missing.body.code).toBe('PRODUCT_NOT_FOUND');
@@ -273,7 +273,7 @@ describe('Admin produktai (/admin/products)', () => {
   });
 
   describe('PUT /admin/products/:id', () => {
-    it('atnaujina laukus, esamų variantų _id išlieka, naujas variantas gauna naują id', async () => {
+    it('updates the fields, existing variants keep their _id, a new variant gets a new id', async () => {
       const created = await createOk();
       const [small, large] = created.variants;
 
@@ -311,7 +311,7 @@ describe('Admin produktai (/admin/products)', () => {
       expect(stored!.variants.map((v) => v._id.toString())).toEqual(dto.variants.map((v) => v.id));
     });
 
-    it('svetimo varianto id: 400 VARIANT_NOT_FOUND, niekas nepakeičiama', async () => {
+    it('foreign variant id: 400 VARIANT_NOT_FOUND, nothing changes', async () => {
       const created = await createOk();
       const other = await createOk({ name: 'Kitas', slug: 'kitas' });
       const foreignId = other.variants[0]!.id;
@@ -330,7 +330,7 @@ describe('Admin produktai (/admin/products)', () => {
       expect((await getOne(created.id)).body).toEqual(created);
     });
 
-    it('pasikartojantis varianto id: 400', async () => {
+    it('duplicate variant id: 400', async () => {
       const created = await createOk();
       const id = created.variants[0]!.id;
       const res = await update(
@@ -348,7 +348,7 @@ describe('Admin produktai (/admin/products)', () => {
       ]);
     });
 
-    it('slug, užimtas kito produkto: 409 SLUG_TAKEN; savo slug palikti galima', async () => {
+    it('slug taken by another product: 409 SLUG_TAKEN; keeping its own slug is allowed', async () => {
       const first = await createOk();
       const second = await createOk({ name: 'Kitas', slug: 'kitas' });
 
@@ -360,7 +360,7 @@ describe('Admin produktai (/admin/products)', () => {
       expect(same.status).toBe(200);
     });
 
-    it('be slug: esamas slug nekeičiamas, net pakeitus pavadinimą', async () => {
+    it('without a slug: the existing slug is not changed, even when the name changes', async () => {
       const product = await createOk();
       const { slug: _slug, ...body } = bodyFrom(product, { name: 'Visai kitas pavadinimas' });
       const res = await update(product.id, body);
@@ -369,13 +369,13 @@ describe('Admin produktai (/admin/products)', () => {
       expect(res.body.slug).toBe(product.slug);
     });
 
-    it('nežinomas produktas: 404', async () => {
+    it('unknown product: 404', async () => {
       const res = await update(new Types.ObjectId().toString(), productBody());
       expect(res.status).toBe(404);
       expect(res.body.code).toBe('PRODUCT_NOT_FOUND');
     });
 
-    it('nuotraukų (images) nepakeičia', async () => {
+    it('does not change the images', async () => {
       const created = await createOk();
       const image = (n: string) => ({
         _id: new Types.ObjectId(),
@@ -415,7 +415,7 @@ describe('Admin produktai (/admin/products)', () => {
       expect(stored!.name).toBe('Naujas pavadinimas');
     });
 
-    describe('varianto šalinimas, kai jį naudoja pardavimo langas', () => {
+    describe('removing a variant used by a sale window', () => {
       async function setup(window: {
         status: 'draft' | 'published' | 'cancelled';
         opensInMinutes: number;
@@ -446,7 +446,7 @@ describe('Admin produktai (/admin/products)', () => {
           saleWindows: [{ id: r.saleWindow._id.toString(), title: r.saleWindow.title }],
         });
         expect(r.res.body.message).toMatch(/pašalinti negalima/);
-        // Niekas nepakeista.
+        // Nothing changed.
         expect((await getOne(r.created.id)).body.variants).toHaveLength(2);
       }
 
@@ -457,37 +457,37 @@ describe('Admin produktai (/admin/products)', () => {
         ]);
       }
 
-      it('juodraštinis langas (net jei jo laikas praėjęs): 409 VARIANT_IN_USE', async () => {
+      it('draft window (even if its time has passed): 409 VARIANT_IN_USE', async () => {
         await expectInUse(
           await setup({ status: 'draft', opensInMinutes: -120, closesInMinutes: -60 }),
         );
       });
 
-      it('paskelbtas būsimas langas: 409 VARIANT_IN_USE', async () => {
+      it('published upcoming window: 409 VARIANT_IN_USE', async () => {
         await expectInUse(
           await setup({ status: 'published', opensInMinutes: 60, closesInMinutes: 120 }),
         );
       });
 
-      it('paskelbtas šiuo metu atidarytas langas: 409 VARIANT_IN_USE', async () => {
+      it('published currently open window: 409 VARIANT_IN_USE', async () => {
         await expectInUse(
           await setup({ status: 'published', opensInMinutes: -60, closesInMinutes: 60 }),
         );
       });
 
-      it('pasibaigęs langas: variantas pašalinamas', async () => {
+      it('finished window: the variant is removed', async () => {
         await expectRemoved(
           await setup({ status: 'published', opensInMinutes: -120, closesInMinutes: -60 }),
         );
       });
 
-      it('atšauktas būsimas langas: variantas pašalinamas', async () => {
+      it('cancelled upcoming window: the variant is removed', async () => {
         await expectRemoved(
           await setup({ status: 'cancelled', opensInMinutes: 60, closesInMinutes: 120 }),
         );
       });
 
-      it('lange naudojamą variantą galima keisti (kaina, pavadinimas), lango kaina nesikeičia', async () => {
+      it('a variant used in a window can be changed (price, name), the window price does not change', async () => {
         const created = await createOk();
         const variant = created.variants[0]!;
         const saleWindow = await createSaleWindow(ctx, {
@@ -515,8 +515,8 @@ describe('Admin produktai (/admin/products)', () => {
     });
   });
 
-  describe('archyvuoti produktai viešuose endpointuose', () => {
-    it('nerodomi GET /products ir GET /products/:slug, bet rodomi GET /admin/products', async () => {
+  describe('archived products on public endpoints', () => {
+    it('not shown by GET /products and GET /products/:slug, but shown by GET /admin/products', async () => {
       const visible = await createOk({ name: 'Matomas', slug: 'matomas' });
       const archived = await createOk({ name: 'Archyvuotas', slug: 'archyvuotas' });
       const archive = await update(archived.id, bodyFrom(archived, { isActive: false }));

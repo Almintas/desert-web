@@ -37,7 +37,7 @@ import {
 
 export { escapeHtml, type RenderedEmail } from './email-parts';
 
-/** Viskas, ko reikia užsakymo laiškams (iš užsakymo, jo lango ir konfigūracijos). */
+/** Everything the order emails need (from the order, its window and the configuration). */
 export interface OrderEmailData {
   orderId: string;
   orderNumber: string;
@@ -46,38 +46,38 @@ export interface OrderEmailData {
     productName: string;
     variantName: string;
     quantity: number;
-    /** Tik prekės, be pakavimo. */
+    /** Items only, without wrapping. */
     lineTotalCents: number;
-    /** Kiek vienetų supakuoti kaip dovaną (0: nepakuojama). */
+    /** How many units to gift-wrap (0: not wrapped). */
     giftWrapQuantity: number;
   }[];
-  /** Prekių suma (be pakavimo). */
+  /** Items total (without wrapping). */
   itemsTotalCents: number;
-  /** Dovanų pakavimo suma (0: nepakuojama). */
+  /** Gift wrapping total (0: not wrapped). */
   giftWrapTotalCents: number;
   /** itemsTotalCents + giftWrapTotalCents. */
   totalCents: number;
   fulfillment: { method: FulfillmentMethod; address: string | null; notes: string | null };
-  /** Atsiėmimo vieta ir laikas iš nustatymų (bendri visiems langams). */
+  /** Pickup location and time from settings (shared by all windows). */
   pickup: PickupInfo;
-  /** Atsiėmimo diena „YYYY-MM-DD“ (užsakymo kopija); seni užsakymai: null. */
+  /** Pickup day "YYYY-MM-DD" (the order's copy); old orders: null. */
   pickupDate: string | null;
   cancellationReason: string | null;
-  /** `${WEB_URL}/uzsakymas/<accessToken>`; null, jei WEB_URL nenustatytas. */
+  /** `${WEB_URL}/uzsakymas/<accessToken>`; null if WEB_URL is not set. */
   orderUrl: string | null;
-  /** `${ADMIN_URL}/orders/<id>`; null, jei ADMIN_URL nenustatytas. */
+  /** `${ADMIN_URL}/orders/<id>`; null if ADMIN_URL is not set. */
   adminOrderUrl: string | null;
-  /** Pardavėjo duomenys iš nustatymų (laiško poraštė; tušti laukai praleidžiami). */
+  /** Seller details from settings (the email footer; empty fields are skipped). */
   seller: SellerDetails;
 }
 
-/** Būsenos, apie kurias pirkėjui rašom (pending ir completed laiško neturi). */
+/** Statuses we email the customer about (pending and completed have no email). */
 export const CUSTOMER_STATUS_EMAILS = ['confirmed', 'ready', 'cancelled'] as const;
 export type CustomerStatusEmail = (typeof CUSTOMER_STATUS_EMAILS)[number];
 
 const FOOTER_REASON = 'pateikėte užsakymą';
 
-// --- Pagalbinės funkcijos ---
+// --- Helper functions ---
 
 const giftWrapLine = (i: OrderEmailData['items'][number]) =>
   i.giftWrapQuantity > 0 ? `Supakuoti kaip dovaną: ${formatPackages(i.giftWrapQuantity)}` : null;
@@ -94,8 +94,8 @@ const itemLines = (data: OrderEmailData): ItemLine[] =>
   }));
 
 /**
- * Sumos eilutės: su pakavimu išskaidoma (Prekės / Dovanų pakavimas / Iš viso), kitaip tik
- * „Iš viso“.
+ * Total rows: with wrapping it is split (Prekės / Dovanų pakavimas / Iš viso), otherwise only
+ * "Iš viso".
  */
 function totalRows(data: OrderEmailData): TotalRow[] {
   const total: TotalRow = ['Iš viso', formatEur(data.totalCents), true];
@@ -114,16 +114,16 @@ function totalRows(data: OrderEmailData): TotalRow[] {
 const orderTableHtml = (data: OrderEmailData) => itemsTableHtml(itemLines(data), totalRows(data));
 const orderText = (data: OrderEmailData) => itemsText(itemLines(data), totalRows(data));
 
-/** Atsiėmimo (arba pristatymo) eilutės: [etiketė, reikšmė]. */
+/** Pickup (or delivery) rows: [label, value]. */
 function fulfillmentRows(data: OrderEmailData): [string, string][] {
   if (data.fulfillment.method === 'delivery') {
     return [['Pristatymo adresas', data.fulfillment.address ?? 'Bus patikslintas']];
   }
-  // „gruodžio 23 d. (antradienį), 17:00–20:00, vieta“; be dienos: vieta ir laikas.
+  // "gruodžio 23 d. (antradienį), 17:00–20:00, vieta"; without a day: location and time.
   return [['Atsiėmimas', formatPickupLine(data.pickupDate, data.pickup)]];
 }
 
-// --- Pirkėjui: užsakymas gautas ---
+// --- To the customer: order received ---
 
 export function renderCustomerOrderReceived(data: OrderEmailData): RenderedEmail {
   const subject = `Gavome jūsų užsakymą ${data.orderNumber}`;
@@ -166,7 +166,7 @@ export function renderCustomerOrderReceived(data: OrderEmailData): RenderedEmail
   return { subject, html, text };
 }
 
-// --- Pirkėjui: būsena pasikeitė ---
+// --- To the customer: status changed ---
 
 export function renderCustomerOrderStatus(
   data: OrderEmailData,
@@ -297,7 +297,7 @@ function renderCancelled(data: OrderEmailData): RenderedEmail {
   return { subject, html, text };
 }
 
-// --- Pardavėjui: naujas užsakymas ---
+// --- To the seller: new order ---
 
 export function renderSellerNewOrder(data: OrderEmailData): RenderedEmail {
   const { customer } = data;

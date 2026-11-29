@@ -12,7 +12,7 @@ import {
   type TestContext,
 } from './helpers';
 
-describe('Užsakymai: lygiagretumas', () => {
+describe('Orders: concurrency', () => {
   let ctx: TestContext;
 
   const post = (body: object) => request(ctx.app.getHttpServer()).post('/orders').send(body);
@@ -29,7 +29,7 @@ describe('Užsakymai: lygiagretumas', () => {
     await clearDatabase(ctx.connection);
   });
 
-  it('20 lygiagrečių užsakymų, kai likutis 5: lygiai 5 sėkmingi, 15 INSUFFICIENT_STOCK', async () => {
+  it('20 concurrent orders with stock 5: exactly 5 succeed, 15 INSUFFICIENT_STOCK', async () => {
     const p = await createProduct(ctx);
     const variantId = p.variantIds[0]!;
     const window = await createSaleWindow(ctx, {
@@ -56,7 +56,7 @@ describe('Užsakymai: lygiagretumas', () => {
     expect(numbers).toEqual([1, 2, 3, 4, 5].map((n) => `DW-${year}-000${n}`));
   });
 
-  it('tas pats pirkėjas, 5 lygiagretūs užsakymai: visi priimami (limito pirkėjui nėra)', async () => {
+  it('the same customer, 5 concurrent orders: all accepted (no per-customer limit)', async () => {
     const p = await createProduct(ctx);
     const variantId = p.variantIds[0]!;
     const window = await createSaleWindow(ctx, {
@@ -77,9 +77,9 @@ describe('Užsakymai: lygiagretumas', () => {
     expect(await getQuantityAvailable(ctx, window._id, variantId)).toBe(40);
   });
 
-  it('pirmi metų užsakymai skirtinguose languose vienu metu: skaitiklio upsert negrąžina 500', async () => {
-    // Lenktynės nedeterministinės, todėl kartojam kelis raundus, kiekvieną nuo tuščios
-    // counters kolekcijos ir su keliais langais, kad upsert'ai tikrai susikirstų.
+  it("the year's first orders in different windows at the same time: the counter upsert does not return 500", async () => {
+    // The race is non-deterministic, so we repeat several rounds, each starting from an empty
+    // counters collection and with several windows, so the upserts really collide.
     const rounds = 10;
     const windowsPerRound = 5;
     const year = getShopYear(new Date());
@@ -107,15 +107,15 @@ describe('Užsakymai: lygiagretumas', () => {
     }
   });
 
-  it('skaitiklio upsert konfliktas transakcijoje yra WriteConflict (kartojamas), ne E11000', async () => {
-    // Deterministinė blogiausio atvejo seka: A jau turi snapshot'ą, B sukuria skaitiklį ir
-    // commit'ina, tada A daro upsert. Jei serveris čia grąžintų E11000 (be
-    // TransientTransactionError žymos), withTransaction nekartotų ir klientas gautų 500.
+  it('a counter upsert conflict in a transaction is a WriteConflict (retried), not E11000', async () => {
+    // A deterministic worst-case sequence: A already has a snapshot, B creates the counter and
+    // commits, then A does the upsert. If the server returned E11000 here (without the
+    // TransientTransactionError label), withTransaction would not retry and the client would get 500.
     const counters = ctx.app.get(CountersService);
     const sessionA = await ctx.connection.startSession();
     try {
       sessionA.startTransaction();
-      await ctx.orderModel.findOne().session(sessionA).exec(); // A snapshot'as
+      await ctx.orderModel.findOne().session(sessionA).exec(); // A's snapshot
       await ctx.connection.transaction((s) => counters.next('order-test', s));
 
       const error = (await counters.next('order-test', sessionA).then(
@@ -130,7 +130,7 @@ describe('Užsakymai: lygiagretumas', () => {
       await sessionA.endSession();
     }
 
-    // Pakartojus (kaip tai daro withTransaction) gaunamas kitas numeris.
+    // On retry (as withTransaction does) the next number is returned.
     await expect(ctx.connection.transaction((s) => counters.next('order-test', s))).resolves.toBe(
       2,
     );

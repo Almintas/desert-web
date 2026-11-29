@@ -8,8 +8,8 @@ import {
   type TestContext,
 } from './helpers';
 
-/** Vystant / testuose be CLOUDINARY_* API pasileidžia, o nuotraukų maršrutai grąžina 503. */
-describe('Produktų nuotraukos be Cloudinary nustatymų', () => {
+/** In development / tests without CLOUDINARY_* the API starts, and the image routes return 503. */
+describe('Product images without Cloudinary settings', () => {
   let ctx: TestContext;
   let token: string;
 
@@ -26,7 +26,7 @@ describe('Produktų nuotraukos be Cloudinary nustatymų', () => {
     await ctx?.app.close();
   });
 
-  it('visi nuotraukų maršrutai: 503 IMAGES_NOT_CONFIGURED; kiti veikia', async () => {
+  it('all image routes: 503 IMAGES_NOT_CONFIGURED; the others work', async () => {
     const product = await createProduct(ctx);
     const base = `/admin/products/${product.productId.toString()}/images`;
     const http = () => request(ctx.app.getHttpServer());

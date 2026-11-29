@@ -10,7 +10,7 @@ import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { RevalidatesWeb } from '../web-revalidation/revalidates-web';
 import { SettingsService } from './settings.service';
 
-/** Parduotuvės nustatymai: skaityti gali owner ir staff, keisti tik owner. */
+/** Shop settings: owner and staff can read, only owner can change. */
 @Controller('admin/settings')
 @UseGuards(AdminAuthGuard, RolesGuard)
 @RevalidatesWeb('shop-info', 'special-order-config')

@@ -32,28 +32,28 @@ const select = (images: CloudinaryImage[], referenced: string[] = [], olderThanH
     olderThanHours,
   });
 
-describe('folderPrefix (katalogo saugumo patikra)', () => {
-  it('grąžina prefiksą su „/“ gale', () => {
+describe('folderPrefix (folder safety check)', () => {
+  it('returns the prefix with a trailing "/"', () => {
     expect(folderPrefix(FOLDER)).toBe(`${FOLDER}/`);
     expect(folderPrefix(`${FOLDER}/`)).toBe(`${FOLDER}/`);
   });
 
   it.each([
-    ['tuščias', ''],
-    ['tik tarpai', '   '],
-    ['tik „/“', '/'],
-    ['ne po desert-web/', 'products'],
-    ['kitas projektas', 'kitas-projektas/production/products'],
-    ['panašus pavadinimas', 'desert-webx/production/products'],
-    ['pati šaknis', 'desert-web'],
-    ['šaknis su „/“', 'desert-web/'],
-    ['su ..', 'desert-web/../kita'],
-    ['dvigubas „/“', 'desert-web//products'],
-  ])('atmeta: %s', (_label, folder) => {
+    ['empty', ''],
+    ['only spaces', '   '],
+    ['only "/"', '/'],
+    ['not under desert-web/', 'products'],
+    ['another project', 'kitas-projektas/production/products'],
+    ['similar name', 'desert-webx/production/products'],
+    ['the root itself', 'desert-web'],
+    ['root with "/"', 'desert-web/'],
+    ['with ..', 'desert-web/../kita'],
+    ['double "/"', 'desert-web//products'],
+  ])('rejects: %s', (_label, folder) => {
     expect(() => folderPrefix(folder)).toThrow(CleanupSafetyError);
   });
 
-  it('selectOrphans taip pat atmeta nesaugų katalogą', () => {
+  it('selectOrphans rejects an unsafe folder too', () => {
     expect(() =>
       selectOrphans({
         images: [],
@@ -67,7 +67,7 @@ describe('folderPrefix (katalogo saugumo patikra)', () => {
 });
 
 describe('parseOlderThanHours', () => {
-  it('numatyta 24 h', () => {
+  it('default 24 h', () => {
     expect(parseOlderThanHours(undefined)).toBe(DEFAULT_GRACE_HOURS);
     expect(DEFAULT_GRACE_HOURS).toBe(24);
   });
@@ -79,13 +79,13 @@ describe('parseOlderThanHours', () => {
     expect(parseOlderThanHours(raw)).toBe(expected);
   });
 
-  it.each(['0', '-5', '0.5', '1.5', 'abc', ''])('atmeta %j', (raw) => {
+  it.each(['0', '-5', '0.5', '1.5', 'abc', ''])('rejects %j', (raw) => {
     expect(() => parseOlderThanHours(raw)).toThrow(CleanupSafetyError);
   });
 });
 
 describe('selectOrphans', () => {
-  it('naudojamos nuotraukos paliekamos, nenaudojamos ir senos yra našlaičiai', () => {
+  it('used images are kept, unused and old ones are orphans', () => {
     const used = image('naudojama', 30 * 24 * HOUR);
     const orphan = image('nasle', 30 * 24 * HOUR);
     const result = select([used, orphan], [used.publicId]);
@@ -93,13 +93,13 @@ describe('selectOrphans', () => {
     expect(result).toMatchObject({ referenced: 1, tooNew: 0, outsideFolder: 0 });
   });
 
-  it('archyvuoto produkto nuotrauka (yra naudojamų sąraše) paliekama, kad ir kokia sena', () => {
-    // Naudojamų sąrašas sudaromas iš visų produktų (žr. mongoImageReferences testą žemiau).
+  it('an archived product image (in the used list) is kept, however old', () => {
+    // The used list is built from all products (see the mongoImageReferences test below).
     const archived = image('archyvuoto-produkto', 365 * 24 * HOUR);
     expect(select([archived], [archived.publicId]).orphans).toEqual([]);
   });
 
-  it('apsaugos laikotarpio riba: lygiai 24 h paliekama, 24 h + 1 ms trinama', () => {
+  it('grace period boundary: exactly 24 h is kept, 24 h + 1 ms is deleted', () => {
     const exactly = image('lygiai-24h', 24 * HOUR);
     const older = image('24h-ir-1ms', 24 * HOUR + 1);
     const newer = image('23h59m', 24 * HOUR - 60_000);
@@ -108,17 +108,17 @@ describe('selectOrphans', () => {
     expect(result.tooNew).toBe(2);
   });
 
-  it('naudoja nurodytą apsaugos laikotarpį', () => {
+  it('uses the given grace period', () => {
     const fiveHours = image('5h', 5 * HOUR);
     expect(select([fiveHours], [], 24).orphans).toEqual([]);
     expect(select([fiveHours], [], 4).orphans).toEqual([fiveHours]);
   });
 
-  it('apsaugos laikotarpis mažesnis nei 1 h atmetamas', () => {
+  it('a grace period of less than 1 h is rejected', () => {
     expect(() => select([], [], 0)).toThrow(CleanupSafetyError);
   });
 
-  it('failai be tinkamos datos ir ne šiame kataloge neliečiami', () => {
+  it('files without a valid date and outside this folder are not touched', () => {
     const noDate = { ...image('be-datos', 0), createdAt: 'nezinoma' };
     const outside: CloudinaryImage[] = [
       {
@@ -136,11 +136,11 @@ describe('selectOrphans', () => {
 });
 
 describe('assertReferencesLoaded', () => {
-  it('nutraukia, jei DB grąžino 0 naudojamų, nors produktų su nuotraukomis yra', () => {
+  it('aborts if the DB returned 0 used although there are products with images', () => {
     expect(() => assertReferencesLoaded(0, 3)).toThrow(CleanupSafetyError);
   });
 
-  it('leidžia, kai nuotraukų neturi nė vienas produktas arba jų rasta', () => {
+  it('allows it when no product has images or they were found', () => {
     expect(() => assertReferencesLoaded(0, 0)).not.toThrow();
     expect(() => assertReferencesLoaded(5, 3)).not.toThrow();
   });
@@ -156,7 +156,7 @@ describe('formatBytes', () => {
   });
 });
 
-/** Cloudinary klientas atmintyje: puslapiuoja po `pageSize`, trina iš `stored`. */
+/** An in-memory Cloudinary client: pages by `pageSize`, deletes from `stored`. */
 function fakeClient(images: CloudinaryImage[], pageSize = 2) {
   const stored = new Map(images.map((i) => [i.publicId, i]));
   const deleteCalls: string[][] = [];
@@ -199,7 +199,7 @@ function fakeReferences(
 }
 
 describe('listAllImages', () => {
-  it('eina per visus puslapius pagal next_cursor', async () => {
+  it('goes through all pages by next_cursor', async () => {
     const images = Array.from({ length: 5 }, (_, i) => image(`f${i}`, 48 * HOUR));
     const { client, listCalls } = fakeClient(images, 2);
     expect(await listAllImages(client, `${FOLDER}/`)).toEqual(images);
@@ -210,7 +210,7 @@ describe('listAllImages', () => {
     ]);
   });
 
-  it('nutraukia, jei Cloudinary kartoja tą patį next_cursor', async () => {
+  it('aborts if Cloudinary repeats the same next_cursor', async () => {
     const client: CloudinaryAdminClient = {
       listImages: async () => ({ images: [], nextCursor: 'tas-pats' }),
       deleteImages: async () => ({}),
@@ -236,7 +236,7 @@ describe('runImageCleanup', () => {
     return { promise, lines };
   };
 
-  it('dry run: išvardija našlaičius ir sumas, nieko netrina', async () => {
+  it('dry run: lists the orphans and totals, deletes nothing', async () => {
     const used = image('naudojama', 10 * 24 * HOUR, 300_000);
     const fresh = image('ikeliama-dabar', HOUR);
     const orphanA = image('nutrukes-ikelimas', 3 * 24 * HOUR, 412_345);
@@ -261,7 +261,7 @@ describe('runImageCleanup', () => {
     ]);
   });
 
-  it('--apply: trina partijomis po 100 ir palieka naudojamas bei naujas', async () => {
+  it('--apply: deletes in batches of 100 and keeps the used and new ones', async () => {
     const orphans = Array.from({ length: 250 }, (_, i) =>
       image(`nasle-${String(i).padStart(3, '0')}`, 48 * HOUR),
     );
@@ -278,7 +278,7 @@ describe('runImageCleanup', () => {
     expect(lines.at(-1)).toBe('Done: 250 deleted, 0 failed.');
   });
 
-  it('--apply: klaidingą partiją užrašo ir tęsia, nepavykę grąžinami', async () => {
+  it('--apply: logs a failed batch and continues, the failed ones are returned', async () => {
     const orphans = Array.from({ length: 205 }, (_, i) => image(`n${i}`, 48 * HOUR));
     const { client, deleteCalls } = fakeClient(orphans, 500);
     client.failBatch = 2;
@@ -294,7 +294,7 @@ describe('runImageCleanup', () => {
     expect(lines).toContain('Batch 3/3: deleted 4, already gone 0, failed 1');
   });
 
-  it('--apply: neištrina nuotraukos, prisegtos po pirmo DB skaitymo', async () => {
+  it('--apply: does not delete an image attached after the first DB read', async () => {
     const late = image('prisegta-veliau', 48 * HOUR);
     const orphan = image('nasle', 48 * HOUR);
     const { client, deleteCalls, stored } = fakeClient([late, orphan]);
@@ -306,14 +306,14 @@ describe('runImageCleanup', () => {
     expect(stored.has(late.publicId)).toBe(true);
   });
 
-  it('nutraukia prieš trynimą, jei DB grąžino 0 naudojamų, o produktų su nuotraukomis yra', async () => {
+  it('aborts before deleting if the DB returned 0 used while there are products with images', async () => {
     const { client, deleteCalls } = fakeClient([image('a', 48 * HOUR)]);
     const { promise } = run(client, fakeReferences([], 2), { apply: true });
     await expect(promise).rejects.toThrow(CleanupSafetyError);
     expect(deleteCalls).toEqual([]);
   });
 
-  it('nutraukia nieko nekviesdamas, jei katalogas nesaugus', async () => {
+  it('aborts without calling anything if the folder is unsafe', async () => {
     const { client, listCalls, deleteCalls } = fakeClient([]);
     const { promise } = run(client, fakeReferences([]), { apply: true, folder: '' });
     await expect(promise).rejects.toThrow(CleanupSafetyError);

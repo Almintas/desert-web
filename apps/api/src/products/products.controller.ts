@@ -1,7 +1,7 @@
 import { Controller, Get, Param } from '@nestjs/common';
 import { ProductsService } from './products.service';
 
-/** Vieši (pirkėjų) endpointai. Admin CRUD bus atskirame admin modulyje su autentifikacija. */
+/** Public (customer) endpoints. Admin CRUD will be in a separate admin module with authentication. */
 @Controller('products')
 export class ProductsController {
   constructor(private readonly productsService: ProductsService) {}

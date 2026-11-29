@@ -4,7 +4,7 @@ import type { Order } from '../orders/order.schema';
 import { toOrderDto } from '../orders/orders.mapper';
 
 export type WindowTitles = Map<string, string>;
-/** Admino ID → el. paštas (istorijai). Ištrintų adminų čia nėra. */
+/** Admin ID → email (for the history). Deleted admins are not here. */
 export type AdminEmails = Map<string, string>;
 
 function windowRef(o: Order, titles: WindowTitles) {
@@ -41,7 +41,7 @@ export function toAdminPickupOrderDto(o: Order): AdminPickupOrderDto {
     })),
     totalCents: o.totalCents,
     status: o.status,
-    // Seni užsakymai be payment: įvykdytas reiškia apmokėtas (apmokama atsiimant).
+    // Old orders without payment: completed means paid (paid on pickup).
     paymentStatus: o.payment?.status ?? (o.status === 'completed' ? 'paid' : 'unpaid'),
     notes: o.fulfillment.notes?.trim() || null,
     pickupDate: o.pickupDate ?? null,
@@ -53,8 +53,8 @@ export function toAdminOrderDto(
   titles: WindowTitles,
   adminEmails: AdminEmails = new Map(),
 ): AdminOrderDto {
-  // Užsakymai, sukurti prieš atsirandant statusHistory, jos neturi (arba ji prasideda nuo
-  // pirmo admino pakeitimo): sukūrimą rodom kaip „pending“ įrašą su createdAt.
+  // Orders created before statusHistory existed do not have it (or it starts with the
+  // first admin change): creation is shown as a "pending" entry with createdAt.
   const stored = o.statusHistory ?? [];
   const history =
     stored[0]?.status === 'pending'
@@ -79,7 +79,7 @@ export function toAdminOrderDto(
   };
 }
 
-/** Adminų ID iš būsenų istorijos ir atšaukimo (el. paštams rasti). */
+/** Admin IDs from the status history and cancellation (to look up emails). */
 export function adminIdsOf(o: Order): Types.ObjectId[] {
   const ids = (o.statusHistory ?? []).flatMap((h) => (h.adminId ? [h.adminId] : []));
   if (o.cancellation?.cancelledBy) ids.push(o.cancellation.cancelledBy);

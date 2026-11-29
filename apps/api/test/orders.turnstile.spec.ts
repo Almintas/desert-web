@@ -23,11 +23,11 @@ import {
 
 const SECRET = process.env.INTERNAL_API_SECRET!;
 
-describe('Užsakymai: Cloudflare Turnstile', () => {
+describe('Orders: Cloudflare Turnstile', () => {
   let ctx: TestContext;
   const siteverify = jest.fn<Promise<SiteverifyResponse>, [SiteverifyRequest]>();
 
-  /** Kaip web serveris: su paslaptimi ir pirkėjo IP. */
+  /** Like the web server: with the secret and the customer IP. */
   const post = (body: object, clientIp = '203.0.113.50') =>
     request(ctx.app.getHttpServer())
       .post('/orders')
@@ -63,7 +63,7 @@ describe('Užsakymai: Cloudflare Turnstile', () => {
     expect(await ctx.orderModel.countDocuments()).toBe(0);
   }
 
-  it('galiojantis tokenas: 201; siteverify gauna secret, tokeną, pirkėjo IP ir clientRequestId', async () => {
+  it('valid token: 201; siteverify gets the secret, the token, the customer IP and clientRequestId', async () => {
     const s = await setup();
     const body = orderBody(s.window._id, [{ variantId: s.variantId, quantity: 2 }]);
     const res = await post(body);
@@ -79,7 +79,7 @@ describe('Užsakymai: Cloudflare Turnstile', () => {
   });
 
   it.each([['invalid-input-response'], ['timeout-or-duplicate'], ['missing-input-response']])(
-    'netinkamas / pasibaigęs tokenas (%s): 403 TURNSTILE_FAILED, kiekis nerezervuojamas',
+    'invalid / expired token (%s): 403 TURNSTILE_FAILED, no quantity is reserved',
     async (code) => {
       const s = await setup();
       siteverify.mockResolvedValue({ success: false, 'error-codes': [code] });
@@ -92,7 +92,7 @@ describe('Užsakymai: Cloudflare Turnstile', () => {
     },
   );
 
-  it('Cloudflare nepasiekiamas: 503 TURNSTILE_UNAVAILABLE, užrašoma į logą, nieko nerezervuojama', async () => {
+  it('Cloudflare unreachable: 503 TURNSTILE_UNAVAILABLE, logged, nothing reserved', async () => {
     const s = await setup();
     const log = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
     siteverify.mockRejectedValue(new DOMException('The operation was aborted', 'TimeoutError'));
@@ -107,7 +107,7 @@ describe('Užsakymai: Cloudflare Turnstile', () => {
   });
 
   it.each([['internal-error'], ['invalid-input-secret'], ['bad-request']])(
-    'Cloudflare klaida, kurios pirkėjas nepataisys (%s): 503 TURNSTILE_UNAVAILABLE',
+    'a Cloudflare error the customer cannot fix (%s): 503 TURNSTILE_UNAVAILABLE',
     async (code) => {
       const s = await setup();
       const log = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
@@ -123,7 +123,7 @@ describe('Užsakymai: Cloudflare Turnstile', () => {
     },
   );
 
-  it('naujas užsakymas be tokeno: 403 TURNSTILE_FAILED, Cloudflare nekviečiamas', async () => {
+  it('a new order without a token: 403 TURNSTILE_FAILED, Cloudflare is not called', async () => {
     const s = await setup();
     const res = await post(
       orderBody(s.window._id, [{ variantId: s.variantId, quantity: 1 }], { turnstileToken: null }),
@@ -133,7 +133,7 @@ describe('Užsakymai: Cloudflare Turnstile', () => {
     await expectNothingReserved(s);
   });
 
-  it('per ilgas tokenas: 400 (Cloudflare tokenai iki 2048 simbolių)', async () => {
+  it('a too long token: 400 (Cloudflare tokens are up to 2048 characters)', async () => {
     const s = await setup();
     const res = await post(
       orderBody(s.window._id, [{ variantId: s.variantId, quantity: 1 }], {
@@ -144,7 +144,7 @@ describe('Užsakymai: Cloudflare Turnstile', () => {
     expect(siteverify).not.toHaveBeenCalled();
   });
 
-  it('idempotentiškas pakartojimas be tokeno grąžina pirmąjį užsakymą (Turnstile netikrinamas)', async () => {
+  it('an idempotent retry without a token returns the first order (Turnstile is not checked)', async () => {
     const s = await setup();
     const customer = uniqueCustomer();
     const clientRequestId = randomUUID();
@@ -156,7 +156,7 @@ describe('Užsakymai: Cloudflare Turnstile', () => {
     );
     expect(first.status).toBe(201);
     siteverify.mockClear();
-    // Tokenas jau panaudotas; Cloudflare jį dabar atmestų.
+    // The token has already been used; Cloudflare would reject it now.
     siteverify.mockResolvedValue({ success: false, 'error-codes': ['timeout-or-duplicate'] });
 
     const replay = await post(
@@ -173,7 +173,7 @@ describe('Užsakymai: Cloudflare Turnstile', () => {
     expect(await getQuantityAvailable(ctx, s.window._id, s.variantId)).toBe(7);
   });
 
-  it('svetimas pakartojimas (kitas el. paštas) be tokeno: 409 IDEMPOTENCY_CONFLICT, ne užsakymas', async () => {
+  it("someone else's retry (another email) without a token: 409 IDEMPOTENCY_CONFLICT, not the order", async () => {
     const s = await setup();
     const clientRequestId = randomUUID();
     await post(
@@ -189,7 +189,7 @@ describe('Užsakymai: Cloudflare Turnstile', () => {
   });
 });
 
-describe('createFetchSiteverifyClient (numatytas Cloudflare klientas)', () => {
+describe('createFetchSiteverifyClient (the default Cloudflare client)', () => {
   const URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
   let fetchSpy: jest.SpiedFunction<typeof fetch>;
 
@@ -201,7 +201,7 @@ describe('createFetchSiteverifyClient (numatytas Cloudflare klientas)', () => {
     fetchSpy.mockRestore();
   });
 
-  it('POST form-urlencoded su secret, response, remoteip, idempotency_key ir 5 s limitu', async () => {
+  it('POST form-urlencoded with secret, response, remoteip, idempotency_key and a 5 s timeout', async () => {
     const timeout = jest.spyOn(AbortSignal, 'timeout');
     fetchSpy.mockResolvedValue(new Response(JSON.stringify({ success: true }), { status: 200 }));
     const result = await createFetchSiteverifyClient(URL)({
@@ -225,7 +225,7 @@ describe('createFetchSiteverifyClient (numatytas Cloudflare klientas)', () => {
     timeout.mockRestore();
   });
 
-  it('ne 2xx atsakymas ir tinklo klaida: klaida (servisas ją paverčia 503)', async () => {
+  it('non-2xx response and network error: an error (the service turns it into 503)', async () => {
     fetchSpy.mockResolvedValueOnce(new Response('oops', { status: 502 }));
     await expect(createFetchSiteverifyClient(URL)({ secret: 's', response: 't' })).rejects.toThrow(
       SiteverifyHttpError,

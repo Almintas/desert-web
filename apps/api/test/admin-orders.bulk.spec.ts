@@ -14,7 +14,7 @@ import {
   windowBody,
 } from './helpers';
 
-describe('Masinis būsenos keitimas (POST /admin/orders/bulk-status)', () => {
+describe('Bulk status change (POST /admin/orders/bulk-status)', () => {
   let ctx: TestContext;
   let token: string;
   let cake: ProductFixture;
@@ -26,7 +26,7 @@ describe('Masinis būsenos keitimas (POST /admin/orders/bulk-status)', () => {
     auth(http().post('/admin/orders/bulk-status').send(body), t);
   const setStatus = (id: string, status: string) =>
     auth(http().post(`/admin/orders/${id}/status`).send({ status }));
-  /** Laiškai pirkėjams apie būseną (idempotencyKey: order-status/<id>/<status>). */
+  /** Status emails to customers (idempotencyKey: order-status/<id>/<status>). */
   const statusEmails = async () => {
     await ctx.notifications.whenIdle();
     return ctx.emails.sent
@@ -70,7 +70,7 @@ describe('Masinis būsenos keitimas (POST /admin/orders/bulk-status)', () => {
     saleWindow = opened.body as AdminSaleWindowDto;
   });
 
-  it('mišrūs užsakymai: kiekvienas atskirai, ne „viskas arba nieko“; laiškai tik pakeistiems', async () => {
+  it('mixed orders: each one separately, not "all or nothing"; emails only for the changed ones', async () => {
     const pending1 = await placeOrder();
     const pending2 = await placeOrder();
     const confirmed = await placeOrder();
@@ -114,7 +114,7 @@ describe('Masinis būsenos keitimas (POST /admin/orders/bulk-status)', () => {
       orderNumber: null,
       status: null,
     });
-    // Atgal (ready -> confirmed) negalima, kaip ir po vieną.
+    // Backwards (ready -> confirmed) is not allowed, same as one at a time.
     expect(body.results[4]).toMatchObject({ code: 'INVALID_STATUS_TRANSITION', status: 'ready' });
     expect(body.results[5]).toMatchObject({
       code: 'INVALID_STATUS_TRANSITION',
@@ -129,7 +129,7 @@ describe('Masinis būsenos keitimas (POST /admin/orders/bulk-status)', () => {
       status: 'confirmed',
       history: ['pending', 'confirmed'],
     });
-    // Jau patvirtintas: istorijoje neatsiranda antro įrašo.
+    // Already confirmed: no second entry appears in the history.
     expect(await statusOf(confirmed)).toEqual({
       status: 'confirmed',
       history: ['pending', 'confirmed'],
@@ -137,13 +137,13 @@ describe('Masinis būsenos keitimas (POST /admin/orders/bulk-status)', () => {
     expect((await statusOf(completed)).status).toBe('completed');
     expect((await statusOf(ready)).status).toBe('ready');
 
-    // Po vieną laišką kiekvienam pakeistam, jau patvirtintam ir nepavykusiems – nė vieno.
+    // One email for each changed order, none for the already confirmed and the failed ones.
     expect(await statusEmails()).toEqual(
       [`order-status/${pending1}/confirmed`, `order-status/${pending2}/confirmed`].sort(),
     );
   });
 
-  it('„Paruošta“: iš laukiančio ir patvirtinto; pakartojus viskas „unchanged“ ir laiškų nebėra', async () => {
+  it('"Paruošta": from pending and confirmed; on repeat everything is "unchanged" and there are no more emails', async () => {
     const pending = await placeOrder();
     const confirmed = await placeOrder();
     expect((await setStatus(confirmed, 'confirmed')).status).toBe(200);
@@ -169,8 +169,8 @@ describe('Masinis būsenos keitimas (POST /admin/orders/bulk-status)', () => {
     expect(await statusEmails()).toEqual([]);
   });
 
-  describe('validacija (400, niekas nekeičiama)', () => {
-    it('pasikartojantys ID (ir skirtingo registro)', async () => {
+  describe('validation (400, nothing changes)', () => {
+    it('duplicate IDs (also with different case)', async () => {
       const id = await placeOrder();
       for (const ids of [
         [id, id],
@@ -183,7 +183,7 @@ describe('Masinis būsenos keitimas (POST /admin/orders/bulk-status)', () => {
       expect((await statusOf(id)).status).toBe('pending');
     });
 
-    it('daugiau nei 100 ID: 400; lygiai 100: priimama', async () => {
+    it('more than 100 IDs: 400; exactly 100: accepted', async () => {
       const ids = (n: number) => Array.from({ length: n }, () => new Types.ObjectId().toString());
       expect((await bulk({ ids: ids(101), status: 'confirmed' })).status).toBe(400);
       const ok = await bulk({ ids: ids(100), status: 'confirmed' });
@@ -196,12 +196,12 @@ describe('Masinis būsenos keitimas (POST /admin/orders/bulk-status)', () => {
       [{ status: 'confirmed' }],
       [{ ids: ['ne-id'], status: 'confirmed' }],
       [{ ids: 'abc', status: 'confirmed' }],
-    ])('netinkami ID: %j', async (body) => {
+    ])('invalid IDs: %j', async (body) => {
       expect((await bulk(body)).status).toBe(400);
     });
 
     it.each(['cancelled', 'completed', 'pending', 'nera'])(
-      'būsena „%s“ masiškai neleidžiama',
+      'status "%s" is not allowed in bulk',
       async (status) => {
         const id = await placeOrder();
         const res = await bulk({ ids: [id], status });
@@ -211,8 +211,8 @@ describe('Masinis būsenos keitimas (POST /admin/orders/bulk-status)', () => {
     );
   });
 
-  describe('teisės (kaip POST /admin/orders/:id/status)', () => {
-    it('be tokeno: 401', async () => {
+  describe('permissions (as in POST /admin/orders/:id/status)', () => {
+    it('without a token: 401', async () => {
       const id = await placeOrder();
       const res = await http()
         .post('/admin/orders/bulk-status')
@@ -221,7 +221,7 @@ describe('Masinis būsenos keitimas (POST /admin/orders/bulk-status)', () => {
       expect((await statusOf(id)).status).toBe('pending');
     });
 
-    it.each(['staff', 'owner'] as const)('%s gali keisti', async (role) => {
+    it.each(['staff', 'owner'] as const)('%s can change', async (role) => {
       const id = await placeOrder();
       const t = await loginAdmin(ctx, role);
       const single = await placeOrder();

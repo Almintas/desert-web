@@ -8,16 +8,16 @@ export class CountersService {
   constructor(@InjectModel(Counter.name) private readonly counterModel: Model<Counter>) {}
 
   /**
-   * Atomiškai padidina skaitiklį ir grąžina naują reikšmę.
-   * Perduok session, kad numeris būtų „sudegintas“ tik jei transakcija pavyksta.
+   * Atomically increments the counter and returns the new value.
+   * Pass a session so the number is "burned" only if the transaction succeeds.
    *
-   * Pirmas metų užsakymas sukuria dokumentą per upsert. Kai du tokie upsert'ai vyksta
-   * lygiagrečiose transakcijose (pvz., skirtinguose languose), serveris pralaimėjusiai
-   * grąžina WriteConflict su TransientTransactionError žyma (ne E11000), todėl
-   * withTransaction transakciją pakartoja ir antrą kartą upsert randa dokumentą.
-   * Patikrinta su MongoDB 7.0, 8.0 ir 8.2. Testas „skaitiklio upsert konfliktas
-   * transakcijoje“ (test/orders.concurrency.spec.ts) tai užfiksuoja, todėl atskiro
-   * kartojimo dėl 11000 čia nedarom. Be session serveris tokį upsert kartoja pats.
+   * The first order of a year creates the document via upsert. When two such upserts run
+   * in concurrent transactions (e.g. in different windows), the server returns to the losing one
+   * a WriteConflict with the TransientTransactionError label (not E11000), so
+   * withTransaction retries the transaction and the second time the upsert finds the document.
+   * Verified with MongoDB 7.0, 8.0 and 8.2. The test "counter upsert conflict in a
+   * transaction" (test/orders.concurrency.spec.ts) pins this, so we do not add a separate
+   * retry for 11000 here. Without a session the server retries such an upsert itself.
    */
   async next(key: string, session?: ClientSession): Promise<number> {
     const counter = await this.counterModel

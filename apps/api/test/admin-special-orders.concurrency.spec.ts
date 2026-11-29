@@ -15,7 +15,7 @@ import {
 const HOUR = 3_600_000;
 const iso = (hoursFromNow: number) => new Date(Date.now() + hoursFromNow * HOUR).toISOString();
 
-describe('Admin specialūs užsakymai: lygiagretūs būsenų keitimai', () => {
+describe('Admin special orders: concurrent status changes', () => {
   let ctx: TestContext;
   let model: Model<SpecialOrder>;
   let tokens: [string, string];
@@ -63,11 +63,11 @@ describe('Admin specialūs užsakymai: lygiagretūs būsenų keitimai', () => {
     await ctx?.app.close();
   });
 
-  it('confirm ir reject vienu metu: laimi tik vienas, kitas 409, istorijoje vienas įrašas', async () => {
+  it('confirm and reject at the same time: only one wins, the other gets 409, one history entry', async () => {
     const winners = { confirmed: 0, rejected: 0 };
     for (let round = 0; round < 15; round++) {
       const id = await newRequest();
-      // Kas antrą kartą kita tvarka, kad abu galėtų laimėti.
+      // Every other time in the opposite order, so that either can win.
       const [a, b] =
         round % 2 === 0
           ? [confirm(id, tokens[0]), reject(id, tokens[1])]
@@ -81,7 +81,7 @@ describe('Admin specialūs užsakymai: lygiagretūs būsenų keitimai', () => {
       const stored = await model.findById(id).lean().exec();
       expect(['confirmed', 'rejected']).toContain(stored!.status);
       expect(stored!.statusHistory.map((h) => h.status)).toEqual(['requested', stored!.status]);
-      // Tik laimėjusio perėjimo duomenys.
+      // Only the winning transition's data.
       if (stored!.status === 'confirmed') {
         expect(stored!.confirmation).toBeDefined();
         expect(stored!.rejectionReason).toBeUndefined();
@@ -94,7 +94,7 @@ describe('Admin specialūs užsakymai: lygiagretūs būsenų keitimai', () => {
     expect(winners.confirmed + winners.rejected).toBe(15);
   });
 
-  it('du adminai patvirtina vienu metu: vienas 200, kitas 409', async () => {
+  it('two admins confirm at the same time: one 200, the other 409', async () => {
     for (let round = 0; round < 5; round++) {
       const id = await newRequest();
       const responses = await Promise.all([confirm(id, tokens[0]), confirm(id, tokens[1])]);
@@ -104,7 +104,7 @@ describe('Admin specialūs užsakymai: lygiagretūs būsenų keitimai', () => {
     }
   });
 
-  it('confirm, reject ir cancel vienu metu: tik leidžiamos sekos, istorija atitinka', async () => {
+  it('confirm, reject and cancel at the same time: only allowed sequences, the history matches', async () => {
     for (let round = 0; round < 8; round++) {
       const id = await newRequest();
       const [c, r, x] = await Promise.all([
@@ -117,7 +117,7 @@ describe('Admin specialūs užsakymai: lygiagretūs būsenų keitimai', () => {
         ...(r.status === 200 ? ['rejected'] : []),
         ...(x.status === 200 ? ['cancelled'] : []),
       ].join(',');
-      // confirmed -> cancelled leidžiamas, todėl confirm ir cancel gali pavykti abu.
+      // confirmed -> cancelled is allowed, so confirm and cancel can both succeed.
       expect(['confirmed', 'rejected', 'cancelled', 'confirmed,cancelled']).toContain(won);
       for (const res of [c, r, x]) {
         if (res.status !== 200)

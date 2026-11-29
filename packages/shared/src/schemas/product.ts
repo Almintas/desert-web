@@ -17,8 +17,8 @@ export const productVariantInputSchema = z.object({
 export const productInputSchema = z.object({
   name: z.string().trim().min(1, 'Įvesk pavadinimą').max(120, 'Per ilgas pavadinimas'),
   /**
-   * Viešas produkto adresas (/products/<slug>). Neprivalomas: kuriant be jo API sudaro
-   * unikalų iš pavadinimo, o atnaujinant be jo paliekamas esamas.
+   * Public product address (/products/<slug>). Optional: when creating without it the API builds
+   * a unique one from the name, and when updating without it the existing one is kept.
    */
   slug: z
     .string()
@@ -30,8 +30,8 @@ export const productInputSchema = z.object({
   description: z.string().trim().max(5000, 'Per ilgas aprašymas').default(''),
   category: z.string().trim().min(1, 'Įvesk kategoriją').max(60, 'Per ilga kategorija'),
   /**
-   * ES 14 alergenų kodai (ALLERGENS), saugomi kanonine tvarka. Seni laisvo teksto įrašai DB
-   * lieka, kol jų nepakeičia allergens:migrate arba adminas (forma juos parodo).
+   * EU 14 allergen codes (ALLERGENS), stored in canonical order. Old free-text entries stay in
+   * the DB until allergens:migrate or the admin replaces them (the form shows them).
    */
   allergens: z
     .array(z.enum(ALLERGENS, { error: 'Pasirink alergeną iš sąrašo' }))
@@ -54,8 +54,8 @@ export const productInputSchema = z.object({
 export type ProductInput = z.infer<typeof productInputSchema>;
 
 /**
- * Admino variantas: `id` yra esamo varianto ID (atnaujinamas vietoje, ID išlieka),
- * be `id` sukuriamas naujas variantas.
+ * Admin variant: `id` is the ID of an existing variant (updated in place, the ID is kept);
+ * without `id` a new variant is created.
  */
 export const adminProductVariantInputSchema = productVariantInputSchema.extend({
   id: objectIdSchema.optional(),
@@ -63,8 +63,8 @@ export const adminProductVariantInputSchema = productVariantInputSchema.extend({
 export type AdminProductVariantInput = z.infer<typeof adminProductVariantInputSchema>;
 
 /**
- * POST / PUT /admin/products. Be `images`: nuotraukos tvarkomos atskirais maršrutais
- * (Cloudinary, žr. product-image.ts), todėl PUT esamų nuotraukų neliečia.
+ * POST / PUT /admin/products. No `images`: images are managed by separate routes
+ * (Cloudinary, see product-image.ts), so PUT does not touch existing images.
  */
 export const adminProductInputSchema = productInputSchema
   .extend({
@@ -89,7 +89,7 @@ export const adminProductInputSchema = productInputSchema
   });
 export type AdminProductInput = z.infer<typeof adminProductInputSchema>;
 
-/** API atsakymas: ID kaip string, datos kaip ISO string. */
+/** API response: IDs as strings, dates as ISO strings. */
 export interface ProductVariantDto {
   id: string;
   name: string;
@@ -102,9 +102,9 @@ export interface ProductDto {
   slug: string;
   description: string;
   category: string;
-  /** Pagrindinė nuotrauka pirmoji. */
+  /** Main image first. */
   images: PublicProductImageDto[];
-  /** Alergenų kodai (ALLERGENS); seni produktai gali turėti ir laisvo teksto įrašų. */
+  /** Allergen codes (ALLERGENS); old products may also have free-text entries. */
   allergens: string[];
   variants: ProductVariantDto[];
   specialOrder: { enabled: boolean; minQuantity: number };
@@ -113,24 +113,24 @@ export interface ProductDto {
   updatedAt: string;
 }
 
-/** /admin/products atsakymas: nuotraukos su ID (pagrindinė pirmoji). */
+/** /admin/products response: images with IDs (main one first). */
 export interface AdminProductDto extends Omit<ProductDto, 'images'> {
   images: AdminProductImageDto[];
 }
 
-/** Klaidų kodai, kuriuos grąžina /admin/products (laukas `code` klaidos atsakyme). */
+/** Error codes returned by /admin/products (the `code` field in the error response). */
 export const PRODUCT_ERROR_CODES = [
   'PRODUCT_NOT_FOUND',
-  /** 409: slug jau naudojamas kito produkto. */
+  /** 409: the slug is already used by another product. */
   'SLUG_TAKEN',
-  /** 400: varianto `id` nepriklauso šiam produktui. */
+  /** 400: the variant `id` does not belong to this product. */
   'VARIANT_NOT_FOUND',
-  /** 409: šalinamas variantas naudojamas juodraštiniame ar dar nesibaigusiame lange. */
+  /** 409: the variant being removed is used in a draft or not yet finished window. */
   'VARIANT_IN_USE',
 ] as const;
 export type ProductErrorCode = (typeof PRODUCT_ERROR_CODES)[number];
 
-/** 409 VARIANT_IN_USE atsakymo papildomi laukai. */
+/** Extra fields of the 409 VARIANT_IN_USE response. */
 export interface VariantInUseErrorBody {
   code: 'VARIANT_IN_USE';
   message: string;

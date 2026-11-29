@@ -1,13 +1,13 @@
 /**
- * Sukuria adminą (viešos registracijos nėra) arba pakeičia jo slaptažodį.
+ * Creates an admin (there is no public registration) or changes their password.
  *
  *   pnpm --filter @desert-web/api admin:create --email ona@example.com --role owner
  *   pnpm --filter @desert-web/api admin:create --email ona@example.com --reset-password
  *
- * Slaptažodis įvedamas interaktyviai (nerodomas) arba per ADMIN_PASSWORD (neinteraktyviai).
- * Prieš tai: pnpm turbo run build --filter=@desert-web/api
+ * The password is entered interactively (hidden) or via ADMIN_PASSWORD (non-interactively).
+ * Before that: pnpm turbo run build --filter=@desert-web/api
  *
- * Railway Pre-deploy Command vykdomas be shell, todėl kelias komandas reikia apgaubti:
+ * The Railway Pre-deploy Command runs without a shell, so several commands must be wrapped:
  *   sh -c 'pnpm --filter @desert-web/api db:indexes && pnpm --filter @desert-web/api admin:create ...'
  */
 import 'reflect-metadata';
@@ -24,7 +24,7 @@ import { AppModule } from '../app.module';
 
 class UsageError extends Error {}
 
-/** Klausia slaptažodžio nerodant įvedamų simbolių (jei terminalas leidžia). */
+/** Asks for the password without showing the typed characters (if the terminal allows it). */
 function promptHidden(question: string): Promise<string> {
   return new Promise((resolve, reject) => {
     if (!process.stdin.isTTY) {
@@ -50,11 +50,11 @@ function promptHidden(question: string): Promise<string> {
 
 async function readPassword(): Promise<string> {
   const fromEnv = process.env.ADMIN_PASSWORD;
-  const password = fromEnv ?? (await promptHidden('Slaptažodis: '));
+  const password = fromEnv ?? (await promptHidden('Password: '));
   const parsed = adminPasswordSchema.safeParse(password);
   if (!parsed.success) throw new UsageError(parsed.error.issues[0]!.message);
   if (fromEnv === undefined) {
-    const repeat = await promptHidden('Pakartok slaptažodį: ');
+    const repeat = await promptHidden('Repeat password: ');
     if (repeat !== password) throw new UsageError('Passwords do not match');
   }
   return parsed.data;
@@ -100,7 +100,7 @@ async function main() {
 }
 
 main().catch((error: unknown) => {
-  // Laukiamos klaidos (blogi argumentai, adminas jau yra) be stack trace.
+  // Expected errors (bad arguments, the admin already exists) without a stack trace.
   const expected =
     error instanceof UsageError ||
     error instanceof AdminExistsError ||

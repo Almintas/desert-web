@@ -1,10 +1,10 @@
 /**
- * Prideda EXTRA_PRODUCTS (žr. extra-products.ts) prie esamos DB. Nieko netrina ir
- * nekeičia: produktai, kurių slug jau yra, praleidžiami, todėl saugu paleisti kelis kartus.
- * Tik vystymui: su NODE_ENV=production nepaleidžiamas, nebent nurodyta --allow-production
- * (ir niekada ne kaip pre-deploy komanda).
+ * Adds EXTRA_PRODUCTS (see extra-products.ts) to an existing DB. Deletes and changes
+ * nothing: products whose slug already exists are skipped, so it is safe to run several times.
+ * Development only: does not run with NODE_ENV=production unless --allow-production is given
+ * (and never as a pre-deploy command).
  *
- * Paleidimas: pnpm turbo run build --filter=@desert-web/api && pnpm --filter @desert-web/api products:add
+ * Run: pnpm turbo run build --filter=@desert-web/api && pnpm --filter @desert-web/api products:add
  */
 import { productInputSchema } from '@desert-web/shared';
 import mongoose from 'mongoose';

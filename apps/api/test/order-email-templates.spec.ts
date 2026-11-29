@@ -46,11 +46,11 @@ const data = (overrides: Partial<OrderEmailData> = {}): OrderEmailData => ({
   ...overrides,
 });
 
-/** Datų formatai naudoja nematomą žodžio jungtį (U+2060) ir NBSP („20\u00a0d.“). */
+/** Date formats use an invisible word joiner (U+2060) and NBSP ("20\u00a0d."). */
 const visible = (s: string) => s.replace(/\u2060/g, '').replace(/\u00a0/g, ' ');
 
-describe('Užsakymų laiškų šablonai', () => {
-  it('suma lt-LT formatu (12,50 €), eilutės su kiekiais', () => {
+describe('Order email templates', () => {
+  it('amount in lt-LT format (12,50 €), lines with quantities', () => {
     expect(formatEur(1250)).toMatch(/^12,50\s€$/);
     const { html, text } = renderCustomerOrderReceived(data());
     for (const body of [html, text]) {
@@ -61,7 +61,7 @@ describe('Užsakymų laiškų šablonai', () => {
     }
   });
 
-  it('atsiėmimas viena eilute: „Atsiėmimas: {vieta}, {laikas}“', () => {
+  it('pickup on one line: "Atsiėmimas: {location}, {hours}"', () => {
     for (const email of [
       renderCustomerOrderReceived(data()),
       renderCustomerOrderStatus(data(), 'confirmed'),
@@ -74,11 +74,11 @@ describe('Užsakymų laiškų šablonai', () => {
     }
   });
 
-  it('tekstinėje versijoje nėra nematomų simbolių', () => {
+  it('the text version has no invisible characters', () => {
     expect(renderCustomerOrderReceived(data()).text).not.toMatch(/\u2060/);
   });
 
-  it('nuorodos: pirkėjui į užsakymo puslapį, pardavėjui į admin', () => {
+  it('links: the customer to the order page, the seller to admin', () => {
     const customer = renderCustomerOrderReceived(data());
     expect(customer.html).toContain(
       'href="https://desertai.lt/uzsakymas/AbCdEfGhIjKlMnOpQrStUvWxYz012345"',
@@ -96,13 +96,13 @@ describe('Užsakymų laiškų šablonai', () => {
     expect(seller.html).not.toContain('/uzsakymas/');
   });
 
-  it('be nuorodos (URL nenustatytas): mygtuko nėra', () => {
+  it('without a link (URL not set): no button', () => {
     const { html, text } = renderCustomerOrderReceived(data({ orderUrl: null }));
     expect(html).not.toContain('Peržiūrėti užsakymą');
     expect(text).not.toContain('http');
   });
 
-  it('gautas: apmokėjimas atsiimant, pastabos, pardavėjo kontaktai', () => {
+  it('received: payment on pickup, notes, seller contacts', () => {
     const { subject, html, text } = renderCustomerOrderReceived(
       data({ fulfillment: { method: 'pickup', address: null, notes: 'Be riešutų' } }),
     );
@@ -110,7 +110,7 @@ describe('Užsakymų laiškų šablonai', () => {
     expect(text).toContain('Apmokėjimas: atsiimant');
     expect(text).toContain('Jūsų pastabos: Be riešutų');
     expect(html).toContain('Ieva Pardavėja');
-    // Neužpildyti pardavėjo kontaktai (telefonas) praleidžiami, užpildyti rodomi.
+    // Empty seller contacts (phone) are skipped, filled ones are shown.
     expect(html).toContain('ieva@pardave.example');
     expect(text).toContain('ieva@pardave.example');
     expect(text).not.toContain('ieva@pardave.example ·');
@@ -120,7 +120,7 @@ describe('Užsakymų laiškų šablonai', () => {
     expect(html).not.toMatch(/<link|<img|<style/);
   });
 
-  it('paruoštas: ryškus „Paruoštas atsiimti“, vieta ir laikas pakartoti, suma', () => {
+  it('ready: a prominent "Paruoštas atsiimti", location and time repeated, total', () => {
     const { subject, html, text } = renderCustomerOrderStatus(data(), 'ready');
     expect(subject).toBe('Užsakymas DW-2026-0042 paruoštas atsiimti');
     expect(html).toMatch(/font-size:22px[^>]*>Paruoštas atsiimti</);
@@ -131,13 +131,13 @@ describe('Užsakymų laiškų šablonai', () => {
     expect(text).toContain(`Atsiimdami sumokėsite ${formatEur(1250)}.`);
   });
 
-  it('patvirtintas', () => {
+  it('confirmed', () => {
     const { subject, text } = renderCustomerOrderStatus(data(), 'confirmed');
     expect(subject).toBe('Užsakymas DW-2026-0042 patvirtintas');
     expect(text).toContain('patvirtinome');
   });
 
-  it('atšauktas: su priežastimi ir be jos; nieko nenuskaičiuota', () => {
+  it('cancelled: with and without a reason; nothing charged', () => {
     const withReason = renderCustomerOrderStatus(
       data({ cancellationReason: 'Sugedo orkaitė\nAtsiprašome' }),
       'cancelled',
@@ -152,7 +152,7 @@ describe('Užsakymų laiškų šablonai', () => {
     expect(without.text).toContain('Nieko nenuskaičiavome');
   });
 
-  it('pardavėjui: pirkėjo vardas, telefonas, el. paštas, pastabos', () => {
+  it('to the seller: customer name, phone, email, notes', () => {
     const { subject, text } = renderSellerNewOrder(
       data({ fulfillment: { method: 'pickup', address: null, notes: 'Skambinti prieš' } }),
     );
@@ -163,7 +163,7 @@ describe('Užsakymų laiškų šablonai', () => {
     expect(text).toContain('Pastabos: Skambinti prieš');
   });
 
-  it('escape: vardas, pastabos, priežastis, prekės pavadinimas', () => {
+  it('escape: name, notes, reason, item name', () => {
     const evil = data({
       customer: { name: '<script>alert(1)</script>', email: 'a"b@example.com', phone: '+370' },
       items: [
@@ -195,7 +195,7 @@ describe('Užsakymų laiškų šablonai', () => {
     expect(all[4]!.html).toContain('mailto:a&quot;b@example.com');
   });
 
-  it('antraštėje nėra eilučių lūžių', () => {
+  it('the header has no line breaks', () => {
     const { subject } = renderSellerNewOrder(
       data({
         customer: { name: 'Ona\r\nBcc: x@example.com', email: 'o@example.com', phone: '+370' },
@@ -204,7 +204,7 @@ describe('Užsakymų laiškų šablonai', () => {
     expect(subject).not.toMatch(/[\r\n]/);
   });
 
-  it('dovanų pakavimas: eilutė prie prekės ir sumų išskaidymas (HTML ir tekstas)', () => {
+  it('gift wrapping: a line by the item and the totals breakdown (HTML and text)', () => {
     const gift = data({
       items: [
         {
@@ -250,7 +250,7 @@ describe('Užsakymų laiškų šablonai', () => {
     );
   });
 
-  it('be pakavimo: tik „Iš viso“ (be išskaidymo)', () => {
+  it('without wrapping: only "Iš viso" (no breakdown)', () => {
     for (const body of [
       renderCustomerOrderReceived(data()).text,
       renderCustomerOrderReceived(data()).html,
@@ -266,7 +266,7 @@ describe('Užsakymų laiškų šablonai', () => {
       '&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;',
     );
   });
-  it('atsiėmimo diena visuose pirkėjo laiškuose ir pardavėjui', () => {
+  it('pickup day in all customer emails and to the seller', () => {
     const withDate = data({ pickupDate: '2026-12-23' });
     const line = 'gruodžio 23 d. (trečiadienį), 17:00–20:00, Vilnius, Gedimino pr. 1';
     const emails = [

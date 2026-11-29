@@ -1,12 +1,12 @@
-/** Naudojama limitams „vienam pirkėjui“ tikrinti. */
+/** Used to check "per customer" limits. */
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
 /**
- * Normalizuoja telefoną į E.164. Lietuviški formatai:
+ * Normalizes a phone number to E.164. Lithuanian formats:
  * "8 612 34567", "+370 612 34567", "370612345678", "612 34567" -> "+37061234567".
- * Kitų šalių numerius su "+" palieka tik be tarpų.
+ * Numbers from other countries with "+" only have spaces removed.
  */
 export function normalizePhone(phone: string): string {
   const compact = phone.replace(/[\s\-()]/g, '');

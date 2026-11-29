@@ -10,8 +10,8 @@ import {
 } from './helpers';
 
 /**
- * Kiekvienas atvejis su savo konfigūracija: ConfigModule process.env skaito importuojant
- * AppModule, todėl aplinka keičiama prieš jest.isolateModules.
+ * Each case with its own configuration: ConfigModule reads process.env when
+ * AppModule is imported, so the environment is changed before jest.isolateModules.
  */
 async function contextWith(
   env: Record<string, string | undefined>,
@@ -22,11 +22,11 @@ async function contextWith(
   let ctx!: Promise<TestContext>;
   let logSpy!: jest.SpyInstance;
   jest.isolateModules(() => {
-    // Izoliuotas registras turi savo @nestjs/common kopiją: Logger sekam būtent ją.
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- isolateModules veikia tik su sinchronišku require
+    // The isolated registry has its own copy of @nestjs/common: we spy on exactly that Logger.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- isolateModules works only with a synchronous require
     const { Logger } = require('@nestjs/common') as typeof import('@nestjs/common');
     logSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- kaip ir aukščiau
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- same as above
     const helpers = require('./helpers') as typeof import('./helpers');
     ctx = helpers.createTestContext();
   });
@@ -57,10 +57,10 @@ async function sentAfter(ctx: TestContext, action: () => Promise<unknown>) {
   return (ctx.emails as InMemoryEmailSender).sent;
 }
 
-describe('Užsakymų laiškai: išjungti pagal konfigūraciją', () => {
+describe('Order emails: disabled by configuration', () => {
   afterEach(() => jest.restoreAllMocks());
 
-  it('CUSTOMER_EMAILS_ENABLED=false: tik laiškas pardavėjui', async () => {
+  it('CUSTOMER_EMAILS_ENABLED=false: only the seller email', async () => {
     const { ctx } = await contextWith({ CUSTOMER_EMAILS_ENABLED: 'false' });
     try {
       await clearDatabase(ctx.connection);
@@ -71,7 +71,7 @@ describe('Užsakymų laiškai: išjungti pagal konfigūraciją', () => {
     }
   });
 
-  it('be ORDER_NOTIFY_EMAIL: tik laiškas pirkėjui', async () => {
+  it('without ORDER_NOTIFY_EMAIL: only the customer email', async () => {
     const { ctx } = await contextWith({ ORDER_NOTIFY_EMAIL: undefined });
     try {
       await clearDatabase(ctx.connection);
@@ -83,7 +83,7 @@ describe('Užsakymų laiškai: išjungti pagal konfigūraciją', () => {
     }
   });
 
-  it('be RESEND_API_KEY: nesiunčiama nieko (testų aplinkoje ir į logą neišvedama)', async () => {
+  it('without RESEND_API_KEY: nothing is sent (and nothing is logged in the test environment)', async () => {
     const { ctx, logSpy } = await contextWith({ RESEND_API_KEY: undefined });
     try {
       await clearDatabase(ctx.connection);
@@ -95,7 +95,7 @@ describe('Užsakymų laiškai: išjungti pagal konfigūraciją', () => {
     }
   });
 
-  it('be RESEND_API_KEY vystant (development): laiškas tik išvedamas į logą', async () => {
+  it('without RESEND_API_KEY in development: the email is only written to the log', async () => {
     const { ctx, logSpy } = await contextWith({
       RESEND_API_KEY: undefined,
       NODE_ENV: 'development',

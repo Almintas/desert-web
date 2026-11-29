@@ -6,7 +6,7 @@ import type {
 } from '@desert-web/shared';
 import type { Product, ProductImage } from './product.schema';
 
-/** Viešos nuotraukos (alt = produkto pavadinimas), pagrindinė pirmoji. */
+/** Public images (alt = product name), main one first. */
 export function toPublicImages(p: Pick<Product, 'name' | 'images'>): PublicProductImageDto[] {
   return (p.images ?? []).map((i) => ({
     url: i.url,
@@ -53,12 +53,12 @@ function baseFields(p: Product): Omit<ProductDto, 'images'> {
   };
 }
 
-/** Viešas produktas (pirkėjams). */
+/** Public product (for customers). */
 export function toProductDto(p: Product): ProductDto {
   return { ...baseFields(p), images: toPublicImages(p) };
 }
 
-/** Admino produktas: nuotraukos su ID ir Cloudinary duomenimis. */
+/** Admin product: images with IDs and Cloudinary data. */
 export function toAdminProductDto(p: Product): AdminProductDto {
   return { ...baseFields(p), images: (p.images ?? []).map(toAdminImageDto) };
 }

@@ -1,9 +1,9 @@
-/** Parduotuvės pavadinimas (antraštė, metaduomenys, OG, laiškai). */
+/** Shop name (header, metadata, OG, emails). */
 export const SHOP_NAME = 'Vincento Macarons';
 
 /**
- * Vienintelis apmokėjimo būdas (internetinių mokėjimų kol kas nėra). Vienas tekstas užsakymo
- * formoje, patvirtinimo puslapyje ir laiškuose pirkėjui.
+ * The only payment method (no online payments for now). One text in the order
+ * form, the confirmation page and customer emails.
  */
 export const PAYMENT_TEXT = 'Apmokėjimas atsiimant.';
 
@@ -11,10 +11,10 @@ export const SELLER_FIELDS = ['name', 'businessId', 'address', 'email', 'phone']
 export type SellerField = (typeof SELLER_FIELDS)[number];
 export type SellerDetails = Readonly<Record<SellerField, string>>;
 
-/** Socialiniai tinklai, kurių ikonas moka rodyti poraštė (ši tvarka = rodymo tvarka). */
+/** Social networks whose icons the footer can show (this order = display order). */
 export const SOCIAL_NETWORKS = ['facebook', 'instagram', 'tiktok'] as const;
 export type SocialNetwork = (typeof SOCIAL_NETWORKS)[number];
-/** Kiekvieno tinklo profilio URL; tuščia eilutė tą ikoną paslepia. */
+/** Each network's profile URL; an empty string hides that icon. */
 export type SocialLinks = Readonly<Record<SocialNetwork, string>>;
 
 export const SOCIAL_LABELS: Record<SocialNetwork, string> = {
@@ -23,7 +23,7 @@ export const SOCIAL_LABELS: Record<SocialNetwork, string> = {
   tiktok: 'TikTok',
 };
 
-/** Kokio domeno adresą galima įvesti kiekvienam tinklui (su www arba be). */
+/** Which domain's address can be entered for each network (with or without www). */
 export const SOCIAL_DOMAINS: Record<SocialNetwork, string> = {
   facebook: 'facebook.com',
   instagram: 'instagram.com',
@@ -31,8 +31,8 @@ export const SOCIAL_DOMAINS: Record<SocialNetwork, string> = {
 };
 
 /**
- * Parduotuvės informacija, kurią adminas keičia nustatymuose (be deploy): pardavėjo duomenys,
- * socialiniai tinklai ir pagrindinio puslapio tekstai. Tuščia eilutė reiškia „nerodoma“.
+ * Shop info the admin changes in settings (without a deploy): seller details,
+ * social networks and home page texts. An empty string means "not shown".
  */
 export interface ShopInfo {
   seller: SellerDetails;
@@ -41,22 +41,22 @@ export interface ShopInfo {
 }
 
 /**
- * Numatytosios reikšmės: galioja, kol nustatymuose parduotuvės informacija dar neišsaugota
- * (ir web, kai API nepasiekiamas). Pačios reikšmės keičiamos admin nustatymuose, ne čia.
+ * Default values: apply until the shop info is saved in settings
+ * (and in web when the API is unreachable). The values themselves are changed in admin settings, not here.
  */
 export const DEFAULT_SHOP_INFO: ShopInfo = {
   seller: {
-    /** Vardas ir pavardė (individuali veikla) arba įmonės pavadinimas. */
+    /** First and last name (sole trader) or company name. */
     name: 'Ieva Speciūtė',
-    /** IV pažymos Nr. arba įmonės kodas: tik numeris (etiketę prideda rodymas). */
+    /** Sole trader certificate No. or company code: only the number (the label is added when displayed). */
     businessId: '',
     address: 'Kovo 11-osios g. 33, Kaunas',
-    /** El. paštas pirkėjams (ir Reply-To laiškuose). */
+    /** Email for customers (and Reply-To in emails). */
     email: 'ieva@vincentomacarons.lt',
     phone: '',
   },
   social: {
-    // Rodomi tik profilių adresai: kol nenurodyta, tinklų ikonų nėra.
+    // Only profile addresses are shown: until set, there are no network icons.
     facebook: '',
     instagram: '',
     tiktok: '',
@@ -68,22 +68,22 @@ export const DEFAULT_SHOP_INFO: ShopInfo = {
 };
 
 /**
- * Atsiėmimas: viena vieta ir vienas laikas visiems langams (laisvas tekstas, keičiamas admin
- * nustatymuose). Pirkėjams rodoma „Atsiėmimas: {location}, {hours}“ (žr. formatPickupInfo).
+ * Pickup: one location and one time for all windows (free text, changed in admin
+ * settings). Customers see "Atsiėmimas: {location}, {hours}" (see formatPickupInfo).
  */
 export interface PickupInfo {
   location: string;
   hours: string;
 }
 
-/** Numatytoji vieta, kai nustatymuose nėra nei atsiėmimo vietos, nei pardavėjo adreso. */
+/** Default location when settings have neither a pickup location nor a seller address. */
 export const DEFAULT_PICKUP_LOCATION = 'Kovo 11-osios g. 33, Kaunas';
-/** Numatytasis atsiėmimo laikas (kol nustatymuose neišsaugotas). */
+/** Default pickup time (until saved in settings). */
 export const DEFAULT_PICKUP_HOURS = '17:00–20:00';
 
 /**
- * Numatytasis atsiėmimas: vieta yra pardavėjo adresas (tuščias: DEFAULT_PICKUP_LOCATION),
- * laikas DEFAULT_PICKUP_HOURS.
+ * Default pickup: the location is the seller's address (empty: DEFAULT_PICKUP_LOCATION),
+ * the time is DEFAULT_PICKUP_HOURS.
  */
 export function defaultPickupInfo(seller: Pick<SellerDetails, 'address'>): PickupInfo {
   return {
@@ -92,15 +92,15 @@ export function defaultPickupInfo(seller: Pick<SellerDetails, 'address'>): Picku
   };
 }
 
-/** Kol nustatymai neišsaugoti ar API nepasiekiamas (web). */
+/** Until the settings are saved or when the API is unreachable (web). */
 export const DEFAULT_PICKUP_INFO: PickupInfo = defaultPickupInfo(DEFAULT_SHOP_INFO.seller);
 
 const PICKUP_HOURS_RANGE = /^\s*(\d{1,2}):(\d{2})\s*[–—-]\s*(\d{1,2}):(\d{2})\s*$/;
 
 /**
- * Atsiėmimo laikas iš nustatymų, jei jis tiksliai „HH:MM–HH:MM“ (brūkšnys, ilgas brūkšnys ar
- * minusas, tarpai leidžiami): { from: '17:00', to: '20:00' }. Kitaip (pvz., „Pirm.–penkt.
- * 17:00–20:00“, neegzistuojantis laikas ar pabaiga ne vėliau pradžios) null.
+ * Pickup time from settings if it is exactly "HH:MM–HH:MM" (hyphen, en dash or
+ * minus, spaces allowed): { from: '17:00', to: '20:00' }. Otherwise (e.g. "Pirm.–penkt.
+ * 17:00–20:00", a non-existent time or an end not later than the start) null.
  */
 export function parsePickupHours(hours: string): { from: string; to: string } | null {
   const m = PICKUP_HOURS_RANGE.exec(hours);
@@ -113,7 +113,7 @@ export function parsePickupHours(hours: string): { from: string; to: string } | 
   return { from: hhmm(fh, fm), to: hhmm(th, tm) };
 }
 
-/** „Kovo 11-osios g. 33, Kaunas, 17:00–20:00“ (po etiketės „Atsiėmimas:“). */
+/** "Kovo 11-osios g. 33, Kaunas, 17:00–20:00" (after the "Atsiėmimas:" label). */
 export function formatPickupInfo(pickup: PickupInfo): string {
   return `${pickup.location}, ${pickup.hours}`;
 }
@@ -126,27 +126,27 @@ export const SELLER_FIELD_LABELS: Record<SellerField, string> = {
   phone: 'Telefonas',
 };
 
-/** Trumpa businessId etiketė prieš numerį (poraštė, privatumo puslapis). */
+/** Short businessId label before the number (footer, privacy page). */
 export const SELLER_BUSINESS_ID_LABEL = 'IV pažymos Nr.';
 
-/** Dar neužpildyti pardavėjo laukai (apžvalgos įspėjimui). */
+/** Seller fields not filled in yet (for the overview warning). */
 export function sellerTodoFields(seller: SellerDetails): SellerField[] {
   return SELLER_FIELDS.filter((field) => seller[field].trim().length === 0);
 }
 
-/** Pardavėjo vardas rodymui: kol jis neužpildytas, rodomas parduotuvės pavadinimas. */
+/** Seller name for display: until it is filled in, the shop name is shown. */
 export function sellerDisplayName(seller: SellerDetails): string {
   return seller.name.trim() || SHOP_NAME;
 }
 
-/** `tel:` nuoroda iš rodomo telefono numerio („+370 600 12345“ → „tel:+37060012345“). */
+/** `tel:` link from a displayed phone number ("+370 600 12345" → "tel:+37060012345"). */
 export function telHref(phone: string): string {
   return `tel:${phone.replace(/[^\d+]/g, '')}`;
 }
 
 /**
- * Lietuviškas telefono numeris rodymui: „+370 612 34567“ (iš „+37061234567“, „861234567“,
- * „8 612 34567“ ir pan.). Kiti numeriai grąžinami tokie, kokie įvesti. Nuorodai: telHref.
+ * Lithuanian phone number for display: "+370 612 34567" (from "+37061234567", "861234567",
+ * "8 612 34567" etc.). Other numbers are returned as entered. For a link: telHref.
  */
 export function formatPhone(phone: string): string {
   const raw = phone.trim();

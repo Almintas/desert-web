@@ -3,7 +3,7 @@ import { RevalidateWebInterceptor } from './revalidates-web';
 import { fetchWebRevalidate, WEB_REVALIDATE_CLIENT } from './web-revalidation.client';
 import { WebRevalidationService } from './web-revalidation.service';
 
-/** Globalus: @RevalidatesWeb naudojamas skirtingų modulių controlleriuose. */
+/** Global: @RevalidatesWeb is used in controllers of different modules. */
 @Global()
 @Module({
   providers: [

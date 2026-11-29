@@ -5,7 +5,7 @@ import { CloudinaryService } from './cloudinary.service';
 import { AdminProductImagesController, AdminUploadsController } from './product-images.controller';
 import { ProductImagesService } from './product-images.service';
 
-/** Produktų nuotraukos (Cloudinary): pasirašytas įkėlimas, pridėjimas, rikiavimas, šalinimas. */
+/** Product images (Cloudinary): signed upload, adding, ordering, removing. */
 @Module({
   imports: [ProductsModule, AdminAuthModule],
   controllers: [AdminUploadsController, AdminProductImagesController],

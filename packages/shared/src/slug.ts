@@ -1,4 +1,4 @@
-/** Leistinas produkto slug: mažosios raidės, skaičiai ir pavieniai brūkšneliai tarp jų. */
+/** Allowed product slug: lowercase letters, digits and single hyphens between them. */
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const LT_LETTERS: Record<string, string> = {
@@ -14,10 +14,10 @@ const LT_LETTERS: Record<string, string> = {
 };
 
 /**
- * Lietuviškas pavadinimas -> slug: „Šokoladinis tortas (1 kg)“ -> "sokoladinis-tortas-1-kg".
- * Lietuviškos raidės keičiamos lotyniškomis, kitų kalbų diakritikai nuimami (é -> e),
- * visa kita, kas ne a-z / 0-9, tampa brūkšneliu. Rezultatas atitinka SLUG_PATTERN arba
- * yra tuščias (jei pavadinime nėra nė vienos raidės ar skaičiaus).
+ * Lithuanian name -> slug: "Šokoladinis tortas (1 kg)" -> "sokoladinis-tortas-1-kg".
+ * Lithuanian letters are replaced with Latin ones, diacritics of other languages are stripped (é -> e),
+ * everything else that is not a-z / 0-9 becomes a hyphen. The result matches SLUG_PATTERN or
+ * is empty (if the name has no letter or digit).
  */
 export function slugify(input: string): string {
   return input

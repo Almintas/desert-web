@@ -15,7 +15,7 @@ import { Roles, RolesGuard } from '../src/admin-auth/roles';
 import type { Env } from '../src/config/env';
 import { clearDatabase, createTestContext, type TestContext } from './helpers';
 
-/** Tik testams: endpointas, leidžiamas vien owner rolei. */
+/** Tests only: an endpoint allowed only for the owner role. */
 @Controller('test-only/owner')
 class OwnerOnlyController {
   @Get()
@@ -28,14 +28,14 @@ class OwnerOnlyController {
 
 const PASSWORD = 'teisingas-slaptazodis';
 
-describe('Admin autentifikacija (/admin/auth)', () => {
+describe('Admin authentication (/admin/auth)', () => {
   let ctx: TestContext;
   let accounts: AdminAccountsService;
   let adminModel: Model<Admin>;
   let sessionModel: Model<AdminSession>;
   let ipSeq = 0;
 
-  /** Kiekvienas testas gauna savo IP, kad login ribojimas testų nesupainiotų. */
+  /** Each test gets its own IP so the login rate limit does not mix tests up. */
   let ip: string;
 
   const http = () => request(ctx.app.getHttpServer());
@@ -77,7 +77,7 @@ describe('Admin autentifikacija (/admin/auth)', () => {
   });
 
   describe('POST /admin/auth/login', () => {
-    it('sėkmingas prisijungimas: tokenas veikia /me, nustatomas lastLoginAt', async () => {
+    it('successful login: the token works for /me, lastLoginAt is set', async () => {
       const created = await createAdmin();
       const before = Date.now();
 
@@ -101,7 +101,7 @@ describe('Admin autentifikacija (/admin/auth)', () => {
       expect(stored!.lastLoginAt!.getTime()).toBeGreaterThanOrEqual(before - 1000);
     });
 
-    it('DB saugomas tik tokeno SHA-256 hash, ne pats tokenas', async () => {
+    it('the DB stores only the SHA-256 hash of the token, not the token itself', async () => {
       await createAdmin();
       const token = await loginToken();
       const sessions = await sessionModel.find().lean().exec();
@@ -110,7 +110,7 @@ describe('Admin autentifikacija (/admin/auth)', () => {
       expect(JSON.stringify(sessions)).not.toContain(token);
     });
 
-    it('neteisingas slaptažodis ir nežinomas el. paštas: tas pats 401', async () => {
+    it('wrong password and unknown email: the same 401', async () => {
       await createAdmin();
       const wrongPassword = await login({
         email: 'ona@example.com',
@@ -125,20 +125,20 @@ describe('Admin autentifikacija (/admin/auth)', () => {
       expect(await sessionModel.countDocuments()).toBe(0);
     });
 
-    it('el. paštas tikrinamas nepaisant didžiųjų raidžių ir tarpų', async () => {
+    it('email is checked ignoring case and spaces', async () => {
       await createAdmin('ona@example.com');
       const res = await login({ email: '  ONA@Example.COM ', password: PASSWORD });
       expect(res.status).toBe(200);
       expect(res.body.admin.email).toBe('ona@example.com');
     });
 
-    it('netinkamas body: 400 Netinkami duomenys', async () => {
+    it('invalid body: 400 Netinkami duomenys', async () => {
       const res = await login({ email: 'ne-pastas' });
       expect(res.status).toBe(400);
       expect(res.body.message).toBe('Netinkami duomenys');
     });
 
-    it('viršijus bandymų limitą: 429', async () => {
+    it('over the attempt limit: 429', async () => {
       await createAdmin();
       const limit = ctx.app.get(ConfigService<Env, true>).get('ADMIN_LOGIN_RATE_LIMIT');
       for (let i = 0; i < limit; i++) {
@@ -154,13 +154,13 @@ describe('Admin autentifikacija (/admin/auth)', () => {
       expect(retryAfter).toBeGreaterThan(0);
       expect(retryAfter).toBeLessThanOrEqual(window);
 
-      // Kitas IP (pagal X-Forwarded-For, nes įjungtas trust proxy) neužblokuotas.
+      // Another IP (by X-Forwarded-For, because trust proxy is enabled) is not blocked.
       ip = '10.255.255.1';
       const other = await login({ email: 'ona@example.com', password: PASSWORD });
       expect(other.status).toBe(200);
     });
 
-    describe('kai kreipiasi admin app serveris (vienas IP visiems naršyklėms)', () => {
+    describe('when the admin app server calls (one IP for all browsers)', () => {
       const secret = () => ctx.app.get(ConfigService<Env, true>).get('INTERNAL_API_SECRET')!;
       const limit = () => ctx.app.get(ConfigService<Env, true>).get('ADMIN_LOGIN_RATE_LIMIT');
       const viaAdminApp = (clientIp: string, internalSecret: string, password: string) =>
@@ -168,7 +168,7 @@ describe('Admin autentifikacija (/admin/auth)', () => {
           .set('X-Internal-Secret', internalSecret)
           .set('X-Client-IP', clientIp);
 
-      it('su teisinga paslaptimi ribojama pagal perduotą naršyklės IP', async () => {
+      it('with the correct secret, rate-limited by the passed browser IP', async () => {
         await createAdmin();
         for (let i = 0; i < limit(); i++) {
           expect((await viaAdminApp('203.0.113.7', secret(), 'blogas-slaptazodis')).status).toBe(
@@ -176,11 +176,11 @@ describe('Admin autentifikacija (/admin/auth)', () => {
           );
         }
         expect((await viaAdminApp('203.0.113.7', secret(), PASSWORD)).status).toBe(429);
-        // Kitas naršyklės IP per tą patį admin app serverį neužblokuotas.
+        // Another browser IP through the same admin app server is not blocked.
         expect((await viaAdminApp('203.0.113.8', secret(), PASSWORD)).status).toBe(200);
       });
 
-      it('be teisingos paslapties X-Client-IP ignoruojamas (negalima apeiti limito)', async () => {
+      it('without the correct secret X-Client-IP is ignored (the limit cannot be bypassed)', async () => {
         await createAdmin();
         for (let i = 0; i < limit(); i++) {
           const res = await viaAdminApp(`198.51.100.${i + 1}`, 'neteisinga', 'blogas-slaptazodis');
@@ -192,18 +192,18 @@ describe('Admin autentifikacija (/admin/auth)', () => {
   });
 
   describe('GET /admin/auth/me', () => {
-    it('be tokeno: 401', async () => {
+    it('without a token: 401', async () => {
       expect((await me()).status).toBe(401);
     });
 
-    it('su šiukšlių tokenu: 401', async () => {
+    it('with a garbage token: 401', async () => {
       expect((await me('nesamone')).status).toBe(401);
       expect((await me('A'.repeat(43))).status).toBe(401);
       const raw = await http().get('/admin/auth/me').set('Authorization', 'Basic abc');
       expect(raw.status).toBe(401);
     });
 
-    it('pasibaigusi sesija: 401, net jei TTL monitorius jos dar neištrynė', async () => {
+    it('expired session: 401, even if the TTL monitor has not deleted it yet', async () => {
       await createAdmin();
       const token = await loginToken();
       await sessionModel.updateOne(
@@ -213,7 +213,7 @@ describe('Admin autentifikacija (/admin/auth)', () => {
       expect((await me(token)).status).toBe(401);
     });
 
-    it('ištrynus adminą, jo sesijos nebegalioja', async () => {
+    it('after deleting the admin, their sessions are no longer valid', async () => {
       const admin = await createAdmin();
       const token = await loginToken();
       expect((await me(token)).status).toBe(200);
@@ -223,7 +223,7 @@ describe('Admin autentifikacija (/admin/auth)', () => {
   });
 
   describe('POST /admin/auth/logout', () => {
-    it('ištrina dabartinę sesiją: 204, po to tas pats tokenas 401', async () => {
+    it('deletes the current session: 204, then the same token gets 401', async () => {
       await createAdmin();
       const token = await loginToken();
       const other = await loginToken();
@@ -231,17 +231,17 @@ describe('Admin autentifikacija (/admin/auth)', () => {
       const res = await http().post('/admin/auth/logout').set('Authorization', `Bearer ${token}`);
       expect(res.status).toBe(204);
       expect((await me(token)).status).toBe(401);
-      // Kitos to paties admino sesijos lieka.
+      // Other sessions of the same admin stay.
       expect((await me(other)).status).toBe(200);
     });
 
-    it('be tokeno: 401', async () => {
+    it('without a token: 401', async () => {
       expect((await http().post('/admin/auth/logout')).status).toBe(401);
     });
   });
 
   describe('@Roles', () => {
-    it('owner praleidžiamas, staff gauna 403', async () => {
+    it('owner passes, staff gets 403', async () => {
       await createAdmin('owner@example.com', 'owner');
       await createAdmin('staff@example.com', 'staff');
       const ownerToken = await loginToken('owner@example.com');
@@ -262,7 +262,7 @@ describe('Admin autentifikacija (/admin/auth)', () => {
   });
 
   describe('AdminAccountsService (admin:create)', () => {
-    it('el. paštas saugomas normalizuotas; pakartotinis kūrimas meta klaidą', async () => {
+    it('email is stored normalized; creating again throws', async () => {
       const admin = await accounts.create('  Ona@Example.com ', 'staff', PASSWORD);
       expect(admin.email).toBe('ona@example.com');
       await expect(accounts.create('ONA@example.com', 'owner', PASSWORD)).rejects.toBeInstanceOf(
@@ -270,7 +270,7 @@ describe('Admin autentifikacija (/admin/auth)', () => {
       );
     });
 
-    it('--reset-password pakeičia slaptažodį ir ištrina admino sesijas', async () => {
+    it('--reset-password changes the password and deletes the admin sessions', async () => {
       await createAdmin();
       await createAdmin('kitas@example.com');
       const token = await loginToken();

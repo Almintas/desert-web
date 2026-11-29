@@ -10,8 +10,8 @@ import {
   type TestContext,
 } from './helpers';
 
-/** Klaidų `details`, mokėjimas ir pirkėjo užsakymo vaizdas su lango pavadinimu. */
-describe('Užsakymai: klaidų details, mokėjimas, prieigos vaizdas', () => {
+/** Error `details`, payment and the customer's order view with the window title. */
+describe('Orders: error details, payment, access view', () => {
   let ctx: TestContext;
 
   const post = (body: object) => request(ctx.app.getHttpServer()).post('/orders').send(body);
@@ -40,7 +40,7 @@ describe('Užsakymai: klaidų details, mokėjimas, prieigos vaizdas', () => {
     return { window, a: pa.variantIds[0]!, b: pb.variantIds[0]! };
   }
 
-  it('INSUFFICIENT_STOCK: details.items su visomis trūkstamomis eilutėmis ir likučiu', async () => {
+  it('INSUFFICIENT_STOCK: details.items with all missing lines and the remaining stock', async () => {
     const { window, a, b } = await twoItemWindow({ quantity: 2 }, { quantity: 0 });
     const res = await post(
       orderBody(window._id, [
@@ -57,7 +57,7 @@ describe('Užsakymai: klaidų details, mokėjimas, prieigos vaizdas', () => {
     ]);
   });
 
-  it('ITEM_UNAVAILABLE: produkto variantas pašalintas, details.allowed = 0', async () => {
+  it('ITEM_UNAVAILABLE: the product variant was removed, details.allowed = 0', async () => {
     const p = await createProduct(ctx, {
       variants: [
         { name: '6 vnt.', priceCents: 900 },
@@ -102,7 +102,7 @@ describe('Užsakymai: klaidų details, mokėjimas, prieigos vaizdas', () => {
     ]);
   });
 
-  it('naujas užsakymas: payment unpaid, on_pickup; prieigos vaizdas su lango pavadinimu', async () => {
+  it('new order: payment unpaid, on_pickup; access view with the window title', async () => {
     const p = await createProduct(ctx);
     const window = await createSaleWindow(ctx, {
       items: [{ productId: p.productId, variantId: p.variantIds[0]! }],

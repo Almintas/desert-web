@@ -40,7 +40,7 @@ const PAYMENT_METHOD: PaymentMethod = 'on_pickup';
 const isDuplicateKeyError = (error: unknown): boolean =>
   error instanceof mongo.MongoServerError && error.code === 11000;
 
-/** Leidžiamų datų intervalas (imtinai) šiandienai Vilniaus laiku. */
+/** The allowed date range (inclusive) for today in Vilnius time. */
 export function specialOrderDateRange(
   settings: Pick<SpecialOrderSettings, 'leadTimeDays' | 'maxDaysAhead'>,
   now: Date = new Date(),
@@ -52,17 +52,17 @@ export function specialOrderDateRange(
   };
 }
 
-/** Ar produktą šiuo metu galima užsakyti specialiu užsakymu. */
+/** Whether the product can currently be ordered as a special order. */
 const isEligible = (p: Product): boolean => p.isActive && p.specialOrder?.enabled === true;
 const minQuantityOf = (p: Product): number => p.specialOrder?.minQuantity ?? 1;
 
 export interface CreateSpecialOrderResult {
   response: CreateSpecialOrderResponse;
-  /** true: sukurta dabar (201); false: rasta pagal clientRequestId (200). */
+  /** true: created now (201); false: found by clientRequestId (200). */
   created: boolean;
 }
 
-/** Vieši (pirkėjų) specialių užsakymų veiksmai. Admin valdymas: admin-special-orders. */
+/** Public (customer) special order actions. Admin management: admin-special-orders. */
 @Injectable()
 export class SpecialOrdersService {
   constructor(
@@ -75,7 +75,7 @@ export class SpecialOrdersService {
     private readonly notifications: SpecialOrderNotificationsService,
   ) {}
 
-  /** Formos duomenys: datų ribos ir tinkami produktai (išjungus: tuščias sąrašas). */
+  /** Form data: date limits and eligible products (when disabled: an empty list). */
   async config(now: Date = new Date()): Promise<SpecialOrderConfigDto> {
     const settings = await this.settings.specialOrders();
     const base = {
@@ -112,9 +112,9 @@ export class SpecialOrdersService {
   }
 
   /**
-   * Nauja užklausa. Eilė kaip POST /orders: idempotentiškas pakartojimas (be Turnstile) →
-   * Turnstile → transakcija (nustatymai, data, produktai, kiekiai, numeris, įrašas).
-   * Pardavimo langų kiekių nekeičia.
+   * A new request. Same order as POST /orders: idempotent retry (without Turnstile) →
+   * Turnstile → transaction (settings, date, products, quantities, number, write).
+   * Does not change sale window quantities.
    */
   async create(
     input: CreateSpecialOrderInput,
@@ -130,11 +130,11 @@ export class SpecialOrdersService {
 
     try {
       const { specialOrder, ...result } = await this.createOnce(input);
-      // Laiškai tik po commit'o ir tik naujai užklausai (ne pakartojimui).
+      // Emails only after the commit and only for a new request (not for a retry).
       if (result.created && specialOrder) this.notifications.specialOrderCreated(specialOrder);
       return result;
     } catch (error) {
-      // Lygiagretus to paties pateikimo dublikatas commit'ino pirmas.
+      // A concurrent duplicate of the same submission committed first.
       if (isDuplicateKeyError(error)) {
         const existing = await this.findByClientRequestId(input);
         if (existing) return existing;
@@ -154,7 +154,7 @@ export class SpecialOrdersService {
       const existing = await this.findByClientRequestId(input, session);
       if (existing) return existing;
 
-      // Laikas imamas kiekvieno bandymo metu (transakcija gali būti kartojama).
+      // The time is taken at each attempt (the transaction may be retried).
       const now = new Date();
       const settings = await this.settings.specialOrders(session);
       if (!settings.enabled) {
@@ -207,10 +207,10 @@ export class SpecialOrdersService {
     });
   }
 
-  /** desiredDate ∈ [šiandien + leadTimeDays, šiandien + maxDaysAhead] (Vilniaus kalendorius). */
+  /** desiredDate ∈ [today + leadTimeDays, today + maxDaysAhead] (Vilnius calendar). */
   private assertDesiredDate(desiredDate: string, settings: SpecialOrderSettings, now: Date): void {
     const { earliestDate, latestDate } = specialOrderDateRange(settings, now);
-    // „YYYY-MM-DD“ eilučių palyginimas sutampa su chronologiniu.
+    // Comparing "YYYY-MM-DD" strings matches chronological order.
     if (desiredDate < earliestDate) {
       throw specialOrderError(
         BadRequestException,
@@ -230,8 +230,8 @@ export class SpecialOrdersService {
   }
 
   /**
-   * Eilučių kopijos: produktas aktyvus ir leidžia specialius užsakymus, kiekis ne mažesnis už
-   * product.specialOrder.minQuantity, kaina = bazinė varianto priceCents.
+   * Line copies: the product is active and allows special orders, the quantity is not less than
+   * product.specialOrder.minQuantity, the price = the variant's base priceCents.
    */
   private async buildItemSnapshots(
     requested: CreateSpecialOrderInput['items'],
@@ -290,8 +290,8 @@ export class SpecialOrdersService {
   }
 
   /**
-   * Jau sukurta užklausa su tuo pačiu clientRequestId. Grąžinama tik tam pačiam pirkėjui
-   * (el. paštas): ID nėra slaptas, todėl svetimam pakartojimui accessToken neatiduodam.
+   * An already created request with the same clientRequestId. Returned only to the same customer
+   * (email): the ID is not secret, so for someone else's retry we do not hand out the accessToken.
    */
   private async findByClientRequestId(
     input: CreateSpecialOrderInput,
@@ -314,7 +314,7 @@ export class SpecialOrdersService {
     };
   }
 
-  /** Pirkėjo užklausos peržiūra pagal slaptą nuorodą (be vidinių laukų). */
+  /** The customer's request view by the secret link (without internal fields). */
   async findByAccessToken(accessToken: string): Promise<SpecialOrderDto> {
     const notFound = () =>
       specialOrderError(NotFoundException, 'SPECIAL_ORDER_NOT_FOUND', 'Užklausa nerasta');

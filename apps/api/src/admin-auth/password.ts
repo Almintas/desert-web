@@ -1,9 +1,9 @@
 import { randomBytes, scrypt, type ScryptOptions, timingSafeEqual } from 'node:crypto';
 
 /**
- * Slaptažodžių hash'ai su node:crypto scrypt (be native priklausomybių).
- * Formatas: scrypt$N$r$p$<salt base64url>$<hash base64url>. Parametrai saugomi kartu,
- * todėl ateityje juos galima didinti nesugadinant senų hash'ų.
+ * Password hashes with node:crypto scrypt (no native dependencies).
+ * Format: scrypt$N$r$p$<salt base64url>$<hash base64url>. The parameters are stored together,
+ * so they can be increased in the future without breaking old hashes.
  */
 const N = 2 ** 15;
 const R = 8;
@@ -17,7 +17,7 @@ function scryptAsync(password: string, salt: Buffer, keylen: number, options: Sc
   });
 }
 
-/** scrypt atminties poreikis ~128 * N * r baitų; numatytas maxmem (32 MiB) N=2^15 nepakanka. */
+/** scrypt needs ~128 * N * r bytes of memory; the default maxmem (32 MiB) is not enough for N=2^15. */
 function maxmemFor(n: number, r: number): number {
   return 256 * n * r;
 }
@@ -47,7 +47,7 @@ export async function verifyPassword(password: string, stored: string): Promise<
   const n = Number(nStr);
   const r = Number(rStr);
   const p = Number(pStr);
-  // Apsauga nuo sugadintų / piktybiškų parametrų (pvz., milžiniško N).
+  // Protection against corrupted / malicious parameters (e.g. a huge N).
   if (
     ![n, r, p].every(Number.isInteger) ||
     n < 2 ||

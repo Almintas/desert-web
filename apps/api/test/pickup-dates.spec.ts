@@ -21,7 +21,7 @@ import {
   windowBody,
 } from './helpers';
 
-describe('Atsiėmimo dienos (langai ir užsakymai)', () => {
+describe('Pickup days (windows and orders)', () => {
   let ctx: TestContext;
   let token: string;
   let cake: ProductFixture;
@@ -40,7 +40,7 @@ describe('Atsiėmimo dienos (langai ir užsakymai)', () => {
     return res.body as AdminSaleWindowDto;
   }
 
-  /** Atidarytas langas su nurodytomis dienomis (per admin API). */
+  /** An open window with the given days (via the admin API). */
   async function openWindow(pickupDates: string[]): Promise<AdminSaleWindowDto> {
     const closesAt = iso(48);
     const w = await draft({ closesAt, pickupDates });
@@ -72,14 +72,14 @@ describe('Atsiėmimo dienos (langai ir užsakymai)', () => {
     const parse = (pickupDates: unknown) =>
       adminSaleWindowInputSchema.safeParse({ ...windowBody([item(cake)]), pickupDates });
 
-    it('surikiuoja ir leidžia tuščią (juodraščiui)', () => {
+    it('sorts and allows an empty list (for a draft)', () => {
       const r = parse(['2030-01-03', '2030-01-01']);
       expect(r.success && r.data.pickupDates).toEqual(['2030-01-01', '2030-01-03']);
       const empty = parse(undefined);
       expect(empty.success && empty.data.pickupDates).toEqual([]);
     });
 
-    it('pasikartojanti, netinkama ir per daug dienų: klaida', () => {
+    it('duplicate, invalid and too many days: error', () => {
       const dup = parse(['2030-01-01', '2030-01-01']);
       expect(!dup.success && dup.error.issues[0]).toMatchObject({
         path: ['pickupDates', 1],
@@ -91,8 +91,8 @@ describe('Atsiėmimo dienos (langai ir užsakymai)', () => {
     });
   });
 
-  describe('lango taisyklės', () => {
-    it('paskelbti ir atidaryti be dienos negalima: 409 PICKUP_DATE_REQUIRED', async () => {
+  describe('window rules', () => {
+    it('publishing and opening without a day is not allowed: 409 PICKUP_DATE_REQUIRED', async () => {
       const w = await draft({ pickupDates: [] });
       expect(w.pickupDates).toEqual([]);
       for (const name of ['publish', 'open-now'] as const) {
@@ -102,7 +102,7 @@ describe('Atsiėmimo dienos (langai ir užsakymai)', () => {
       }
     });
 
-    it('diena prieš uždarymo dieną: 400 PICKUP_DATE_BEFORE_CLOSE; uždarymo diena tinka', async () => {
+    it('a day before the closing day: 400 PICKUP_DATE_BEFORE_CLOSE; the closing day is fine', async () => {
       const closesAt = iso(72);
       const closeDay = shopToday(closesAt);
       const early = await createWindow(
@@ -118,7 +118,7 @@ describe('Atsiėmimo dienos (langai ir užsakymai)', () => {
       expect((await action(sameDay.id, 'publish')).status).toBe(200);
     });
 
-    it('paskelbtame lange pavėlinus uždarymą po atsiėmimo dienos: 400; ištrynus visas dienas: 409', async () => {
+    it('in a published window, moving the closing past the pickup day: 400; deleting all days: 409', async () => {
       const w = await draft();
       const published = (await action(w.id, 'publish')).body as AdminSaleWindowDto;
       const later = iso(24 * 10);
@@ -135,7 +135,7 @@ describe('Atsiėmimo dienos (langai ir užsakymai)', () => {
       expect(both.status).toBe(200);
     });
 
-    it('atidarytame lange dieną galima pridėti; užsakytos pašalinti negalima', async () => {
+    it('in an open window a day can be added; an ordered one cannot be removed', async () => {
       const day1 = dayAfterClose(iso(48));
       const day2 = addCalendarDays(day1, 1);
       const w = await openWindow([day1]);
@@ -155,12 +155,12 @@ describe('Atsiėmimo dienos (langai ir užsakymai)', () => {
         pickupDates: [day1],
       });
 
-      // Nepasirinkta diena šalinama laisvai.
+      // A day nobody picked can be removed freely.
       expect((await updateWindow(w.id, bodyFrom(current, { pickupDates: [day1] }))).status).toBe(
         200,
       );
 
-      // Atšaukus užsakymą, jo dieną pašalinti galima.
+      // After cancelling the order, its day can be removed.
       await auth(http().post(`/admin/orders/${order.body.order.id}/cancel`).send({}));
       const again = (await auth(http().get(`/admin/sale-windows/${w.id}`)))
         .body as AdminSaleWindowDto;
@@ -169,8 +169,8 @@ describe('Atsiėmimo dienos (langai ir užsakymai)', () => {
     });
   });
 
-  describe('užsakymai', () => {
-    it('viena diena: nustatoma automatiškai; matoma užsakyme, peržiūroje ir viešame lange', async () => {
+  describe('orders', () => {
+    it('one day: set automatically; visible in the order, the view and the public window', async () => {
       const day = dayAfterClose(iso(48));
       const w = await openWindow([day]);
       const res = await placeOrder(w.id);
@@ -181,14 +181,14 @@ describe('Atsiėmimo dienos (langai ir užsakymai)', () => {
       const current = await http().get('/sale-windows/current');
       const pub = current.body.openWindows.find((x: { id: string }) => x.id === w.id);
       expect(pub.pickupDates).toEqual([day]);
-      // Ta pati (ir vienintelė) diena tinka; kita ne.
+      // The same (and only) day is fine; another one is not.
       expect((await placeOrder(w.id, { pickupDate: day })).status).toBe(201);
       const wrong = await placeOrder(w.id, { pickupDate: addCalendarDays(day, 5) });
       expect(wrong.status).toBe(400);
       expect(wrong.body.code).toBe('INVALID_PICKUP_DATE');
     });
 
-    it('dvi dienos: privaloma pasirinkti vieną iš jų', async () => {
+    it('two days: one of them must be picked', async () => {
       const day1 = dayAfterClose(iso(48));
       const day2 = addCalendarDays(day1, 1);
       const w = await openWindow([day1, day2]);
@@ -210,7 +210,7 @@ describe('Atsiėmimo dienos (langai ir užsakymai)', () => {
       expect(ok.body.order.pickupDate).toBe(day2);
     });
 
-    it('idempotencija: tas pats clientRequestId ir turinys grąžina tą patį užsakymą', async () => {
+    it('idempotency: the same clientRequestId and content return the same order', async () => {
       const day1 = dayAfterClose(iso(48));
       const w = await openWindow([day1, addCalendarDays(day1, 1)]);
       const body = {
@@ -224,7 +224,7 @@ describe('Atsiėmimo dienos (langai ir užsakymai)', () => {
       expect(replay.body.order.pickupDate).toBe(day1);
     });
 
-    it('senas langas be dienų: užsakymas be datos, pateikta diena netinka', async () => {
+    it('an old window without days: an order without a date, a submitted day is not valid', async () => {
       const legacy = await createSaleWindow(ctx, {
         items: [{ productId: cake.productId, variantId: cake.variantIds[0]! }],
       });
@@ -245,8 +245,8 @@ describe('Atsiėmimo dienos (langai ir užsakymai)', () => {
     });
   });
 
-  describe('admin užsakymai', () => {
-    it('sąrašas ir atsiėmimo sąrašas filtruojami pagal dieną; diena matoma eilutėse', async () => {
+  describe('admin orders', () => {
+    it('the list and the pickup list are filtered by day; the day is visible in the rows', async () => {
       const day1 = dayAfterClose(iso(48));
       const day2 = addCalendarDays(day1, 1);
       const w = await openWindow([day1, day2]);

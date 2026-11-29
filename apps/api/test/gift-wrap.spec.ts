@@ -19,8 +19,8 @@ import {
   windowBody,
 } from './helpers';
 
-/** Dovanų pakavimas: lango nustatymai, užsakymo kopijos, klaidos, seni duomenys ir laiškai. */
-describe('Dovanų pakavimas', () => {
+/** Gift wrapping: window settings, order copies, errors, old data and emails. */
+describe('Gift wrapping', () => {
   let ctx: TestContext;
   let token: string;
   let cake: ProductFixture;
@@ -53,7 +53,7 @@ describe('Dovanų pakavimas', () => {
     });
   });
 
-  /** Atidarytas langas: tortas 20,00 € ir makaronai 9,00 €, pakavimas 2,00 € (numatyta). */
+  /** An open window: cake 20,00 € and macarons 9,00 €, wrapping 2,00 € (default). */
   function openWindow(
     options: {
       giftWrap?: { enabled: boolean; priceCents: number };
@@ -74,8 +74,8 @@ describe('Dovanų pakavimas', () => {
     });
   }
 
-  describe('užsakymas su pakavimu', () => {
-    it('išsaugo eilutės kopijas ir sumas: prekės + pakavimas', async () => {
+  describe('order with wrapping', () => {
+    it('saves the line copies and totals: items + wrapping', async () => {
       const w = await openWindow();
       const res = await post(
         orderBody(w._id, [
@@ -91,7 +91,7 @@ describe('Dovanų pakavimas', () => {
           variantId: cake.variantIds[0]!.toString(),
           unitPriceCents: 2000,
           quantity: 3,
-          lineTotalCents: 6000, // tik prekės
+          lineTotalCents: 6000, // items only
           giftWrapQuantity: 2,
           giftWrapUnitPriceCents: 200,
           giftWrapTotalCents: 400,
@@ -108,7 +108,7 @@ describe('Dovanų pakavimas', () => {
       expect(order.giftWrapTotalCents).toBe(400);
       expect(order.totalCents).toBe(7300);
 
-      // Pakavimas kiekių nekeičia: rezervuojami tik vienetai.
+      // Wrapping does not change quantities: only units are reserved.
       expect(await getQuantityAvailable(ctx, w._id, cake.variantIds[0]!)).toBe(7);
 
       const stored = await ctx.orderModel.findById(order.id).lean().exec();
@@ -119,7 +119,7 @@ describe('Dovanų pakavimas', () => {
         giftWrapTotalCents: 400,
       });
 
-      // Pirkėjo užsakymo puslapis gauna tuos pačius laukus.
+      // The customer's order page gets the same fields.
       const view = await http().get(`/orders/access/${res.body.accessToken}`);
       expect(view.body).toMatchObject({
         itemsTotalCents: 6900,
@@ -129,7 +129,7 @@ describe('Dovanų pakavimas', () => {
       expect(view.body.items[0]).toMatchObject({ giftWrapQuantity: 2 });
     });
 
-    it('be giftWrapQuantity: nulinis pakavimas (seni klientai veikia kaip anksčiau)', async () => {
+    it('without giftWrapQuantity: zero wrapping (old clients work as before)', async () => {
       const w = await openWindow();
       const res = await post(orderBody(w._id, [{ variantId: cake.variantIds[0]!, quantity: 2 }]));
       expect(res.status).toBe(201);
@@ -140,7 +140,7 @@ describe('Dovanų pakavimas', () => {
       });
     });
 
-    it('kainos pakeitimas po užsakymo esamo užsakymo nekeičia; naujas gauna naują kainą', async () => {
+    it('a price change after the order does not change the existing order; a new one gets the new price', async () => {
       const created = await createWindow(
         windowBody([item(cake), item(macarons)], {
           opensAt: new Date(Date.now() - 60_000).toISOString(),
@@ -161,7 +161,7 @@ describe('Dovanų pakavimas', () => {
       expect(res.status).toBe(201);
       expect(res.body.order.giftWrapTotalCents).toBe(200);
 
-      // Atidarytame lange kaina keičiama laisvai.
+      // In an open window the price can be changed freely.
       const window = (await getWindow(id)).body;
       const updated = await updateWindow(
         id,
@@ -174,7 +174,7 @@ describe('Dovanų pakavimas', () => {
       expect(old?.items[0]).toMatchObject({ giftWrapUnitPriceCents: 200, giftWrapTotalCents: 200 });
       expect(old?.totalCents).toBe(4000 + 200);
 
-      // Pakartota užklausa (tas pats clientRequestId) grąžina tą patį užsakymą su sena kaina.
+      // A repeated request (same clientRequestId) returns the same order with the old price.
       const replay = await post(first);
       expect(replay.status).toBe(200);
       expect(replay.body.order.id).toBe(res.body.order.id);
@@ -188,7 +188,7 @@ describe('Dovanų pakavimas', () => {
       expect(second.body.order.totalCents).toBe(2000 + 350);
     });
 
-    it('atšaukus užsakymą grąžinami tik vienetai (pakavimas kiekių neturi)', async () => {
+    it('cancelling an order returns only units (wrapping has no quantities)', async () => {
       const w = await openWindow();
       const res = await post(
         orderBody(w._id, [{ variantId: cake.variantIds[0]!, quantity: 3, giftWrapQuantity: 3 }]),
@@ -201,8 +201,8 @@ describe('Dovanų pakavimas', () => {
     });
   });
 
-  describe('klaidos', () => {
-    it('lange pakavimas išjungtas: 409 GIFT_WRAP_UNAVAILABLE, niekas nerezervuojama', async () => {
+  describe('errors', () => {
+    it('wrapping disabled in the window: 409 GIFT_WRAP_UNAVAILABLE, nothing is reserved', async () => {
       const w = await openWindow({ giftWrap: { enabled: false, priceCents: 200 } });
       const res = await post(
         orderBody(w._id, [
@@ -221,7 +221,7 @@ describe('Dovanų pakavimas', () => {
       expect(await ctx.orderModel.countDocuments()).toBe(0);
     });
 
-    it('senas langas be giftWrap lauko: pakavimas negalimas (409)', async () => {
+    it('an old window without the giftWrap field: wrapping not available (409)', async () => {
       const w = await createSaleWindow(ctx, {
         items: [{ productId: cake.productId, variantId: cake.variantIds[0]! }],
       });
@@ -232,7 +232,7 @@ describe('Dovanų pakavimas', () => {
       expect(res.body.code).toBe('GIFT_WRAP_UNAVAILABLE');
     });
 
-    it('prekė pakavimo neleidžia: 409 tik dėl tos prekės', async () => {
+    it('the item does not allow wrapping: 409 only for that item', async () => {
       const w = await openWindow({ macaronsAllowed: false });
       const res = await post(
         orderBody(w._id, [
@@ -246,7 +246,7 @@ describe('Dovanų pakavimas', () => {
         { variantId: macarons.variantIds[0]!.toString(), requested: 2, allowed: 0 },
       ]);
 
-      // Be pakavimo ta pati prekė užsakoma.
+      // Without wrapping the same item can be ordered.
       const ok = await post(
         orderBody(w._id, [
           { variantId: cake.variantIds[0]!, quantity: 1, giftWrapQuantity: 1 },
@@ -256,7 +256,7 @@ describe('Dovanų pakavimas', () => {
       expect(ok.status).toBe(201);
     });
 
-    it('giftWrapQuantity > quantity: 400 validacijos klaida', async () => {
+    it('giftWrapQuantity > quantity: 400 validation error', async () => {
       const w = await openWindow();
       const res = await post(
         orderBody(w._id, [{ variantId: cake.variantIds[0]!, quantity: 2, giftWrapQuantity: 3 }]),
@@ -280,12 +280,12 @@ describe('Dovanų pakavimas', () => {
     });
   });
 
-  describe('seni užsakymai be pakavimo laukų', () => {
-    it('DTO gauna nulius, itemsTotalCents = totalCents', async () => {
+  describe('old orders without wrapping fields', () => {
+    it('the DTO gets zeros, itemsTotalCents = totalCents', async () => {
       const w = await openWindow();
       const accessToken = randomBytes(24).toString('base64url');
       const now = new Date();
-      // Tiesiai į kolekciją, be Mongoose numatytųjų reikšmių: kaip prieš šį pakeitimą.
+      // Directly into the collection, without Mongoose defaults: as before this change.
       const { insertedId } = await ctx.orderModel.collection.insertOne({
         orderNumber: 'DW-2025-0001',
         saleWindowId: w._id,
@@ -335,7 +335,7 @@ describe('Dovanų pakavimas', () => {
       expect(list.body.items[0]).toMatchObject({ giftWrapQuantity: 0, totalCents: 4000 });
     });
 
-    it('admin sąraše giftWrapQuantity: supakuotų vienetų suma', async () => {
+    it('in the admin list giftWrapQuantity: the sum of wrapped units', async () => {
       const w = await openWindow();
       await post(
         orderBody(w._id, [
@@ -348,27 +348,31 @@ describe('Dovanų pakavimas', () => {
     });
   });
 
-  describe('admin lango nustatymai', () => {
+  describe('admin window settings', () => {
     it.each<[string, object, string]>([
       [
-        'įjungtas be kainos',
+        'enabled without a price',
         { enabled: true, priceCents: 0 },
         'Įjungus pakavimą, kaina turi būti didesnė už 0',
       ],
       [
-        'kaina > 100,00 €',
+        'price > 100,00 €',
         { enabled: true, priceCents: 10_001 },
         'Kaina negali būti didesnė nei 100,00 €',
       ],
-      ['kaina ne centais', { enabled: true, priceCents: 1.5 }, 'Kaina turi būti nurodyta centais'],
-      ['neigiama kaina', { enabled: false, priceCents: -1 }, 'Kaina negali būti neigiama'],
-    ])('%s: 400 su klaida prie giftWrap.priceCents', async (_name, giftWrap, message) => {
+      [
+        'price not in cents',
+        { enabled: true, priceCents: 1.5 },
+        'Kaina turi būti nurodyta centais',
+      ],
+      ['negative price', { enabled: false, priceCents: -1 }, 'Kaina negali būti neigiama'],
+    ])('%s: 400 with an error on giftWrap.priceCents', async (_name, giftWrap, message) => {
       const res = await createWindow(windowBody([item(cake)], { giftWrap } as object));
       expect(res.status).toBe(400);
       expect(res.body.issues).toContainEqual({ path: 'giftWrap.priceCents', message });
     });
 
-    it('išsaugo pakavimą ir prekių leidimus; išjungtas gali turėti kainą (ji išlieka)', async () => {
+    it('saves wrapping and item permissions; a disabled one can have a price (it is kept)', async () => {
       const res = await createWindow(
         windowBody([item(cake), item(macarons, 0, { giftWrapAllowed: false })], {
           giftWrap: { enabled: true, priceCents: 10_000 },
@@ -390,7 +394,7 @@ describe('Dovanų pakavimas', () => {
       expect(off.body.items[1].giftWrapAllowed).toBe(false);
     });
 
-    it('senas langas be laukų: admin DTO išjungtas, prekės leidžiamos', async () => {
+    it('an old window without the fields: admin DTO disabled, items allowed', async () => {
       const w = await createSaleWindow(ctx, {
         items: [{ productId: cake.productId, variantId: cake.variantIds[0]! }],
       });
@@ -404,17 +408,17 @@ describe('Dovanų pakavimas', () => {
     });
   });
 
-  describe('viešas langas (/sale-windows/current)', () => {
+  describe('public window (/sale-windows/current)', () => {
     const current = () => http().get('/sale-windows/current');
 
-    it('išjungtas: giftWrap null (kaina neatskleidžiama)', async () => {
+    it('disabled: giftWrap null (the price is not revealed)', async () => {
       await openWindow({ giftWrap: { enabled: false, priceCents: 250 } });
       const res = await current();
       expect(res.body.open.giftWrap).toBeNull();
       expect(JSON.stringify(res.body.open)).not.toContain('"priceCents":250');
     });
 
-    it('įjungtas: kaina ir prekių leidimai', async () => {
+    it('enabled: price and item permissions', async () => {
       await openWindow({ giftWrap: { enabled: true, priceCents: 250 }, macaronsAllowed: false });
       const res = await current();
       expect(res.body.open.giftWrap).toEqual({ priceCents: 250 });
@@ -423,7 +427,7 @@ describe('Dovanų pakavimas', () => {
       ).toEqual([true, false]);
     });
 
-    it('senas langas be laukų: giftWrap null, prekės giftWrapAllowed = true', async () => {
+    it('an old window without the fields: giftWrap null, items giftWrapAllowed = true', async () => {
       const w = await createSaleWindow(ctx, {
         items: [{ productId: cake.productId, variantId: cake.variantIds[0]! }],
       });
@@ -437,8 +441,8 @@ describe('Dovanų pakavimas', () => {
     });
   });
 
-  describe('laiškai', () => {
-    it('pirkėjo ir pardavėjo laiškuose: pakavimo eilutė ir sumų išskaidymas', async () => {
+  describe('emails', () => {
+    it('in customer and seller emails: the wrapping line and the totals breakdown', async () => {
       const w = await openWindow();
       await post(
         orderBody(w._id, [{ variantId: cake.variantIds[0]!, quantity: 3, giftWrapQuantity: 2 }]),
@@ -458,7 +462,7 @@ describe('Dovanų pakavimas', () => {
     });
   });
 
-  it('nežinomas variantas su pakavimu: pirmiau ITEM_NOT_IN_WINDOW', async () => {
+  it('unknown variant with wrapping: ITEM_NOT_IN_WINDOW first', async () => {
     const w = await openWindow({ giftWrap: { enabled: false, priceCents: 0 } });
     const res = await post(
       orderBody(w._id, [{ variantId: new Types.ObjectId(), quantity: 1, giftWrapQuantity: 1 }]),

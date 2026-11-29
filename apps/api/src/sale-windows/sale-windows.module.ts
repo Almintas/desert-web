@@ -8,7 +8,7 @@ import { SaleWindowsService } from './sale-windows.service';
 @Module({
   imports: [
     MongooseModule.forFeature([{ name: SaleWindow.name, schema: SaleWindowSchema }]),
-    ProductsModule, // eksportuoja Product modelį
+    ProductsModule, // exports the Product model
   ],
   controllers: [SaleWindowsController],
   providers: [SaleWindowsService],

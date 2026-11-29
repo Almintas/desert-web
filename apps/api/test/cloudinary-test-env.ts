@@ -1,7 +1,7 @@
 /**
- * Testiniai Cloudinary nustatymai (ne tikri). Importuoti PIRMIAU už ./helpers, nes
- * ConfigModule aplinkos kintamuosius perskaito, kai įkeliamas AppModule.
- * Jest kiekvienam testų failui duoda atskirą process.env, todėl kitų failų tai neveikia.
+ * Test Cloudinary settings (not real). Import BEFORE ./helpers, because
+ * ConfigModule reads the environment variables when AppModule is loaded.
+ * Jest gives each test file a separate process.env, so this does not affect other files.
  */
 export const TEST_CLOUDINARY = {
   cloudName: 'desert-test-cloud',

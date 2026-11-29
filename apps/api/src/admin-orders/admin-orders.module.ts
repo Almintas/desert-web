@@ -8,8 +8,8 @@ import { AdminOrdersService } from './admin-orders.service';
 
 @Module({
   imports: [
-    OrdersModule, // Order modelis
-    SaleWindowsModule, // SaleWindow modelis
+    OrdersModule, // Order model
+    SaleWindowsModule, // SaleWindow model
     AdminAuthModule,
     NotificationsModule,
   ],

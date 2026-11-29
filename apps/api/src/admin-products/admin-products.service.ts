@@ -30,12 +30,12 @@ function productError(
 const slugTaken = () =>
   productError(ConflictException, 'SLUG_TAKEN', 'Toks adresas jau naudojamas kito produkto');
 
-/** Sugeneruoto slug pagrindo ilgis: lieka vietos priesagai (-2, -3...) iki 120 simbolių. */
+/** Length of the generated slug base: leaves room for a suffix (-2, -3...) within 120 characters. */
 const GENERATED_SLUG_BASE_MAX = 110;
-/** Kiek kartų bandoma iš naujo, jei lygiagretus kūrimas užėmė ką tik parinktą slug. */
+/** How many times to retry if a concurrent creation took the slug just picked. */
 const GENERATED_SLUG_ATTEMPTS = 5;
 
-/** Slug pagrindas iš pavadinimo; jei pavadinime nėra raidžių ar skaičių, "produktas". */
+/** Slug base from the name; if the name has no letters or digits, "produktas". */
 function slugBase(name: string): string {
   const base = slugify(name).slice(0, GENERATED_SLUG_BASE_MAX).replace(/-+$/, '');
   return base || 'produktas';
@@ -44,7 +44,7 @@ function slugBase(name: string): string {
 const productNotFound = () =>
   productError(NotFoundException, 'PRODUCT_NOT_FOUND', 'Produktas nerastas');
 
-/** E11000 ant products.slug unikalaus indekso (lenktynės tarp patikrinimo ir įrašymo). */
+/** E11000 on the products.slug unique index (a race between the check and the write). */
 function isDuplicateSlugError(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
   const e = error as { code?: unknown; keyPattern?: Record<string, unknown> };
@@ -52,8 +52,8 @@ function isDuplicateSlugError(error: unknown): boolean {
 }
 
 /**
- * Laukai, kuriuos keičia admino forma. `images` čia sąmoningai nėra. Be `slug` įvestyje
- * esamas slug nekeičiamas (pasikeistų viešas adresas).
+ * Fields the admin form changes. `images` is intentionally not here. Without `slug` in the input
+ * the existing slug is not changed (the public address would change).
  */
 function editableFields(input: AdminProductInput) {
   return {
@@ -75,7 +75,7 @@ export class AdminProductsService {
     @InjectModel(SaleWindow.name) private readonly saleWindowModel: Model<SaleWindow>,
   ) {}
 
-  /** Visi produktai, ir archyvuoti, pagal pavadinimą lietuviška abėcėle. */
+  /** All products, archived ones too, by name in Lithuanian alphabetical order. */
   async findAll(): Promise<AdminProductDto[]> {
     const products = await this.productModel
       .find()
@@ -94,11 +94,11 @@ export class AdminProductsService {
   }
 
   /**
-   * Su `slug` įvestyje: užimtas slug grąžina 409 SLUG_TAKEN. Be jo slug sudaromas iš
-   * pavadinimo, o užimtas gauna priesagą („tortas“, „tortas-2“, „tortas-3“...).
+   * With `slug` in the input: a taken slug returns 409 SLUG_TAKEN. Without it the slug is built from
+   * the name, and a taken one gets a suffix ("tortas", "tortas-2", "tortas-3"...).
    */
   async create(input: AdminProductInput): Promise<AdminProductDto> {
-    // Naujas produktas dar neturi variantų, todėl bet koks `id` yra svetimas.
+    // A new product has no variants yet, so any `id` is foreign.
     const withId = input.variants.filter((v) => v.id).map((v) => v.id!);
     if (withId.length > 0) throw this.unknownVariants(withId);
 
@@ -117,7 +117,7 @@ export class AdminProductsService {
       try {
         return await this.insert(input, await this.freeSlug(base));
       } catch (error) {
-        // Lygiagretus kūrimas spėjo užimti tą patį slug: parenkam kitą.
+        // A concurrent creation managed to take the same slug: pick another one.
         if (!isDuplicateSlugError(error)) throw error;
       }
     }
@@ -133,9 +133,9 @@ export class AdminProductsService {
     return toAdminProductDto(created.toObject<Product>());
   }
 
-  /** `base`, o jei užimtas, pirmas laisvas `base-N` (N nuo 2). */
+  /** `base`, or if taken, the first free `base-N` (N from 2). */
   private async freeSlug(base: string): Promise<string> {
-    // base sudarytas tik iš [a-z0-9-], todėl regex'e jo escapinti nereikia.
+    // base consists only of [a-z0-9-], so it does not need escaping in the regex.
     const pattern = new RegExp(`^${base}(?:-\\d+)?$`);
     const docs = await this.productModel
       .find({ slug: pattern }, { slug: 1 })
@@ -149,17 +149,17 @@ export class AdminProductsService {
   }
 
   /**
-   * Pilnas atnaujinimas (be nuotraukų).
+   * Full update (without images).
    *
-   * Variantai: su `id` atnaujinami vietoje (tas pats _id, todėl pardavimo langų ir užsakymų
-   * nuorodos lieka galioti), be `id` sukuriami nauji, o DB esantys, bet įvestyje nebeesantys,
-   * pašalinami, jei jų nenaudoja juodraštinis ar dar nesibaigęs paskelbtas langas.
+   * Variants: those with an `id` are updated in place (same _id, so sale window and order
+   * references stay valid), those without an `id` are created, and those in the DB but no longer in the input
+   * are removed, unless a draft or a not yet finished published window uses them.
    *
-   * Varianto priceCents pakeitimas esamų pardavimo langų neveikia: langas turi savo
-   * items[].priceCents, o užsakymai saugo kainos kopiją.
+   * Changing a variant's priceCents does not affect existing sale windows: a window has its own
+   * items[].priceCents, and orders keep a copy of the price.
    *
-   * Transakcija: perskaitom produktą, tikrinam langus ir rašom vienu metu, todėl du
-   * lygiagretūs PUT neperrašo vienas kito variantų (antrasis gauna WriteConflict ir kartojamas).
+   * Transaction: we read the product, check the windows and write at once, so two
+   * concurrent PUTs do not overwrite each other's variants (the second gets a WriteConflict and is retried).
    */
   async update(id: string, input: AdminProductInput): Promise<AdminProductDto> {
     if (!objectIdSchema.safeParse(id).success) throw productNotFound();
@@ -176,17 +176,17 @@ export class AdminProductsService {
   }
 
   /**
-   * update() vienos transakcijos turinys (atskirai, kad testai galėtų valdyti transakcijų
-   * eiliškumą).
+   * The body of one update() transaction (separate so that tests can control the order of
+   * transactions).
    *
-   * Lenktynės su pardavimo langais: čia skaitom langus (ar variantas naudojamas) ir rašom
-   * produktą, o lango kūrimas / redagavimas skaito produktą ir rašo langą. Kadangi nė viena
-   * pusė nerašo to, ką skaito kita, MongoDB pats konflikto nepastebėtų, ir langas galėtų
-   * likti su ką tik pašalintu variantu. Todėl lango transakcija taip pat RAŠO šį produktą
-   * ($inc saleWindowLinkVersion, žr. AdminSaleWindowsService.linkProducts). Abi transakcijos
-   * keičia tą patį dokumentą, todėl vėliau rašanti gauna WriteConflict ir kartojama:
-   * pakartotas PUT jau mato naują langą ir grąžina VARIANT_IN_USE, o pakartotas lango
-   * įrašymas mato pašalintą variantą ir grąžina VARIANT_NOT_FOUND.
+   * Race with sale windows: here we read windows (whether a variant is used) and write the
+   * product, while creating / editing a window reads the product and writes the window. Since neither
+   * side writes what the other reads, MongoDB would not notice the conflict itself, and the window could
+   * end up with a variant that was just removed. So the window transaction also WRITES this product
+   * ($inc saleWindowLinkVersion, see AdminSaleWindowsService.linkProducts). Both transactions
+   * change the same document, so the one writing later gets a WriteConflict and is retried:
+   * the retried PUT already sees the new window and returns VARIANT_IN_USE, and the retried window
+   * write sees the removed variant and returns VARIANT_NOT_FOUND.
    */
   async updateInSession(
     id: string,
@@ -232,9 +232,9 @@ export class AdminProductsService {
   }
 
   /**
-   * Varianto negalima šalinti, kol jį naudoja juodraštinis langas arba paskelbtas langas,
-   * kuris dar nesibaigė (closesAt ateityje). Pasibaigę ir atšaukti langai netrukdo:
-   * užsakymai saugo produkto ir varianto pavadinimų bei kainų kopijas.
+   * A variant cannot be removed while a draft window or a published window that has not
+   * finished yet (closesAt in the future) uses it. Finished and cancelled windows do not block:
+   * orders keep copies of the product and variant names and prices.
    */
   private async assertVariantsRemovable(
     productId: Types.ObjectId,

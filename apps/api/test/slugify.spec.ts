@@ -14,11 +14,11 @@ describe('slugify', () => {
     expect(slugify(input)).toBe(expected);
   });
 
-  it('be raidžių ir skaičių grąžina tuščią eilutę', () => {
+  it('without letters and digits returns an empty string', () => {
     expect(slugify('  —!?  ')).toBe('');
   });
 
-  it('rezultatas atitinka produkto slug taisyklę', () => {
+  it('the result matches the product slug rule', () => {
     for (const name of ['Žemuogių pyragas', 'Ūsuotas „Kęstutis“ #1', 'a', 'Ėė ėė']) {
       const slug = slugify(name);
       expect(slug).toMatch(SLUG_PATTERN);

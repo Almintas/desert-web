@@ -20,7 +20,7 @@ import {
   windowBody,
 } from './helpers';
 
-describe('Admin pardavimo langai (/admin/sale-windows)', () => {
+describe('Admin sale windows (/admin/sale-windows)', () => {
   let ctx: TestContext;
   let token: string;
   let cake: ProductFixture;
@@ -56,7 +56,7 @@ describe('Admin pardavimo langai (/admin/sale-windows)', () => {
     return res.body as AdminSaleWindowDto;
   }
 
-  /** Atidarytas langas su užsakymais: `orders` užsakymų po 1 vnt. pirmos prekės. */
+  /** An open window with orders: `orders` orders of 1 unit of the first item. */
   async function openWindowWithOrders(
     orders: number,
     items: ItemBody[] = [item(cake), item(macarons)],
@@ -90,7 +90,7 @@ describe('Admin pardavimo langai (/admin/sale-windows)', () => {
     macarons = await createProduct(ctx, { name: 'Makaronai' });
   });
 
-  describe('autentifikacija', () => {
+  describe('authentication', () => {
     const id = new Types.ObjectId().toString();
     it.each([
       ['get', '/admin/sale-windows'],
@@ -103,13 +103,13 @@ describe('Admin pardavimo langai (/admin/sale-windows)', () => {
       ['post', `/admin/sale-windows/${id}/open-now`],
       ['post', `/admin/sale-windows/${id}/close-now`],
       ['delete', `/admin/sale-windows/${id}`],
-    ] as const)('%s %s be tokeno: 401', async (method, path) => {
+    ] as const)('%s %s without a token: 401', async (method, path) => {
       expect((await http()[method](path).send({})).status).toBe(401);
     });
   });
 
-  describe('POST (kūrimas)', () => {
-    it('sukuria juodraštį: 201 su AdminSaleWindowDto', async () => {
+  describe('POST (create)', () => {
+    it('creates a draft: 201 with AdminSaleWindowDto', async () => {
       const body = windowBody([
         item(cake, 0, { priceCents: 2300, quantityTotal: 5 }),
         item(macarons),
@@ -126,7 +126,7 @@ describe('Admin pardavimo langai (/admin/sale-windows)', () => {
         closesAt: body.closesAt,
         ordersCount: 0,
         fulfillment: { pickupAvailable: true, deliveryAvailable: false },
-        // Be giftWrap įvestyje pakavimas išjungtas.
+        // Without giftWrap in the input wrapping is disabled.
         giftWrap: { enabled: false, priceCents: 0 },
       });
       expect(dto.items).toEqual([
@@ -153,39 +153,39 @@ describe('Admin pardavimo langai (/admin/sale-windows)', () => {
       expect((await getOne(dto.id)).body).toEqual(dto);
     });
 
-    it('status įvestyje ignoruojamas: visada juodraštis', async () => {
+    it('status in the input is ignored: always a draft', async () => {
       const res = await create({ ...windowBody([item(cake)]), status: 'published' });
       expect(res.status).toBe(201);
       expect(res.body.status).toBe('draft');
     });
 
     it.each<[string, (b: AdminSaleWindowInputBody) => object, string]>([
-      ['pabaiga ne vėliau nei pradžia', (b) => ({ ...b, closesAt: b.opensAt }), 'closesAt'],
+      ['end not later than start', (b) => ({ ...b, closesAt: b.opensAt }), 'closesAt'],
       [
-        'nei atsiėmimo, nei pristatymo',
+        'neither pickup nor delivery',
         (b) => ({ ...b, fulfillment: { pickupAvailable: false, deliveryAvailable: false } }),
         'fulfillment',
       ],
       [
-        'ta pati prekė du kartus',
+        'the same item twice',
         (b) => ({ ...b, items: [b.items[0], b.items[0]] }),
         'items.1.variantId',
       ],
-      ['be prekių', (b) => ({ ...b, items: [] }), 'items'],
-      ['netinkama data', (b) => ({ ...b, opensAt: '2026-12-20T10:00' }), 'opensAt'],
+      ['no items', (b) => ({ ...b, items: [] }), 'items'],
+      ['invalid date', (b) => ({ ...b, opensAt: '2026-12-20T10:00' }), 'opensAt'],
       [
-        'kiekis trupmeninis',
+        'fractional quantity',
         (b) => ({ ...b, items: [{ ...b.items[0], quantityTotal: 1.5 }] }),
         'items.0.quantityTotal',
       ],
-    ])('%s: 400 su issues', async (_name, change, path) => {
+    ])('%s: 400 with issues', async (_name, change, path) => {
       const res = await create(change(windowBody([item(cake)])));
       expect(res.status).toBe(400);
       expect(res.body.message).toBe('Netinkami duomenys');
       expect((res.body.issues as { path: string }[]).map((i) => i.path)).toContain(path);
     });
 
-    it('nežinomas produktas: 400 PRODUCT_NOT_FOUND', async () => {
+    it('unknown product: 400 PRODUCT_NOT_FOUND', async () => {
       const res = await create(
         windowBody([item(cake, 0, { productId: new Types.ObjectId().toString() })]),
       );
@@ -193,14 +193,14 @@ describe('Admin pardavimo langai (/admin/sale-windows)', () => {
       expect(res.body.code).toBe('PRODUCT_NOT_FOUND');
     });
 
-    it('svetimas variantas: 400 VARIANT_NOT_FOUND', async () => {
+    it('foreign variant: 400 VARIANT_NOT_FOUND', async () => {
       const foreign = macarons.variantIds[0]!.toString();
       const res = await create(windowBody([item(cake, 0, { variantId: foreign })]));
       expect(res.status).toBe(400);
       expect(res.body).toMatchObject({ code: 'VARIANT_NOT_FOUND', variantId: foreign });
     });
 
-    it('archyvuotas produktas: 400 PRODUCT_INACTIVE', async () => {
+    it('archived product: 400 PRODUCT_INACTIVE', async () => {
       await ctx.productModel.updateOne({ _id: cake.productId }, { isActive: false });
       const res = await create(windowBody([item(cake)]));
       expect(res.status).toBe(400);
@@ -210,7 +210,7 @@ describe('Admin pardavimo langai (/admin/sale-windows)', () => {
   });
 
   describe('GET', () => {
-    it('sąrašas: naujausias opensAt pirmas, su phase ir parduotais kiekiais', async () => {
+    it('list: newest opensAt first, with phase and sold quantities', async () => {
       const later = await createOk([item(cake)], {
         title: 'Vėlesnis',
         opensAt: iso(100),
@@ -230,7 +230,7 @@ describe('Admin pardavimo langai (/admin/sale-windows)', () => {
       });
     });
 
-    it('nežinomas ar netinkamas id: 404', async () => {
+    it('unknown or invalid id: 404', async () => {
       const res = await getOne(new Types.ObjectId().toString());
       expect(res.status).toBe(404);
       expect(res.body.code).toBe('SALE_WINDOW_NOT_FOUND');
@@ -242,21 +242,21 @@ describe('Admin pardavimo langai (/admin/sale-windows)', () => {
     });
   });
 
-  describe('publish ir persidengimas', () => {
-    it('juodraštis -> paskelbtas', async () => {
+  describe('publish and overlap', () => {
+    it('draft -> published', async () => {
       const w = await createOk();
       const published = await actionOk(w.id, 'publish');
       expect(published).toMatchObject({ status: 'published', phase: 'upcoming' });
     });
 
-    it('paskelbti langai gali persidengti', async () => {
+    it('published windows may overlap', async () => {
       const first = await createOk([item(cake)], { opensAt: iso(10), closesAt: iso(20) });
       await actionOk(first.id, 'publish');
       const second = await createOk([item(cake)], { opensAt: iso(15), closesAt: iso(30) });
       expect(await actionOk(second.id, 'publish')).toMatchObject({ status: 'published' });
     });
 
-    it('paskelbti jau paskelbtą: 409 INVALID_STATUS; pasibaigusio juodraščio: 409', async () => {
+    it('publishing an already published one: 409 INVALID_STATUS; a finished draft: 409', async () => {
       const w = await createOk();
       await actionOk(w.id, 'publish');
       expect((await action(w.id, 'publish')).body.code).toBe('INVALID_STATUS');
@@ -267,7 +267,7 @@ describe('Admin pardavimo langai (/admin/sale-windows)', () => {
       expect(res.body.code).toBe('INVALID_STATUS');
     });
 
-    it('paskelbto lango laikus galima keisti į persidengiančius su kitu paskelbtu', async () => {
+    it('a published window times can be changed to overlap with another published one', async () => {
       const first = await createOk([item(cake)], { opensAt: iso(10), closesAt: iso(20) });
       const second = await createOk([item(cake)], { opensAt: iso(30), closesAt: iso(40) });
       await actionOk(first.id, 'publish');
@@ -280,8 +280,8 @@ describe('Admin pardavimo langai (/admin/sale-windows)', () => {
     });
   });
 
-  describe('kiekiai ir kainos (PUT)', () => {
-    it('quantityTotal keitimas pakeičia quantityAvailable tiek pat; mažiau nei parduota: 409', async () => {
+  describe('quantities and prices (PUT)', () => {
+    it('changing quantityTotal changes quantityAvailable by the same amount; less than sold: 409', async () => {
       const w = await openWindowWithOrders(3);
       expect(w.items[0]).toMatchObject({ quantityTotal: 10, quantityAvailable: 7, sold: 3 });
 
@@ -321,7 +321,7 @@ describe('Admin pardavimo langai (/admin/sale-windows)', () => {
       expect((await order(w.id, w.items[0]!.variantId)).body.code).toBe('INSUFFICIENT_STOCK');
     });
 
-    it('kainos keitimas veikia tik naujus užsakymus', async () => {
+    it('a price change affects only new orders', async () => {
       const w = await openWindowWithOrders(1);
       const body = bodyFrom(w);
       body.items[0]!.priceCents = 2999;
@@ -335,7 +335,7 @@ describe('Admin pardavimo langai (/admin/sale-windows)', () => {
       expect(prices).toEqual([2000, 2999]);
     });
 
-    it('išimti prekę su užsakymais: 409 ITEM_HAS_ORDERS; be užsakymų: galima', async () => {
+    it('removing an item with orders: 409 ITEM_HAS_ORDERS; without orders: allowed', async () => {
       const w = await openWindowWithOrders(1);
       const [withOrders, withoutOrders] = bodyFrom(w).items;
 
@@ -351,14 +351,14 @@ describe('Admin pardavimo langai (/admin/sale-windows)', () => {
       ]);
     });
 
-    it('prekę, kurios visi užsakymai atšaukti, išimti galima', async () => {
+    it('an item whose orders are all cancelled can be removed', async () => {
       const w = await openWindowWithOrders(1);
       await ctx.orderModel.updateMany({}, { status: 'cancelled' });
       const res = await update(w.id, bodyFrom(w, { items: [bodyFrom(w).items[1]!] }));
       expect(res.status).toBe(200);
     });
 
-    it('nauja prekė: quantityAvailable = quantityTotal', async () => {
+    it('new item: quantityAvailable = quantityTotal', async () => {
       const w = await createOk([item(cake)]);
       const res = await update(
         w.id,
@@ -368,7 +368,7 @@ describe('Admin pardavimo langai (/admin/sale-windows)', () => {
       expect(res.body.items[1]).toMatchObject({ quantityTotal: 4, quantityAvailable: 4, sold: 0 });
     });
 
-    it('archyvuotas produktas lange lieka ir parduodamas, bet naujai pridėti negalima', async () => {
+    it('an archived product stays in the window and is sold, but cannot be newly added', async () => {
       const w = await openWindowWithOrders(0, [item(cake)]);
       await ctx.productModel.updateOne({ _id: cake.productId }, { isActive: false });
 
@@ -389,8 +389,8 @@ describe('Admin pardavimo langai (/admin/sale-windows)', () => {
     });
   });
 
-  describe('būsenos', () => {
-    it('unpublish: be užsakymų -> juodraštis; su užsakymais: 409 WINDOW_HAS_ORDERS', async () => {
+  describe('statuses', () => {
+    it('unpublish: without orders -> draft; with orders: 409 WINDOW_HAS_ORDERS', async () => {
       const w = await createOk();
       await actionOk(w.id, 'publish');
       expect((await actionOk(w.id, 'unpublish')).status).toBe('draft');
@@ -402,7 +402,7 @@ describe('Admin pardavimo langai (/admin/sale-windows)', () => {
       expect(res.body.code).toBe('WINDOW_HAS_ORDERS');
     });
 
-    it('cancel: juodraštis ir paskelbtas be užsakymų; su užsakymais: 409', async () => {
+    it('cancel: draft and published without orders; with orders: 409', async () => {
       const draft = await createOk();
       expect((await actionOk(draft.id, 'cancel')).status).toBe('cancelled');
       const published = await createOk([item(cake)], { opensAt: iso(100), closesAt: iso(110) });
@@ -415,7 +415,7 @@ describe('Admin pardavimo langai (/admin/sale-windows)', () => {
       expect(res.body.code).toBe('WINDOW_HAS_ORDERS');
     });
 
-    it('atšauktas langas tik skaitomas: visi keitimai 409 WINDOW_CANCELLED', async () => {
+    it('a cancelled window is read-only: all changes 409 WINDOW_CANCELLED', async () => {
       const w = await createOk();
       await actionOk(w.id, 'cancel');
       for (const name of ['publish', 'unpublish', 'cancel', 'open-now', 'close-now']) {
@@ -427,7 +427,7 @@ describe('Admin pardavimo langai (/admin/sale-windows)', () => {
       expect((await getOne(w.id)).status).toBe(200);
     });
 
-    it('DELETE: juodraštis be užsakymų -> 204; paskelbtas: 409; su užsakymais: 409', async () => {
+    it('DELETE: draft without orders -> 204; published: 409; with orders: 409', async () => {
       const draft = await createOk();
       expect((await remove(draft.id)).status).toBe(204);
       expect((await getOne(draft.id)).status).toBe(404);
@@ -436,7 +436,7 @@ describe('Admin pardavimo langai (/admin/sale-windows)', () => {
       await actionOk(published.id, 'publish');
       expect((await remove(published.id)).body.code).toBe('INVALID_STATUS');
 
-      // Juodraštis su užsakymais įprastai neįmanomas (unpublish to neleidžia), bet API saugosi.
+      // A draft with orders is normally impossible (unpublish does not allow it), but the API guards against it.
       const draftWithOrders = await createOk();
       await ctx.orderModel.create({
         orderNumber: 'DW-TEST-1',
@@ -458,7 +458,7 @@ describe('Admin pardavimo langai (/admin/sale-windows)', () => {
       expect(res.body.code).toBe('WINDOW_HAS_ORDERS');
     });
 
-    it('open-now ir close-now: užsakymai priimami tik tarp jų', async () => {
+    it('open-now and close-now: orders are accepted only between them', async () => {
       const w = await createOk();
       const variantId = cake.variantIds[0]!;
       expect((await order(w.id, variantId)).body.code).toBe('SALE_WINDOW_CLOSED');
@@ -477,10 +477,10 @@ describe('Admin pardavimo langai (/admin/sale-windows)', () => {
       expect(refused.status).toBe(409);
       expect(refused.body.code).toBe('SALE_WINDOW_CLOSED');
       expect((await action(w.id, 'close-now')).body.code).toBe('INVALID_STATUS');
-      expect((await action(w.id, 'open-now')).body.code).toBe('INVALID_STATUS'); // pabaiga praėjo
+      expect((await action(w.id, 'open-now')).body.code).toBe('INVALID_STATUS'); // the end has passed
     });
 
-    it('open-now paskelbtam būsimam langui; kitas langas gali būti atidarytas tuo pačiu metu', async () => {
+    it('open-now for a published upcoming window; another window can be open at the same time', async () => {
       const upcoming = await createOk([item(cake)], { opensAt: iso(10), closesAt: iso(20) });
       await actionOk(upcoming.id, 'publish');
       expect((await actionOk(upcoming.id, 'open-now')).phase).toBe('open');
@@ -497,7 +497,7 @@ describe('Admin pardavimo langai (/admin/sale-windows)', () => {
       expect((await order(other.id, v)).status).toBe(201);
     });
 
-    it('close-now neatidarytam langui: 409 INVALID_STATUS', async () => {
+    it('close-now for a window that is not open: 409 INVALID_STATUS', async () => {
       const w = await createOk();
       expect((await action(w.id, 'close-now')).body.code).toBe('INVALID_STATUS');
       await actionOk(w.id, 'publish');
@@ -505,9 +505,9 @@ describe('Admin pardavimo langai (/admin/sale-windows)', () => {
     });
   });
 
-  describe('atsiėmimas nebe lange (nustatymuose)', () => {
+  describe('pickup is no longer in the window (in settings)', () => {
     it.each(['publish', 'open-now'])(
-      '%s be jokios atsiėmimo informacijos lange: 200',
+      '%s without any pickup info in the window: 200',
       async (name) => {
         const w = await createOk();
         const res = await action(w.id, name);
@@ -517,7 +517,7 @@ describe('Admin pardavimo langai (/admin/sale-windows)', () => {
       },
     );
 
-    it('seni lango atsiėmimo laukai nerodomi ir PUT jų neliečia', async () => {
+    it('old window pickup fields are not shown and PUT does not touch them', async () => {
       const w = await createOk();
       const old = {
         'fulfillment.pickupLocation': 'Vilnius',
@@ -543,16 +543,16 @@ describe('Admin pardavimo langai (/admin/sale-windows)', () => {
     });
   });
 
-  describe('PUT be pakeitimų išsaugo laikų sekundes', () => {
+  describe('PUT without changes keeps the seconds of the times', () => {
     const MINUTE = 60_000;
-    /** Kaip admin forma: datetime-local tikslumas yra minutė. */
+    /** Like the admin form: datetime-local precision is one minute. */
     const truncated = (isoValue: string) =>
       new Date(Math.floor(new Date(isoValue).getTime() / MINUTE) * MINUTE).toISOString();
 
-    it('„Atidaryti dabar“, tada PUT be pakeitimų: opensAt lieka tiksliai toks pat', async () => {
+    it('"Atidaryti dabar", then PUT without changes: opensAt stays exactly the same', async () => {
       const w = await createOk([item(cake)]);
       const opened = await actionOk(w.id, 'open-now');
-      // Su labai maža tikimybe atidaryta lygiai 00 sekundžių; tada testas vis tiek galioja.
+      // With a very small probability it opened at exactly 00 seconds; the test is still valid then.
       const body = bodyFrom(opened, {
         opensAt: truncated(opened.opensAt),
         closesAt: truncated(opened.closesAt),
@@ -565,7 +565,7 @@ describe('Admin pardavimo langai (/admin/sale-windows)', () => {
       expect(res.body.phase).toBe('open');
     });
 
-    it('tikras pakeitimas pakeičia laiką (ir sekundės dingsta)', async () => {
+    it('a real change changes the time (and the seconds disappear)', async () => {
       const w = await createOk();
       const opened = await actionOk(w.id, 'open-now');
       const earlier = new Date(Math.floor(Date.parse(opened.opensAt) / MINUTE) * MINUTE - MINUTE);
@@ -574,8 +574,8 @@ describe('Admin pardavimo langai (/admin/sale-windows)', () => {
       expect(res.body.opensAt).toBe(earlier.toISOString());
     });
 
-    it('uždarius A ir tuoj pat atidarius B, B išsaugojimas be pakeitimų nepakeičia opensAt', async () => {
-      // Deterministiškai toje pačioje minutėje m: A uždarytas m+20 s, B atidarytas m+30 s.
+    it('after closing A and immediately opening B, saving B without changes does not change opensAt', async () => {
+      // Deterministically within the same minute m: A closed at m+20 s, B opened at m+30 s.
       const m = Math.floor(Date.now() / MINUTE) * MINUTE - MINUTE;
       const a = await createOk([item(cake)], { title: 'A' });
       const b = await createOk([item(cake)], { title: 'B' });
@@ -601,11 +601,11 @@ describe('Admin pardavimo langai (/admin/sale-windows)', () => {
     });
   });
 
-  describe('viešas GET /sale-windows/current', () => {
+  describe('public GET /sale-windows/current', () => {
     const current = async () =>
       (await http().get('/sale-windows/current')).body as CurrentSaleWindowResponse;
 
-    it('rodo tik paskelbtus langus pagal fazę', async () => {
+    it('shows only published windows by phase', async () => {
       const draft = await createOk([item(cake)], { opensAt: iso(1), closesAt: iso(2) });
       expect(await current()).toEqual({ open: null, openWindows: [], upcoming: null });
 
@@ -632,7 +632,7 @@ describe('Admin pardavimo langai (/admin/sale-windows)', () => {
       expect(await current()).toEqual({ open: null, openWindows: [], upcoming: null });
     });
 
-    it('prekės turi produkto aprašymą ir alergenus (atidarytame ir būsimame lange)', async () => {
+    it('items have the product description and allergens (in an open and an upcoming window)', async () => {
       const tart = await createProduct(ctx, {
         name: 'Migdolų pyragas',
         description: 'Su migdolų kremu.',
@@ -658,7 +658,7 @@ describe('Admin pardavimo langai (/admin/sale-windows)', () => {
       });
     });
 
-    it('keli atidaryti langai: openWindows visi, anksčiausiai atidarytas pirmas', async () => {
+    it('several open windows: openWindows has all of them, the earliest opened first', async () => {
       const a = await createOk([item(cake)], { title: 'A' });
       const b = await createOk([item(cake)], { title: 'B' });
       await actionOk(a.id, 'open-now');

@@ -11,7 +11,7 @@ import {
   uniqueCustomer,
 } from './helpers';
 
-describe('Užsakymai: idempotencija (clientRequestId)', () => {
+describe('Orders: idempotency (clientRequestId)', () => {
   let ctx: TestContext;
 
   const post = (body: object) => request(ctx.app.getHttpServer()).post('/orders').send(body);
@@ -37,7 +37,7 @@ describe('Užsakymai: idempotencija (clientRequestId)', () => {
     return { window, variantId };
   }
 
-  it('clientRequestId privalomas ir turi būti UUID', async () => {
+  it('clientRequestId is required and must be a UUID', async () => {
     const { window, variantId } = await setup();
     const { clientRequestId: _omit, ...withoutId } = orderBody(window._id, [
       { variantId, quantity: 1 },
@@ -52,7 +52,7 @@ describe('Užsakymai: idempotencija (clientRequestId)', () => {
     expect(invalid.status).toBe(400);
   });
 
-  it('pakartojimas iš eilės: 200 su tuo pačiu užsakymu ir accessToken, kiekis rezervuojamas kartą', async () => {
+  it('retry in a row: 200 with the same order and accessToken, the quantity is reserved once', async () => {
     const { window, variantId } = await setup();
     const body = orderBody(window._id, [{ variantId, quantity: 3 }]);
 
@@ -68,7 +68,7 @@ describe('Užsakymai: idempotencija (clientRequestId)', () => {
     expect(stored?.clientRequestId).toBe(body.clientRequestId);
   });
 
-  it('pakartojimas grąžina užsakymą net jei langas jau uždarytas ar prekės išparduotos', async () => {
+  it('a retry returns the order even if the window is already closed or the items are sold out', async () => {
     const { window, variantId } = await setup(2);
     const body = orderBody(window._id, [{ variantId, quantity: 2 }]);
     const first = await post(body);
@@ -83,7 +83,7 @@ describe('Užsakymai: idempotencija (clientRequestId)', () => {
     expect(again.body.order.id).toBe(first.body.order.id);
   });
 
-  it('nesėkmingas bandymas ID neužima: tas pats ID po kiekio pataisymo sukuria užsakymą', async () => {
+  it('a failed attempt does not take the ID: the same ID after fixing the quantity creates the order', async () => {
     const { window, variantId } = await setup(2);
     const clientRequestId = randomUUID();
     const customer = uniqueCustomer();
@@ -97,7 +97,7 @@ describe('Užsakymai: idempotencija (clientRequestId)', () => {
     expect(fixed.status).toBe(201);
   });
 
-  it('tas pats ID kitam pirkėjui: 409 IDEMPOTENCY_CONFLICT, užsakymas neatiduodamas', async () => {
+  it('the same ID for another customer: 409 IDEMPOTENCY_CONFLICT, the order is not handed out', async () => {
     const { window, variantId } = await setup();
     const clientRequestId = randomUUID();
     const first = await post(
@@ -115,7 +115,7 @@ describe('Užsakymai: idempotencija (clientRequestId)', () => {
     expect(await getQuantityAvailable(ctx, window._id, variantId)).toBe(9);
   });
 
-  it('5 lygiagrečios identiškos užklausos: 1 užsakymas, kiekis sumažintas kartą, visi gauna tą patį', async () => {
+  it('5 concurrent identical requests: 1 order, the quantity decreased once, all get the same', async () => {
     for (let round = 0; round < 5; round++) {
       await clearDatabase(ctx.connection);
       const { window, variantId } = await setup();
@@ -136,7 +136,7 @@ describe('Užsakymai: idempotencija (clientRequestId)', () => {
     }
   });
 
-  it('unikalus indeksas: antras užsakymas su tuo pačiu clientRequestId DB lygiu negalimas', async () => {
+  it('unique index: a second order with the same clientRequestId is impossible at the DB level', async () => {
     const indexes = await ctx.orderModel.collection.indexes();
     const index = indexes.find((i) => i.key.clientRequestId === 1);
     expect(index?.unique).toBe(true);

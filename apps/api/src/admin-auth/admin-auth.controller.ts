@@ -16,7 +16,7 @@ import { CurrentAdmin } from './current-admin.decorator';
 export class AdminAuthController {
   constructor(private readonly auth: AdminAuthService) {}
 
-  /** Ribojamas pagal req.clientIp (ADMIN_LOGIN_RATE_LIMIT per ADMIN_LOGIN_RATE_WINDOW_SECONDS). */
+  /** Rate-limited by req.clientIp (ADMIN_LOGIN_RATE_LIMIT per ADMIN_LOGIN_RATE_WINDOW_SECONDS). */
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @RateLimit('admin-login')

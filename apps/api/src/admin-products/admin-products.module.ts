@@ -6,13 +6,13 @@ import { AdminProductsController } from './admin-products.controller';
 import { AdminProductsService } from './admin-products.service';
 
 /**
- * Produktų valdymas adminui. Atskiras modulis, nes reikia ir SaleWindow modelio
- * (SaleWindowsModule pats importuoja ProductsModule, todėl ProductsModule jo importuoti negali).
+ * Product management for the admin. A separate module because it also needs the SaleWindow model
+ * (SaleWindowsModule itself imports ProductsModule, so ProductsModule cannot import it).
  */
 @Module({
   imports: [
-    ProductsModule, // eksportuoja Product modelį
-    SaleWindowsModule, // eksportuoja SaleWindow modelį
+    ProductsModule, // exports the Product model
+    SaleWindowsModule, // exports the SaleWindow model
     AdminAuthModule,
   ],
   controllers: [AdminProductsController],

@@ -16,7 +16,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import type { ClientSession, Model } from 'mongoose';
 import { GLOBAL_SETTINGS_ID, Settings } from './settings.schema';
 
-/** Saugomos reikšmės su numatytosiomis vietoje trūkstamų (lean dokumentai default'ų neturi). */
+/** Stored values with defaults in place of missing ones (lean documents have no defaults). */
 function specialOrdersOf(settings: Pick<Settings, 'specialOrders'> | null): SpecialOrderSettings {
   const stored = settings?.specialOrders;
   return {
@@ -26,7 +26,7 @@ function specialOrdersOf(settings: Pick<Settings, 'specialOrders'> | null): Spec
   };
 }
 
-/** Saugoma parduotuvės informacija; kiekvienas trūkstamas laukas pakeičiamas numatytuoju. */
+/** Stored shop info; every missing field is replaced with the default. */
 export function shopInfoOf(settings: Pick<Settings, 'shop'> | null): ShopInfo {
   const stored = settings?.shop;
   const pick = <K extends string>(
@@ -42,8 +42,8 @@ export function shopInfoOf(settings: Pick<Settings, 'shop'> | null): ShopInfo {
 }
 
 /**
- * Saugomas atsiėmimas; trūkstami laukai numatytieji: vieta yra pardavėjo adresas (tuščias:
- * DEFAULT_PICKUP_LOCATION), laikas DEFAULT_PICKUP_HOURS.
+ * Stored pickup; missing fields are defaults: the location is the seller's address (empty:
+ * DEFAULT_PICKUP_LOCATION), the time is DEFAULT_PICKUP_HOURS.
  */
 export function pickupOf(settings: Pick<Settings, 'shop' | 'pickup'> | null): PickupInfo {
   const defaults = defaultPickupInfo(shopInfoOf(settings).seller);
@@ -67,8 +67,8 @@ export class SettingsService {
   constructor(@InjectModel(Settings.name) private readonly settingsModel: Model<Settings>) {}
 
   /**
-   * Specialių užsakymų nustatymai užklausos metu. Tik skaito (be upsert), todėl tinka ir
-   * vieša užklausa, ir transakcija: kol dokumento nėra, grąžinamos numatytosios reikšmės.
+   * Special order settings at the time of the request. Read-only (no upsert), so it works both for
+   * a public request and in a transaction: while the document does not exist, the defaults are returned.
    */
   async specialOrders(session?: ClientSession): Promise<SpecialOrderSettings> {
     const query = this.settingsModel.findById(GLOBAL_SETTINGS_ID, { specialOrders: 1 });
@@ -77,8 +77,8 @@ export class SettingsService {
   }
 
   /**
-   * Parduotuvės informacija su atsiėmimu (viešas GET /shop-info ir laiškai). Tik skaito: kol
-   * dokumento ar laukų nėra, numatytosios reikšmės.
+   * Shop info with pickup (public GET /shop-info and emails). Read-only: while
+   * the document or fields are missing, the defaults.
    */
   async shopInfo(): Promise<ShopInfoWithPickup> {
     const settings = await this.settingsModel
@@ -88,7 +88,7 @@ export class SettingsService {
     return { ...shopInfoOf(settings), pickup: pickupOf(settings) };
   }
 
-  /** Admin GET: sukuria dokumentą su numatytosiomis reikšmėmis, jei jo dar nėra. */
+  /** Admin GET: creates the document with the default values if it does not exist yet. */
   async getOrCreate(): Promise<SettingsDto> {
     const settings = await this.settingsModel
       .findOneAndUpdate(
@@ -100,7 +100,7 @@ export class SettingsService {
     return toSettingsDto(settings as Settings | null);
   }
 
-  /** Admin PUT (tik owner): atsiųstos dalys pakeičiamos visos (upsert). */
+  /** Admin PUT (owner only): the sent parts are replaced in full (upsert). */
   async update(input: AdminSettingsInput): Promise<SettingsDto> {
     const $set: Partial<Pick<Settings, 'specialOrders' | 'shop' | 'pickup'>> = {};
     if (input.specialOrders) $set.specialOrders = input.specialOrders;
@@ -111,7 +111,7 @@ export class SettingsService {
         { _id: GLOBAL_SETTINGS_ID },
         {
           $set,
-          // Pirmą kartą išsaugant ne specialių užsakymų dalį: specialūs užsakymai numatytieji.
+          // When something other than the special orders part is saved for the first time: special orders get the defaults.
           ...(input.specialOrders
             ? {}
             : { $setOnInsert: { specialOrders: { ...DEFAULT_SPECIAL_ORDER_SETTINGS } } }),

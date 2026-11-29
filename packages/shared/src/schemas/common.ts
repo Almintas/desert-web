@@ -3,8 +3,8 @@ import { FULFILLMENT_METHODS } from '../enums';
 import { isCalendarDate } from '../time';
 
 /**
- * Kalendorinė data „YYYY-MM-DD“ (be laiko), suprantama Vilniaus laiku. Saugoma ir grąžinama
- * kaip eilutė, todėl negali pasislinkti per dieną dėl laiko zonos ar vasaros laiko.
+ * Calendar date "YYYY-MM-DD" (no time), interpreted in Vilnius time. Stored and returned
+ * as a string, so it cannot shift by a day because of the time zone or daylight saving time.
  */
 export const calendarDateSchema = z
   .string({ error: 'Pasirinkite datą' })
@@ -21,7 +21,7 @@ export const customerInputSchema = z.object({
     .trim()
     .min(2, 'Įveskite vardą (bent 2 raidės)')
     .max(100, 'Per ilgas vardas'),
-  // Pirmiau trim, tada validacija: " ona@example.com " turi praeiti ir būti išsaugotas be tarpų.
+  // Trim first, then validate: " ona@example.com " must pass and be saved without spaces.
   email: z
     .string({ error: 'Įveskite el. paštą' })
     .trim()

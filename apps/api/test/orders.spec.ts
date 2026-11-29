@@ -11,7 +11,7 @@ import {
   type TestContext,
 } from './helpers';
 
-describe('Užsakymai (POST /orders, GET /orders/access/:token)', () => {
+describe('Orders (POST /orders, GET /orders/access/:token)', () => {
   let ctx: TestContext;
 
   const post = (body: object) => request(ctx.app.getHttpServer()).post('/orders').send(body);
@@ -28,8 +28,8 @@ describe('Užsakymai (POST /orders, GET /orders/access/:token)', () => {
     await clearDatabase(ctx.connection);
   });
 
-  describe('sėkmingas užsakymas', () => {
-    it('sukuria užsakymą, rezervuoja kiekį, išsaugo kopijas ir numeruoja iš eilės', async () => {
+  describe('successful order', () => {
+    it('creates the order, reserves the quantity, saves copies and numbers sequentially', async () => {
       const cake = await createProduct(ctx, {
         name: 'Medaus tortas',
         variants: [{ name: '1 kg', priceCents: 2500 }],
@@ -74,7 +74,7 @@ describe('Užsakymai (POST /orders, GET /orders/access/:token)', () => {
           variantId: cake.variantIds[0]!.toString(),
           productName: 'Medaus tortas',
           variantName: '1 kg',
-          unitPriceCents: 2200, // lango kaina, ne bazinė 2500
+          unitPriceCents: 2200, // window price, not the base price 2500
           quantity: 2,
           lineTotalCents: 4400,
           giftWrapQuantity: 0,
@@ -103,7 +103,7 @@ describe('Užsakymai (POST /orders, GET /orders/access/:token)', () => {
       expect(await getQuantityAvailable(ctx, window._id, cake.variantIds[0]!)).toBe(8);
       expect(await getQuantityAvailable(ctx, window._id, cookies.variantIds[0]!)).toBe(2);
 
-      // Kopijos išsaugotos DB, net jei produktas vėliau pervadinamas.
+      // The copies are saved in the DB, even if the product is renamed later.
       await ctx.productModel.updateOne({ _id: cake.productId }, { name: 'Pervadintas' });
       const stored = await ctx.orderModel.findById(order.id).lean().exec();
       expect(stored?.items[0]?.productName).toBe('Medaus tortas');
@@ -128,7 +128,7 @@ describe('Užsakymai (POST /orders, GET /orders/access/:token)', () => {
       expect(second.body.order.orderNumber).toBe(`DW-${year}-0002`);
     });
 
-    it('pristatymui išsaugo adresą', async () => {
+    it('saves the address for delivery', async () => {
       const p = await createProduct(ctx);
       const window = await createSaleWindow(ctx, {
         items: [{ productId: p.productId, variantId: p.variantIds[0]! }],
@@ -147,8 +147,8 @@ describe('Užsakymai (POST /orders, GET /orders/access/:token)', () => {
     });
   });
 
-  describe('validacija', () => {
-    it('netinkamas body grąžina 400 su issues', async () => {
+  describe('validation', () => {
+    it('an invalid body returns 400 with issues', async () => {
       const res = await post({
         saleWindowId: 'ne-id',
         customer: { name: 'A', email: 'blogas', phone: 'x' },
@@ -164,8 +164,8 @@ describe('Užsakymai (POST /orders, GET /orders/access/:token)', () => {
     });
   });
 
-  describe('pardavimo langas', () => {
-    it('neegzistuojantis langas: 404 SALE_WINDOW_NOT_FOUND', async () => {
+  describe('sale window', () => {
+    it('non-existent window: 404 SALE_WINDOW_NOT_FOUND', async () => {
       const p = await createProduct(ctx);
       const res = await post(
         orderBody(new Types.ObjectId(), [{ variantId: p.variantIds[0]!, quantity: 1 }]),
@@ -178,9 +178,9 @@ describe('Užsakymai (POST /orders, GET /orders/access/:token)', () => {
     it.each([
       ['draft', { status: 'draft' as const }],
       ['cancelled', { status: 'cancelled' as const }],
-      ['dar neprasidėjęs', { opensInMinutes: 10, closesInMinutes: 60 }],
-      ['jau pasibaigęs', { opensInMinutes: -60, closesInMinutes: -1 }],
-    ])('langas %s: 409 SALE_WINDOW_CLOSED', async (_label, options) => {
+      ['not started yet', { opensInMinutes: 10, closesInMinutes: 60 }],
+      ['already finished', { opensInMinutes: -60, closesInMinutes: -1 }],
+    ])('window %s: 409 SALE_WINDOW_CLOSED', async (_label, options) => {
       const p = await createProduct(ctx);
       const window = await createSaleWindow(ctx, {
         items: [{ productId: p.productId, variantId: p.variantIds[0]!, quantity: 10 }],
@@ -194,8 +194,8 @@ describe('Užsakymai (POST /orders, GET /orders/access/:token)', () => {
     });
   });
 
-  describe('atsiėmimo būdas', () => {
-    it('pristatymas negalimas: 400 FULFILLMENT_NOT_AVAILABLE', async () => {
+  describe('fulfillment method', () => {
+    it('delivery not available: 400 FULFILLMENT_NOT_AVAILABLE', async () => {
       const p = await createProduct(ctx);
       const window = await createSaleWindow(ctx, {
         items: [{ productId: p.productId, variantId: p.variantIds[0]! }],
@@ -210,7 +210,7 @@ describe('Užsakymai (POST /orders, GET /orders/access/:token)', () => {
       expect(res.body.code).toBe('FULFILLMENT_NOT_AVAILABLE');
     });
 
-    it('atsiėmimas negalimas: 400 FULFILLMENT_NOT_AVAILABLE', async () => {
+    it('pickup not available: 400 FULFILLMENT_NOT_AVAILABLE', async () => {
       const p = await createProduct(ctx);
       const window = await createSaleWindow(ctx, {
         items: [{ productId: p.productId, variantId: p.variantIds[0]! }],
@@ -226,8 +226,8 @@ describe('Užsakymai (POST /orders, GET /orders/access/:token)', () => {
     });
   });
 
-  describe('prekės ir kiekiai', () => {
-    it('prekės nėra lange: 400 ITEM_NOT_IN_WINDOW', async () => {
+  describe('items and quantities', () => {
+    it('item not in the window: 400 ITEM_NOT_IN_WINDOW', async () => {
       const inWindow = await createProduct(ctx);
       const other = await createProduct(ctx, { name: 'Kita' });
       const window = await createSaleWindow(ctx, {
@@ -241,7 +241,7 @@ describe('Užsakymai (POST /orders, GET /orders/access/:token)', () => {
       expect(res.body.variantId).toBe(other.variantIds[0]!.toString());
     });
 
-    describe('be limitų pirkėjui (riboja tik likutis)', () => {
+    describe('no per-customer limits (only the stock limits)', () => {
       async function setup(quantity = 10) {
         const p = await createProduct(ctx);
         const window = await createSaleWindow(ctx, {
@@ -250,14 +250,14 @@ describe('Užsakymai (POST /orders, GET /orders/access/:token)', () => {
         return { window, variantId: p.variantIds[0]! };
       }
 
-      it('vienu užsakymu galima nupirkti visą likutį', async () => {
+      it('the whole stock can be bought in one order', async () => {
         const { window, variantId } = await setup(10);
         const res = await post(orderBody(window._id, [{ variantId, quantity: 10 }]));
         expect(res.status).toBe(201);
         expect(await getQuantityAvailable(ctx, window._id, variantId)).toBe(0);
       });
 
-      it('tas pats pirkėjas gali užsakyti kelis kartus', async () => {
+      it('the same customer can order several times', async () => {
         const { window, variantId } = await setup(10);
         const customer = { name: 'Ona', email: 'ona@example.com', phone: '+37061111111' };
         for (const quantity of [4, 4, 2]) {
@@ -267,7 +267,7 @@ describe('Užsakymai (POST /orders, GET /orders/access/:token)', () => {
         expect(await getQuantityAvailable(ctx, window._id, variantId)).toBe(0);
       });
 
-      it('seni lango laukai maxPerOrder / maxPerCustomer DB ignoruojami', async () => {
+      it('old window fields maxPerOrder / maxPerCustomer in the DB are ignored', async () => {
         const { window, variantId } = await setup(10);
         await ctx.saleWindowModel.collection.updateOne(
           { _id: window._id },
@@ -282,7 +282,7 @@ describe('Užsakymai (POST /orders, GET /orders/access/:token)', () => {
         expect(second.status).toBe(201);
       });
 
-      it('el. paštas su tarpais priimamas, saugomas be tarpų (ir normalizuotas)', async () => {
+      it('an email with spaces is accepted, stored without spaces (and normalized)', async () => {
         const { window, variantId } = await setup();
         const first = await post(
           orderBody(window._id, [{ variantId, quantity: 2 }], {
@@ -299,8 +299,8 @@ describe('Užsakymai (POST /orders, GET /orders/access/:token)', () => {
     });
   });
 
-  describe('likutis', () => {
-    it('nepakanka kiekio: 409 INSUFFICIENT_STOCK su items', async () => {
+  describe('stock', () => {
+    it('not enough quantity: 409 INSUFFICIENT_STOCK with items', async () => {
       const p = await createProduct(ctx);
       const window = await createSaleWindow(ctx, {
         items: [{ productId: p.productId, variantId: p.variantIds[0]!, quantity: 2 }],
@@ -313,7 +313,7 @@ describe('Užsakymai (POST /orders, GET /orders/access/:token)', () => {
       ]);
     });
 
-    it('atomiškumas: jei vienos prekės trūksta, nekeičiamas nė vienas kiekis ir užsakymas nekuriamas', async () => {
+    it('atomicity: if one item is short, no quantity changes and no order is created', async () => {
       const a = await createProduct(ctx, { name: 'A' });
       const b = await createProduct(ctx, { name: 'B' });
       const window = await createSaleWindow(ctx, {
@@ -341,12 +341,12 @@ describe('Užsakymai (POST /orders, GET /orders/access/:token)', () => {
   });
 
   describe('GET /orders/access/:accessToken', () => {
-    it('netinkamo formato token: 404', async () => {
+    it('malformed token: 404', async () => {
       const res = await request(ctx.app.getHttpServer()).get('/orders/access/ne-tokenas');
       expect(res.status).toBe(404);
     });
 
-    it('nežinomas token: 404', async () => {
+    it('unknown token: 404', async () => {
       const res = await request(ctx.app.getHttpServer()).get(`/orders/access/${'A'.repeat(32)}`);
       expect(res.status).toBe(404);
     });

@@ -1,9 +1,9 @@
 /**
- * Užpildo DB pavyzdiniais duomenimis vystymui.
- * Paleidimas: pnpm --filter @desert-web/api build && pnpm --filter @desert-web/api seed
+ * Fills the DB with sample data for development.
+ * Run: pnpm --filter @desert-web/api build && pnpm --filter @desert-web/api seed
  *
- * DĖMESIO: ištrina visus produktus ir pardavimo langus. Su NODE_ENV=production nepaleidžiamas,
- * nebent nurodyta --allow-production.
+ * WARNING: deletes all products and sale windows. Does not run with NODE_ENV=production
+ * unless --allow-production is given.
  */
 import { addCalendarDays, shopToday } from '@desert-web/shared';
 import mongoose from 'mongoose';
@@ -64,7 +64,7 @@ async function main() {
       status: 'published',
       opensAt: new Date(now - hour),
       closesAt: new Date(now + 2 * day),
-      // Atsiimti kitą dieną po uždarymo.
+      // Pickup the day after closing.
       pickupDates: [addCalendarDays(shopToday(new Date(now + 2 * day)), 1)],
       fulfillment: {
         pickupAvailable: true,
@@ -99,7 +99,7 @@ async function main() {
       status: 'published',
       opensAt: new Date(now + 10 * day),
       closesAt: new Date(now + 13 * day),
-      // Dvi atsiėmimo dienos: pirkėjas pasirenka.
+      // Two pickup days: the customer chooses.
       pickupDates: [
         addCalendarDays(shopToday(new Date(now + 13 * day)), 1),
         addCalendarDays(shopToday(new Date(now + 13 * day)), 2),

@@ -4,40 +4,40 @@ import { PICKUP_DATES_MAX, type SaleWindowPhase } from '../sale-window';
 import { calendarDateSchema, objectIdSchema } from './common';
 import type { PublicProductImageDto } from './product-image';
 
-/** ISO data su laiko zona (admin app ją sudaro iš Vilniaus laiko, žr. vilniusLocalToUtc). */
+/** ISO date with a time zone (the admin app builds it from Vilnius time, see vilniusLocalToUtc). */
 const isoDateSchema = z.iso
   .datetime({ offset: true, error: 'Netinkama data' })
   .transform((v) => new Date(v));
 
 /**
- * Lango prekė. Tapatybė yra `variantId` (kaip užsakymuose): PUT metu esama prekė
- * randama pagal jį, todėl kiekis ir kaina keičiami vietoje.
+ * Window item. Its identity is `variantId` (as in orders): on PUT the existing item
+ * is found by it, so the quantity and price are changed in place.
  */
 export const adminSaleWindowItemInputSchema = z.object({
   productId: objectIdSchema,
   variantId: objectIdSchema,
-  /** Lango kaina (gali skirtis nuo bazinės varianto kainos). Keičia tik naujus užsakymus. */
+  /** Window price (may differ from the variant's base price). Affects only new orders. */
   priceCents: z
     .number({ error: 'Įvesk kainą' })
     .int('Kaina turi būti nurodyta centais')
     .nonnegative('Kaina negali būti neigiama'),
-  /** Visas kiekis. Parduota = quantityTotal - quantityAvailable; mažiau nei parduota negalima. */
+  /** Total quantity. Sold = quantityTotal - quantityAvailable; less than sold is not allowed. */
   quantityTotal: z
     .number({ error: 'Įvesk kiekį' })
     .int('Turi būti sveikasis skaičius')
     .nonnegative('Kiekis negali būti neigiamas')
     .max(100_000, 'Per didelis kiekis'),
-  /** Ar šią prekę galima supakuoti kaip dovaną (kai pakavimas įjungtas lange). */
+  /** Whether this item can be gift-wrapped (when wrapping is enabled in the window). */
   giftWrapAllowed: z.boolean().default(true),
 });
 export type AdminSaleWindowItemInput = z.infer<typeof adminSaleWindowItemInputSchema>;
 
-/** Didžiausia dovanų pakavimo kaina už vienetą (100,00 €). */
+/** Maximum gift wrap price per unit (100,00 €). */
 export const GIFT_WRAP_MAX_PRICE_CENTS = 10_000;
 
 /**
- * Lango dovanų pakavimas. Kaina ir jungiklis keičiami bet kada (ir atidarytame lange):
- * užsakymai saugo kainos kopiją, todėl pakeitimas veikia tik naujus užsakymus.
+ * Window gift wrapping. The price and the toggle can be changed at any time (also in an open window):
+ * orders keep a copy of the price, so a change affects only new orders.
  */
 export const giftWrapInputSchema = z
   .object({
@@ -54,29 +54,29 @@ export const giftWrapInputSchema = z
   });
 export type GiftWrapInput = z.infer<typeof giftWrapInputSchema>;
 
-/** Langas be dovanų pakavimo (ir seni langai be šio lauko). */
+/** A window without gift wrapping (and old windows without this field). */
 export const GIFT_WRAP_DISABLED: GiftWrapInput = { enabled: false, priceCents: 0 };
 
 /**
- * POST / PUT /admin/sale-windows. Būsenos čia nėra: kuriama visada kaip juodraštis,
- * o būsena keičiama atskirais veiksmais (publish, unpublish, cancel, open-now, close-now).
+ * POST / PUT /admin/sale-windows. There is no status here: a window is always created as a draft,
+ * and the status is changed by separate actions (publish, unpublish, cancel, open-now, close-now).
  */
 export const adminSaleWindowInputSchema = z
   .object({
     title: z.string().trim().min(1, 'Įvesk pavadinimą').max(120, 'Per ilgas pavadinimas'),
     opensAt: isoDateSchema,
     closesAt: isoDateSchema,
-    /** Atsiėmimo vieta ir laikas bendri visiems langams: nustatymuose (settings.pickup). */
+    /** The pickup location and time are shared by all windows: in settings (settings.pickup). */
     fulfillment: z.object({
       pickupAvailable: z.boolean(),
       deliveryAvailable: z.boolean(),
     }),
-    /** Neprivaloma: be jo pakavimas išjungtas. */
+    /** Optional: without it wrapping is disabled. */
     giftWrap: giftWrapInputSchema.default(() => ({ ...GIFT_WRAP_DISABLED })),
     /**
-     * Atsiėmimo dienos („YYYY-MM-DD“, Vilniaus kalendorius), saugomos surikiuotos. Vieta ir
-     * laikas bendri (settings.pickup). Juodraštis gali neturėti; paskelbti be jų negalima
-     * (PICKUP_DATE_REQUIRED), kiekviena ne ankstesnė už uždarymo dieną (PICKUP_DATE_BEFORE_CLOSE).
+     * Pickup days ("YYYY-MM-DD", Vilnius calendar), stored sorted. The location and
+     * time are shared (settings.pickup). A draft may have none; it cannot be published without them
+     * (PICKUP_DATE_REQUIRED), and each must not be earlier than the closing day (PICKUP_DATE_BEFORE_CLOSE).
      */
     pickupDates: z
       .array(calendarDateSchema)
@@ -127,32 +127,32 @@ export const adminSaleWindowInputSchema = z
     });
   })
   .transform((w) => ({ ...w, pickupDates: [...w.pickupDates].sort() }));
-/** Įvestis (ką siunčia klientas: datos kaip ISO eilutės). */
+/** Input (what the client sends: dates as ISO strings). */
 export type AdminSaleWindowInputBody = z.input<typeof adminSaleWindowInputSchema>;
-/** Po validacijos (datos kaip Date). */
+/** After validation (dates as Date). */
 export type AdminSaleWindowInput = z.output<typeof adminSaleWindowInputSchema>;
 
-/** Viešas lango vaizdas pirkėjams (be quantityTotal ir kitų vidinių duomenų). */
+/** Public window view for customers (without quantityTotal and other internal data). */
 export interface PublicSaleWindowItemDto {
   productId: string;
   variantId: string;
   productName: string;
   productSlug: string;
   variantName: string;
-  /** Produkto aprašymas ('' jei nėra). */
+  /** Product description ('' if none). */
   description: string;
-  /** Alergenų kodai (ALLERGENS, rodyti per allergenLabel); [] jei nėra. */
+  /** Allergen codes (ALLERGENS, display via allergenLabel); [] if none. */
   allergens: string[];
-  /** Pagrindinės nuotraukos URL (= images[0].url) arba null. */
+  /** Main image URL (= images[0].url) or null. */
   imageUrl: string | null;
-  /** Produkto nuotraukos, pagrindinė pirmoji. */
+  /** Product images, main one first. */
   images: PublicProductImageDto[];
   priceCents: number;
-  /** Pirkėjas gali pirkti kiek nori: riboja tik šis likutis. */
+  /** The customer can buy as many as they want: only this remaining stock limits it. */
   quantityAvailable: number;
   /**
-   * Ar prekę galima supakuoti kaip dovaną. Galioja tik kai lango `giftWrap` ne null
-   * (žr. canGiftWrap).
+   * Whether the item can be gift-wrapped. Applies only when the window's `giftWrap` is not null
+   * (see canGiftWrap).
    */
   giftWrapAllowed: boolean;
 }
@@ -167,14 +167,14 @@ export interface PublicSaleWindowDto {
     pickupAvailable: boolean;
     deliveryAvailable: boolean;
   };
-  /** Dovanų pakavimo kaina už vienetą; null, kai lange pakavimas išjungtas. */
+  /** Gift wrap price per unit; null when wrapping is disabled in the window. */
   giftWrap: { priceCents: number } | null;
-  /** Atsiėmimo dienos „YYYY-MM-DD“, surikiuotos; seni langai: []. */
+  /** Pickup days "YYYY-MM-DD", sorted; old windows: []. */
   pickupDates: string[];
   items: PublicSaleWindowItemDto[];
 }
 
-/** Ar šią lango prekę galima supakuoti kaip dovaną (langas leidžia ir prekė leidžia). */
+/** Whether this window item can be gift-wrapped (the window allows it and the item allows it). */
 export function canGiftWrap(
   saleWindow: Pick<PublicSaleWindowDto, 'giftWrap'>,
   item: Pick<PublicSaleWindowItemDto, 'giftWrapAllowed'> | undefined,
@@ -182,61 +182,61 @@ export function canGiftWrap(
   return saleWindow.giftWrap !== null && item?.giftWrapAllowed === true;
 }
 
-/** /sale-windows/current atsakymas: atidarytas langas, arba artimiausias būsimas. */
+/** /sale-windows/current response: the open window, or the nearest upcoming one. */
 export interface CurrentSaleWindowResponse {
-  /** Anksčiausiai atidarytas iš `openWindows` (null, jei nė vienas neatidarytas). */
+  /** The earliest opened one from `openWindows` (null if none is open). */
   open: PublicSaleWindowDto | null;
-  /** Visi šiuo metu atidaryti langai (gali persidengti), anksčiausiai atidarytas pirmas. */
+  /** All currently open windows (they may overlap), the earliest opened first. */
   openWindows: PublicSaleWindowDto[];
   upcoming: PublicSaleWindowDto | null;
 }
 
 export interface AdminSaleWindowItemDto extends PublicSaleWindowItemDto {
-  /** false: produktas archyvuotas (lange lieka ir parduodamas, kol adminas jo neišima). */
+  /** false: the product is archived (it stays in the window and is sold until the admin removes it). */
   productActive: boolean;
   quantityTotal: number;
-  /** quantityTotal - quantityAvailable. Mažiausias leidžiamas naujas quantityTotal. */
+  /** quantityTotal - quantityAvailable. The smallest allowed new quantityTotal. */
   sold: number;
-  /** Neatšauktų užsakymų su šia preke skaičius. Jei > 0, prekės išimti negalima. */
+  /** Number of non-cancelled orders with this item. If > 0, the item cannot be removed. */
   ordersCount: number;
 }
 
 export interface AdminSaleWindowDto extends Omit<PublicSaleWindowDto, 'items' | 'giftWrap'> {
   status: SaleWindowStatus;
-  /** Kaina išsaugoma ir išjungus (kad įjungus vėl nereikėtų įvesti). */
+  /** The price is kept even when disabled (so it does not have to be re-entered when enabled again). */
   giftWrap: GiftWrapInput;
   items: AdminSaleWindowItemDto[];
-  /** Neatšauktų užsakymų skaičius lange. */
+  /** Number of non-cancelled orders in the window. */
   ordersCount: number;
   createdAt: string;
   updatedAt: string;
 }
 
-/** Klaidų kodai, kuriuos grąžina /admin/sale-windows (laukas `code` klaidos atsakyme). */
+/** Error codes returned by /admin/sale-windows (the `code` field in the error response). */
 export const SALE_WINDOW_ERROR_CODES = [
   /** 404 */
   'SALE_WINDOW_NOT_FOUND',
-  /** 409: naujas kiekis mažesnis nei parduota (`variantId`, `sold`, `requestedTotal`). */
+  /** 409: the new quantity is less than sold (`variantId`, `sold`, `requestedTotal`). */
   'QUANTITY_BELOW_SOLD',
-  /** 409: išimama prekė, kurią turi neatšaukti užsakymai (`variantId`). */
+  /** 409: removing an item that non-cancelled orders contain (`variantId`). */
   'ITEM_HAS_ORDERS',
-  /** 409: grąžinti į juodraštį, atšaukti ar ištrinti negalima, nes yra neatšauktų užsakymų. */
+  /** 409: cannot return to draft, cancel or delete because there are non-cancelled orders. */
   'WINDOW_HAS_ORDERS',
-  /** 409: atšauktas langas tik skaitomas. */
+  /** 409: a cancelled window is read-only. */
   'WINDOW_CANCELLED',
-  /** 409: veiksmas negalimas dabartinėje būsenoje (pvz., uždaryti neatidarytą langą). */
+  /** 409: the action is not allowed in the current status (e.g. closing a window that is not open). */
   'INVALID_STATUS',
-  /** 400: produkto nėra (`variantId`). */
+  /** 400: the product does not exist (`variantId`). */
   'PRODUCT_NOT_FOUND',
-  /** 400: naujai pridedamas archyvuotas produktas (`variantId`). */
+  /** 400: a newly added product is archived (`variantId`). */
   'PRODUCT_INACTIVE',
-  /** 400: variantas nepriklauso nurodytam produktui (`variantId`). */
+  /** 400: the variant does not belong to the given product (`variantId`). */
   'VARIANT_NOT_FOUND',
-  /** 409: paskelbti (ar paskelbtą palikti) be atsiėmimo dienos negalima. */
+  /** 409: cannot publish (or keep published) without a pickup day. */
   'PICKUP_DATE_REQUIRED',
-  /** 400: atsiėmimo diena ankstesnė už uždarymo dieną (`pickupDate`, `closesDate`). */
+  /** 400: the pickup day is earlier than the closing day (`pickupDate`, `closesDate`). */
   'PICKUP_DATE_BEFORE_CLOSE',
-  /** 409: šalinamą atsiėmimo dieną jau pasirinko neatšaukti užsakymai (`pickupDates`). */
+  /** 409: the pickup day being removed has already been chosen by non-cancelled orders (`pickupDates`). */
   'PICKUP_DATE_HAS_ORDERS',
 ] as const;
 export type SaleWindowErrorCode = (typeof SALE_WINDOW_ERROR_CODES)[number];

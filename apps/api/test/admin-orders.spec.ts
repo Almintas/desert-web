@@ -22,7 +22,7 @@ import {
   windowBody,
 } from './helpers';
 
-describe('Admin užsakymai (/admin/orders)', () => {
+describe('Admin orders (/admin/orders)', () => {
   let ctx: TestContext;
   let token: string;
   let adminId: string;
@@ -73,7 +73,7 @@ describe('Admin užsakymai (/admin/orders)', () => {
     return opened.body as AdminSaleWindowDto;
   }
 
-  /** available === total - neatšaukti užsakyti kiekiai, 0 <= available <= total. */
+  /** available === total - non-cancelled ordered quantities, 0 <= available <= total. */
   async function expectStockConsistent(windowId = saleWindow.id) {
     const w = await ctx.saleWindowModel.findById(windowId).lean().exec();
     const orders = await ctx.orderModel
@@ -108,20 +108,20 @@ describe('Admin užsakymai (/admin/orders)', () => {
     saleWindow = await openWindow();
   });
 
-  describe('autentifikacija', () => {
+  describe('authentication', () => {
     const id = new Types.ObjectId().toString();
     it.each([
       ['get', '/admin/orders'],
       ['get', `/admin/orders/${id}`],
       ['post', `/admin/orders/${id}/status`],
       ['post', `/admin/orders/${id}/cancel`],
-    ] as const)('%s %s be tokeno: 401', async (method, path) => {
+    ] as const)('%s %s without a token: 401', async (method, path) => {
       expect((await http()[method](path).send({})).status).toBe(401);
     });
   });
 
   describe('GET /admin/orders/:id', () => {
-    it('pilnas DTO su lango pavadinimu ir pradiniu „pending“ istorijos įrašu', async () => {
+    it('full DTO with the window title and the initial "pending" history entry', async () => {
       const { id, orderNumber } = await placeOrder([
         { variantId: cake.variantIds[0]!, quantity: 2 },
       ]);
@@ -145,7 +145,7 @@ describe('Admin užsakymai (/admin/orders)', () => {
       ).toBeLessThan(5000);
     });
 
-    it('senas užsakymas be statusHistory įkeliamas ir rodomas', async () => {
+    it('an old order without statusHistory is loaded and shown', async () => {
       const { id } = await placeOrder([{ variantId: cake.variantIds[0]!, quantity: 1 }]);
       await ctx.orderModel.collection.updateOne(
         { _id: new Types.ObjectId(id) },
@@ -156,13 +156,13 @@ describe('Admin užsakymai (/admin/orders)', () => {
         { status: 'pending', at: before.createdAt, adminId: null, adminEmail: null },
       ]);
 
-      // Pirmas admino pakeitimas: sukūrimo įrašas vis tiek rodomas pirmas.
+      // The first admin change: the creation entry is still shown first.
       const after = (await setStatus(id, 'confirmed')).body as AdminOrderDto;
       expect(after.statusHistory.map((h) => h.status)).toEqual(['pending', 'confirmed']);
       expect((await list()).status).toBe(200);
     });
 
-    it('nežinomas ar netinkamas id: 404 ORDER_NOT_FOUND', async () => {
+    it('unknown or invalid id: 404 ORDER_NOT_FOUND', async () => {
       const res = await getOne(new Types.ObjectId().toString());
       expect([res.status, res.body.code]).toEqual([404, 'ORDER_NOT_FOUND']);
       expect((await getOne('ne-id')).status).toBe(404);
@@ -171,11 +171,11 @@ describe('Admin užsakymai (/admin/orders)', () => {
     });
   });
 
-  describe('GET /admin/orders (sąrašas)', () => {
-    it('naujausi pirmi, su lango pavadinimu, kiekiu ir puslapiavimu', async () => {
+  describe('GET /admin/orders (list)', () => {
+    it('newest first, with the window title, quantity and pagination', async () => {
       const ids: string[] = [];
       for (let i = 0; i < 5; i++) {
-        const quantity = i === 4 ? 5 : 1; // iš viso 9 iš 10
+        const quantity = i === 4 ? 5 : 1; // 9 of 10 in total
         ids.push((await placeOrder([{ variantId: cake.variantIds[0]!, quantity }])).id);
       }
       const page1 = (await list({ pageSize: '2' })).body as AdminOrderListResponse;
@@ -194,13 +194,13 @@ describe('Admin užsakymai (/admin/orders)', () => {
       expect(page3.items.map((o) => o.id)).toEqual([ids[0]]);
     });
 
-    it('filtrai: langas, viena ar kelios būsenos; counts be būsenos filtro', async () => {
+    it('filters: window, one or several statuses; counts without the status filter', async () => {
       const a = await placeOrder([{ variantId: cake.variantIds[0]!, quantity: 1 }]);
       const b = await placeOrder([{ variantId: cake.variantIds[0]!, quantity: 1 }]);
       const c = await placeOrder([{ variantId: cake.variantIds[0]!, quantity: 1 }]);
       await setStatus(a.id, 'confirmed');
       await cancel(b.id);
-      // Kitas langas (pirmą uždarom, kad nesikirstų).
+      // Another window (we close the first one so they do not overlap).
       await auth(http().post(`/admin/sale-windows/${saleWindow.id}/close-now`)).expect(200);
       const other = await openWindow([item(cake, 0)]);
       const d = await placeOrder([{ variantId: cake.variantIds[0]!, quantity: 1 }], {
@@ -222,7 +222,7 @@ describe('Admin užsakymai (/admin/orders)', () => {
         .body as AdminOrderListResponse;
       expect(pending.items.map((o) => o.id)).toEqual([c.id]);
       expect(pending.total).toBe(1);
-      expect(pending.counts.all).toBe(3); // skirtukų skaičiai nepriklauso nuo būsenos filtro
+      expect(pending.counts.all).toBe(3); // tab counts do not depend on the status filter
 
       const several = (await list({ status: 'pending,cancelled' })).body as AdminOrderListResponse;
       expect(several.items.map((o) => o.id).sort()).toEqual([b.id, c.id, d.id].sort());
@@ -234,7 +234,7 @@ describe('Admin užsakymai (/admin/orders)', () => {
       expect((await list({ saleWindowId: 'blogas' })).status).toBe(400);
     });
 
-    it('paieška: numeris, vardas, el. paštas ir telefonas (normalizuoti)', async () => {
+    it('search: number, name, email and phone (normalized)', async () => {
       const ona = await placeOrder([{ variantId: cake.variantIds[0]!, quantity: 1 }], {
         customer: { name: 'Ona Žemaitytė', email: 'Ona.Z@Example.com', phone: '8 612 34567' },
       });
@@ -252,10 +252,10 @@ describe('Admin užsakymai (/admin/orders)', () => {
       expect(await search('861234567')).toEqual([ona.id]);
       expect(await search('612 345')).toEqual([ona.id]);
       expect(await search('nieko')).toEqual([]);
-      expect(await search('(.*')).toEqual([]); // regex simboliai ekranuojami
+      expect(await search('(.*')).toEqual([]); // regex characters are escaped
     });
 
-    it('paieška: telefono pradžia su 8, 370 ar +370 randa numerį be šio prefikso', async () => {
+    it('search: a phone prefix with 8, 370 or +370 finds the number without that prefix', async () => {
       const ona = await placeOrder([{ variantId: cake.variantIds[0]!, quantity: 1 }], {
         customer: { name: 'Ona', email: 'ona@example.com', phone: '+37061234567' },
       });
@@ -269,14 +269,14 @@ describe('Admin užsakymai (/admin/orders)', () => {
         expect([q, await search(q)]).toEqual([q, [ona.id]]);
       }
       expect(await search('8699')).toEqual([petras.id]);
-      // „8“ be tolesnių skaitmenų ar trumpa užklausa paieškos nesugadina.
+      // "8" without further digits or a short query does not break the search.
       expect(await search('8613')).toEqual([]);
       expect((await search('86')).length).toBe(0);
     });
   });
 
-  describe('būsenų istorija: admino el. paštas', () => {
-    it('rodomas pakeitusio admino el. paštas; sistemos įrašas be el. pašto', async () => {
+  describe('status history: admin email', () => {
+    it('shows the email of the admin who changed it; the system entry has no email', async () => {
       const email = (await auth(http().get('/admin/auth/me'))).body.email as string;
       const { id } = await placeOrder([{ variantId: cake.variantIds[0]!, quantity: 1 }]);
       const dto = (await setStatus(id, 'confirmed').expect(200)).body as AdminOrderDto;
@@ -287,12 +287,12 @@ describe('Admin užsakymai (/admin/orders)', () => {
       expect((await getOne(id)).body.statusHistory[1].adminEmail).toBe(email);
     });
 
-    it('ištrintas adminas: adminId lieka, adminEmail null', async () => {
+    it('deleted admin: adminId stays, adminEmail null', async () => {
       const { id } = await placeOrder([{ variantId: cake.variantIds[0]!, quantity: 1 }]);
       await setStatus(id, 'confirmed').expect(200);
       const adminModel = ctx.app.get<Model<Admin>>(getModelToken(Admin.name));
       await adminModel.deleteOne({ _id: adminId });
-      // Sesija tikrinama per admino dokumentą, todėl kitas adminas skaito užsakymą.
+      // The session is checked via the admin document, so another admin reads the order.
       token = await loginAdmin(ctx, 'staff');
       const entry = (await getOne(id)).body.statusHistory[1];
       expect(entry).toMatchObject({ status: 'confirmed', adminId, adminEmail: null });
@@ -309,7 +309,7 @@ describe('Admin užsakymai (/admin/orders)', () => {
       [['ready'], 'completed'],
       [['confirmed', 'ready'], 'completed'],
     ];
-    it.each(ALLOWED)('pending -> %j -> %s: leidžiama, istorijoje adminId', async (path, to) => {
+    it.each(ALLOWED)('pending -> %j -> %s: allowed, adminId in the history', async (path, to) => {
       const { id } = await placeOrder([{ variantId: cake.variantIds[0]!, quantity: 1 }]);
       for (const s of path) expect((await setStatus(id, s)).status).toBe(200);
       const res = await setStatus(id, to);
@@ -318,7 +318,7 @@ describe('Admin užsakymai (/admin/orders)', () => {
       expect(dto.status).toBe(to);
       expect(dto.statusHistory.map((h) => h.status)).toEqual(['pending', ...path, to]);
       expect(dto.statusHistory.at(-1)!.adminId).toBe(adminId);
-      // Apmokama atsiimant: apmokėta tik įvykdžius, tame pačiame įraše.
+      // Paid on pickup: paid only when completed, in the same write.
       if (to === 'completed') {
         expect(dto.payment).toEqual({
           status: 'paid',
@@ -328,11 +328,11 @@ describe('Admin užsakymai (/admin/orders)', () => {
       } else {
         expect(dto.payment).toEqual({ status: 'unpaid', method: 'on_pickup', paidAt: null });
       }
-      // Būsenos keitimas kiekių nekeičia.
+      // A status change does not change quantities.
       await expectStockConsistent();
     });
 
-    it('atšauktas užsakymas lieka neapmokėtas', async () => {
+    it('a cancelled order stays unpaid', async () => {
       const { id } = await placeOrder([{ variantId: cake.variantIds[0]!, quantity: 1 }]);
       const res = await cancel(id);
       expect(res.status).toBe(200);
@@ -348,7 +348,7 @@ describe('Admin užsakymai (/admin/orders)', () => {
       [['completed'], 'completed', /jau įvykdytas/],
       [[], 'cancelled', /tik veiksmu „Atšaukti užsakymą“/],
     ];
-    it.each(REFUSED)('po %j -> %s: 409 INVALID_STATUS_TRANSITION', async (path, to, message) => {
+    it.each(REFUSED)('after %j -> %s: 409 INVALID_STATUS_TRANSITION', async (path, to, message) => {
       const { id } = await placeOrder([{ variantId: cake.variantIds[0]!, quantity: 1 }]);
       for (const s of path) expect((await setStatus(id, s)).status).toBe(200);
       const res = await setStatus(id, to);
@@ -358,7 +358,7 @@ describe('Admin užsakymai (/admin/orders)', () => {
       expect((await getOne(id)).body.statusHistory).toHaveLength(path.length + 1);
     });
 
-    it('iš atšaukto: 409', async () => {
+    it('from cancelled: 409', async () => {
       const { id } = await placeOrder([{ variantId: cake.variantIds[0]!, quantity: 1 }]);
       await cancel(id).expect(200);
       for (const s of ['confirmed', 'ready', 'completed', 'pending']) {
@@ -368,7 +368,7 @@ describe('Admin užsakymai (/admin/orders)', () => {
       }
     });
 
-    it('netinkama būsena: 400', async () => {
+    it('invalid status: 400', async () => {
       const { id } = await placeOrder([{ variantId: cake.variantIds[0]!, quantity: 1 }]);
       expect((await setStatus(id, 'shipped')).status).toBe(400);
     });
@@ -380,7 +380,7 @@ describe('Admin užsakymai (/admin/orders)', () => {
       { path: ['confirmed'] },
       { path: ['ready'] },
       { path: ['confirmed', 'ready'] },
-    ])('pending -> $path -> atšaukta: grąžina kiekius į langą', async ({ path }) => {
+    ])('pending -> $path -> cancelled: returns the quantities to the window', async ({ path }) => {
       const { id } = await placeOrder([
         { variantId: cake.variantIds[0]!, quantity: 3 },
         { variantId: macarons.variantIds[0]!, quantity: 2 },
@@ -410,13 +410,13 @@ describe('Admin užsakymai (/admin/orders)', () => {
       await expectStockConsistent();
     });
 
-    it('be priežasties: cancellation.reason null', async () => {
+    it('without a reason: cancellation.reason null', async () => {
       const { id } = await placeOrder([{ variantId: cake.variantIds[0]!, quantity: 1 }]);
       const res = await cancel(id, { reason: '   ' });
       expect(res.body.cancellation.reason).toBeNull();
     });
 
-    it('įvykdyto: 409, kiekiai negrąžinami', async () => {
+    it('completed: 409, quantities are not returned', async () => {
       const { id } = await placeOrder([{ variantId: cake.variantIds[0]!, quantity: 2 }]);
       await setStatus(id, 'completed').expect(200);
       const res = await cancel(id);
@@ -424,7 +424,7 @@ describe('Admin užsakymai (/admin/orders)', () => {
       expect((await getWindow()).items[0]!.quantityAvailable).toBe(8);
     });
 
-    it('pakartotinis atšaukimas (iš eilės): 409, kiekiai grąžinami tik kartą', async () => {
+    it('repeated cancellation (in a row): 409, quantities are returned only once', async () => {
       const { id } = await placeOrder([{ variantId: cake.variantIds[0]!, quantity: 4 }]);
       await cancel(id).expect(200);
       const again = await cancel(id);
@@ -434,7 +434,7 @@ describe('Admin užsakymai (/admin/orders)', () => {
       expect((await getOne(id)).body.statusHistory).toHaveLength(2);
     });
 
-    it('lygiagretūs atšaukimai: vienas 200, kiti 409, kiekiai grąžinami tik kartą', async () => {
+    it('concurrent cancellations: one 200, the others 409, quantities are returned only once', async () => {
       for (let round = 0; round < 5; round++) {
         const { id } = await placeOrder([{ variantId: cake.variantIds[0]!, quantity: 1 }]);
         const responses = await Promise.all(Array.from({ length: 5 }, () => cancel(id)));
@@ -444,7 +444,7 @@ describe('Admin užsakymai (/admin/orders)', () => {
       expect((await getWindow()).items[0]!.quantityAvailable).toBe(10);
     });
 
-    it('uždarytame lange kiekiai vis tiek grąžinami', async () => {
+    it('in a closed window the quantities are still returned', async () => {
       const { id } = await placeOrder([{ variantId: cake.variantIds[0]!, quantity: 2 }]);
       await auth(http().post(`/admin/sale-windows/${saleWindow.id}/close-now`)).expect(200);
       await cancel(id).expect(200);
@@ -453,7 +453,7 @@ describe('Admin užsakymai (/admin/orders)', () => {
       expect(w.items[0]!.quantityAvailable).toBe(10);
     });
 
-    it('atšaukus užsakymą, prekę galima išimti iš lango ir langą atšaukti', async () => {
+    it('after cancelling the order, the item can be removed from the window and the window cancelled', async () => {
       const { id } = await placeOrder([{ variantId: cake.variantIds[0]!, quantity: 2 }]);
       const blocked = await auth(http().post(`/admin/sale-windows/${saleWindow.id}/cancel`));
       expect(blocked.body.code).toBe('WINDOW_HAS_ORDERS');

@@ -23,14 +23,14 @@ import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { RateLimit } from '../rate-limit/rate-limit.decorator';
 import { SpecialOrdersService } from './special-orders.service';
 
-/** Vieši (pirkėjų) specialių užsakymų endpointai. Admin valdymas: admin-special-orders. */
+/** Public (customer) special order endpoints. Admin management: admin-special-orders. */
 @Controller('special-orders')
 export class SpecialOrdersController {
   constructor(private readonly specialOrders: SpecialOrdersService) {}
 
   /**
-   * Formos duomenys (vieši, kaip /products ir /sale-windows/current): ar įjungta, datų ribos
-   * ir tinkami produktai su bazinėmis kainomis.
+   * Form data (public, like /products and /sale-windows/current): whether enabled, date limits
+   * and eligible products with base prices.
    */
   @Get('config')
   config(): Promise<SpecialOrderConfigDto> {
@@ -38,9 +38,9 @@ export class SpecialOrdersController {
   }
 
   /**
-   * Nauja užklausa. Apsauga kaip POST /orders: ribojimas pagal IP (atskiri skaitikliai, tos
-   * pačios ribos) → produkcijoje tik su INTERNAL_API_SECRET → validacija → idempotencija →
-   * Turnstile. 201 naujai užklausai, 200 pakartojimui su tuo pačiu clientRequestId.
+   * A new request. Protection as in POST /orders: rate limit by IP (separate counters, the same
+   * limits) → in production only with INTERNAL_API_SECRET → validation → idempotency →
+   * Turnstile. 201 for a new request, 200 for a retry with the same clientRequestId.
    */
   @Post()
   @UseGuards(InternalClientGuard)
@@ -57,7 +57,7 @@ export class SpecialOrdersController {
     return response;
   }
 
-  /** Pirkėjo užklausos peržiūra pagal slaptą nuorodą (ribojimas kaip /orders/access). */
+  /** The customer's request view by the secret link (rate-limited like /orders/access). */
   @Get('access/:accessToken')
   @RateLimit('order-access')
   findByAccessToken(@Param('accessToken') accessToken: string): Promise<SpecialOrderDto> {

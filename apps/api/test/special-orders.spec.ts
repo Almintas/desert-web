@@ -27,7 +27,7 @@ import {
   uniqueCustomer,
 } from './helpers';
 
-describe('Specialūs užsakymai (viešas API)', () => {
+describe('Special orders (public API)', () => {
   let ctx: TestContext;
   let specialOrderModel: Model<SpecialOrder>;
   const siteverify = jest.fn<Promise<SiteverifyResponse>, [SiteverifyRequest]>();
@@ -50,7 +50,7 @@ describe('Specialūs užsakymai (viešas API)', () => {
     siteverify.mockImplementation(fakeSiteverify);
   });
 
-  /** Produktas su specialiais užsakymais (min. 10), du variantai. */
+  /** A product with special orders (min. 10), two variants. */
   async function eligibleProduct(minQuantity = 10): Promise<ProductFixture> {
     return createProduct(ctx, {
       name: 'Makaronai',
@@ -63,7 +63,7 @@ describe('Specialūs užsakymai (viešas API)', () => {
   }
 
   describe('GET /special-orders/config', () => {
-    it('išjungta (numatyta, nustatymų dokumento nėra): enabled false ir tuščias produktų sąrašas', async () => {
+    it('disabled (default, no settings document): enabled false and an empty product list', async () => {
       await eligibleProduct();
       const res = await http().get('/special-orders/config');
       expect(res.status).toBe(200);
@@ -76,11 +76,11 @@ describe('Specialūs užsakymai (viešas API)', () => {
         latestDate: addCalendarDays(today, 90),
         products: [],
       });
-      // Viešas GET nieko nerašo: nustatymų dokumentas nesukuriamas.
+      // The public GET writes nothing: the settings document is not created.
       expect(await ctx.connection.db!.collection('settings').countDocuments()).toBe(0);
     });
 
-    it('įjungta: tik aktyvūs produktai su specialiais užsakymais, bazinės kainos ir minQuantity', async () => {
+    it('enabled: only active products with special orders, base prices and minQuantity', async () => {
       await setSpecialOrderSettings(ctx, { leadTimeDays: 3, maxDaysAhead: 30 });
       const p = await createProduct(ctx, {
         name: 'Medaus tortas',
@@ -126,7 +126,7 @@ describe('Specialūs užsakymai (viešas API)', () => {
   });
 
   describe('POST /special-orders', () => {
-    it('sukuria užklausą: 201, numeris SP-metai-0001, kainų kopijos, pickup, unpaid, accessToken', async () => {
+    it('creates a request: 201, number SP-year-0001, price copies, pickup, unpaid, accessToken', async () => {
       await setSpecialOrderSettings(ctx);
       const p = await eligibleProduct();
       const customer = { name: 'Ona Onaitė', email: ' Ona@Example.com ', phone: '8 612 34567' };
@@ -182,12 +182,12 @@ describe('Specialūs užsakymai (viešas API)', () => {
       });
       expect(stored!.statusHistory[0]!.adminId).toBeUndefined();
 
-      // Antra užklausa gauna kitą numerį.
+      // The second request gets the next number.
       const second = await post(specialOrderBody([{ variantId: p.variantIds[0]!, quantity: 10 }]));
       expect(second.body.specialOrder.requestNumber).toMatch(/-0002$/);
     });
 
-    it('pardavimo lango kiekių neliečia', async () => {
+    it('does not touch sale window quantities', async () => {
       await setSpecialOrderSettings(ctx);
       const p = await eligibleProduct(1);
       const variantId = p.variantIds[0]!;
@@ -200,7 +200,7 @@ describe('Specialūs užsakymai (viešas API)', () => {
       expect(await ctx.orderModel.countDocuments()).toBe(0);
     });
 
-    it('išjungta nustatymuose: 409 SPECIAL_ORDERS_DISABLED', async () => {
+    it('disabled in settings: 409 SPECIAL_ORDERS_DISABLED', async () => {
       const p = await eligibleProduct();
       const res = await post(specialOrderBody([{ variantId: p.variantIds[0]!, quantity: 10 }]));
       expect([res.status, res.body.code]).toEqual([409, 'SPECIAL_ORDERS_DISABLED']);
@@ -212,15 +212,12 @@ describe('Specialūs užsakymai (viešas API)', () => {
     });
 
     it.each([
+      ['archived product', { isActive: false, specialOrder: { enabled: true, minQuantity: 1 } }],
       [
-        'archyvuotas produktas',
-        { isActive: false, specialOrder: { enabled: true, minQuantity: 1 } },
-      ],
-      [
-        'produktui specialūs užsakymai išjungti',
+        'special orders disabled for the product',
         { specialOrder: { enabled: false, minQuantity: 1 } },
       ],
-    ])('%s: 400 PRODUCT_NOT_AVAILABLE su details.items', async (_name, overrides) => {
+    ])('%s: 400 PRODUCT_NOT_AVAILABLE with details.items', async (_name, overrides) => {
       await setSpecialOrderSettings(ctx);
       const ok = await eligibleProduct(1);
       const bad = await createProduct(ctx, overrides);
@@ -237,7 +234,7 @@ describe('Specialūs užsakymai (viešas API)', () => {
       expect(await specialOrderModel.countDocuments()).toBe(0);
     });
 
-    it('neegzistuojantis variantas: 400 PRODUCT_NOT_AVAILABLE', async () => {
+    it('non-existent variant: 400 PRODUCT_NOT_AVAILABLE', async () => {
       await setSpecialOrderSettings(ctx);
       const variantId = '0123456789abcdef01234567';
       const res = await post(specialOrderBody([{ variantId, quantity: 10 }]));
@@ -245,12 +242,12 @@ describe('Specialūs užsakymai (viešas API)', () => {
       expect(res.body.details.items).toEqual([{ variantId, requested: 10 }]);
     });
 
-    it('minimalus kiekis tikrinamas kiekvienai eilutei: 400 QUANTITY_BELOW_MINIMUM', async () => {
+    it('the minimum quantity is checked for each line: 400 QUANTITY_BELOW_MINIMUM', async () => {
       await setSpecialOrderSettings(ctx);
       const p = await eligibleProduct(10);
       const other = await createProduct(ctx, { specialOrder: { enabled: true, minQuantity: 3 } });
 
-      // Bendra suma (9 + 9 + 3) viršija minimumą, bet kiekviena eilutė turi jį pasiekti atskirai.
+      // The total (9 + 9 + 3) exceeds the minimum, but each line must reach it separately.
       const res = await post(
         specialOrderBody([
           { variantId: p.variantIds[0]!, quantity: 9 },
@@ -273,12 +270,12 @@ describe('Specialūs užsakymai (viešas API)', () => {
       expect(exact.status).toBe(201);
     });
 
-    describe('pageidaujama data (Vilniaus kalendorius)', () => {
+    describe('desired date (Vilnius calendar)', () => {
       const today = () => shopToday();
       const postForDate = async (p: ProductFixture, desiredDate: string) =>
         post(specialOrderBody([{ variantId: p.variantIds[0]!, quantity: 10 }], { desiredDate }));
 
-      it('leadTimeDays 7, maxDaysAhead 90: ribos imtinai', async () => {
+      it('leadTimeDays 7, maxDaysAhead 90: limits are inclusive', async () => {
         await setSpecialOrderSettings(ctx, { leadTimeDays: 7, maxDaysAhead: 90 });
         const p = await eligibleProduct();
         const earliest = addCalendarDays(today(), 7);
@@ -297,7 +294,7 @@ describe('Specialūs užsakymai (viešas API)', () => {
         expect((await postForDate(p, latest)).status).toBe(201);
       });
 
-      it('leadTimeDays 0: šiandien galima, vakar ne', async () => {
+      it('leadTimeDays 0: today is allowed, yesterday is not', async () => {
         await setSpecialOrderSettings(ctx, { leadTimeDays: 0, maxDaysAhead: 1 });
         const p = await eligibleProduct();
         expect((await postForDate(p, today())).status).toBe(201);
@@ -309,7 +306,7 @@ describe('Specialūs užsakymai (viešas API)', () => {
         expect(late.body.code).toBe('DESIRED_DATE_TOO_LATE');
       });
 
-      it('netinkama data: 400 (schema)', async () => {
+      it('invalid date: 400 (schema)', async () => {
         await setSpecialOrderSettings(ctx);
         const p = await eligibleProduct();
         for (const desiredDate of ['2026-02-30', '2026-12-20T10:00:00Z', '20.12.2026', '']) {
@@ -321,7 +318,7 @@ describe('Specialūs užsakymai (viešas API)', () => {
         }
       });
 
-      it('saugoma kaip „YYYY-MM-DD“ eilutė ir grąžinama nepakitusi', async () => {
+      it('stored as a "YYYY-MM-DD" string and returned unchanged', async () => {
         await setSpecialOrderSettings(ctx);
         const p = await eligibleProduct();
         const desiredDate = addCalendarDays(today(), 10);
@@ -334,34 +331,34 @@ describe('Specialūs užsakymai (viešas API)', () => {
       });
     });
 
-    describe('DST savaitės (shopToday ir specialOrderDateRange)', () => {
+    describe('DST weeks (shopToday and specialOrderDateRange)', () => {
       const settings = (leadTimeDays: number, maxDaysAhead = 90) => ({
         leadTimeDays,
         maxDaysAhead,
       });
 
       it.each([
-        // Kovo persukimas 2026-03-29 03:00 EET -> 04:00 EEST.
-        ['2026-03-28T21:59:00Z', 1, '2026-03-29'], // 23:59 EET kovo 28
-        ['2026-03-28T22:00:00Z', 1, '2026-03-30'], // 00:00 EET kovo 29
-        ['2026-03-29T00:30:00Z', 0, '2026-03-29'], // 02:30 EET, prieš persukimą
-        ['2026-03-29T01:30:00Z', 0, '2026-03-29'], // 04:30 EEST, po persukimo
-        ['2026-03-29T20:59:00Z', 7, '2026-04-05'], // 23:59 EEST kovo 29
-        ['2026-03-29T21:00:00Z', 7, '2026-04-06'], // 00:00 EEST kovo 30
-        // Spalio persukimas 2026-10-25 04:00 EEST -> 03:00 EET.
-        ['2026-10-24T20:59:00Z', 1, '2026-10-25'], // 23:59 EEST spalio 24
-        ['2026-10-24T21:00:00Z', 1, '2026-10-26'], // 00:00 EEST spalio 25
-        ['2026-10-25T00:30:00Z', 0, '2026-10-25'], // 03:30 EEST (pirmas kartas)
-        ['2026-10-25T01:30:00Z', 0, '2026-10-25'], // 03:30 EET (antras kartas)
-        ['2026-10-25T21:59:00Z', 7, '2026-11-01'], // 23:59 EET spalio 25
-        ['2026-10-25T22:00:00Z', 7, '2026-11-02'], // 00:00 EET spalio 26
-      ])('now = %s, leadTimeDays %i -> anksčiausia %s', (now, leadTimeDays, earliest) => {
+        // March clock change 2026-03-29 03:00 EET -> 04:00 EEST.
+        ['2026-03-28T21:59:00Z', 1, '2026-03-29'], // 23:59 EET March 28
+        ['2026-03-28T22:00:00Z', 1, '2026-03-30'], // 00:00 EET March 29
+        ['2026-03-29T00:30:00Z', 0, '2026-03-29'], // 02:30 EET, before the change
+        ['2026-03-29T01:30:00Z', 0, '2026-03-29'], // 04:30 EEST, after the change
+        ['2026-03-29T20:59:00Z', 7, '2026-04-05'], // 23:59 EEST March 29
+        ['2026-03-29T21:00:00Z', 7, '2026-04-06'], // 00:00 EEST March 30
+        // October clock change 2026-10-25 04:00 EEST -> 03:00 EET.
+        ['2026-10-24T20:59:00Z', 1, '2026-10-25'], // 23:59 EEST October 24
+        ['2026-10-24T21:00:00Z', 1, '2026-10-26'], // 00:00 EEST October 25
+        ['2026-10-25T00:30:00Z', 0, '2026-10-25'], // 03:30 EEST (first time)
+        ['2026-10-25T01:30:00Z', 0, '2026-10-25'], // 03:30 EET (second time)
+        ['2026-10-25T21:59:00Z', 7, '2026-11-01'], // 23:59 EET October 25
+        ['2026-10-25T22:00:00Z', 7, '2026-11-02'], // 00:00 EET October 26
+      ])('now = %s, leadTimeDays %i -> earliest %s', (now, leadTimeDays, earliest) => {
         expect(specialOrderDateRange(settings(leadTimeDays), new Date(now)).earliestDate).toBe(
           earliest,
         );
       });
 
-      it('maxDaysAhead per persukimą skaičiuojamas kalendoriaus dienomis', () => {
+      it('maxDaysAhead across a clock change is counted in calendar days', () => {
         expect(specialOrderDateRange(settings(0, 3), new Date('2026-03-27T10:00:00Z'))).toEqual({
           earliestDate: '2026-03-27',
           latestDate: '2026-03-30',
@@ -372,10 +369,10 @@ describe('Specialūs užsakymai (viešas API)', () => {
         });
       });
 
-      it('POST naktį po kovo persukimo (fiksuotas laikas): ribos pagal Vilniaus datą', async () => {
+      it('POST at night after the March clock change (fixed time): limits by the Vilnius date', async () => {
         await setSpecialOrderSettings(ctx, { leadTimeDays: 1, maxDaysAhead: 2 });
         const p = await eligibleProduct();
-        // 2026-03-28 22:30 UTC = kovo 29 d. 00:30 Vilniuje (UTC data dar kovo 28).
+        // 2026-03-28 22:30 UTC = March 29, 00:30 in Vilnius (the UTC date is still March 28).
         jest.useFakeTimers({
           now: new Date('2026-03-28T22:30:00Z'),
           doNotFake: [
@@ -427,7 +424,7 @@ describe('Specialūs užsakymai (viešas API)', () => {
       });
     });
 
-    it('schema: kartojasi variantas, tuščias sąrašas, per ilgos pastabos, nesveikas kiekis', async () => {
+    it('schema: duplicate variant, empty list, too long notes, non-integer quantity', async () => {
       await setSpecialOrderSettings(ctx);
       const p = await eligibleProduct();
       const v = p.variantIds[0]!;
@@ -445,8 +442,8 @@ describe('Specialūs užsakymai (viešas API)', () => {
       expect(await specialOrderModel.countDocuments()).toBe(0);
     });
 
-    describe('idempotencija (clientRequestId)', () => {
-      it('pakartojimas: 200, ta pati užklausa ir accessToken, be Turnstile', async () => {
+    describe('idempotency (clientRequestId)', () => {
+      it('retry: 200, the same request and accessToken, without Turnstile', async () => {
         await setSpecialOrderSettings(ctx);
         const p = await eligibleProduct();
         const body = specialOrderBody([{ variantId: p.variantIds[0]!, quantity: 10 }]);
@@ -461,7 +458,7 @@ describe('Specialūs užsakymai (viešas API)', () => {
         expect(await specialOrderModel.countDocuments()).toBe(1);
       });
 
-      it('pakartojimas grąžinamas ir išjungus specialius užsakymus', async () => {
+      it('a retry is returned even when special orders are disabled', async () => {
         await setSpecialOrderSettings(ctx);
         const p = await eligibleProduct();
         const body = specialOrderBody([{ variantId: p.variantIds[0]!, quantity: 10 }]);
@@ -472,7 +469,7 @@ describe('Specialūs užsakymai (viešas API)', () => {
         expect(replay.body.specialOrder.id).toBe(first.body.specialOrder.id);
       });
 
-      it('tas pats ID kitam pirkėjui: 409 IDEMPOTENCY_CONFLICT', async () => {
+      it('the same ID for another customer: 409 IDEMPOTENCY_CONFLICT', async () => {
         await setSpecialOrderSettings(ctx);
         const p = await eligibleProduct();
         const clientRequestId = randomUUID();
@@ -486,7 +483,7 @@ describe('Specialūs užsakymai (viešas API)', () => {
         expect(res.body.accessToken).toBeUndefined();
       });
 
-      it('lygiagretūs dublikatai (dvigubas paspaudimas): sukuriama viena užklausa', async () => {
+      it('concurrent duplicates (double click): one request is created', async () => {
         await setSpecialOrderSettings(ctx);
         const p = await eligibleProduct();
         const body = specialOrderBody([{ variantId: p.variantIds[0]!, quantity: 10 }]);
@@ -499,7 +496,7 @@ describe('Specialūs užsakymai (viešas API)', () => {
     });
 
     describe('Turnstile', () => {
-      it('tokeno nėra: 403 TURNSTILE_FAILED, Cloudflare nekviečiamas, nieko nesukuriama', async () => {
+      it('no token: 403 TURNSTILE_FAILED, Cloudflare is not called, nothing is created', async () => {
         await setSpecialOrderSettings(ctx);
         const p = await eligibleProduct();
         const res = await post(
@@ -512,7 +509,7 @@ describe('Specialūs užsakymai (viešas API)', () => {
         expect(await specialOrderModel.countDocuments()).toBe(0);
       });
 
-      it('netinkamas tokenas: 403; Cloudflare nepasiekiamas: 503 TURNSTILE_UNAVAILABLE', async () => {
+      it('invalid token: 403; Cloudflare unreachable: 503 TURNSTILE_UNAVAILABLE', async () => {
         await setSpecialOrderSettings(ctx);
         const p = await eligibleProduct();
         const body = () => specialOrderBody([{ variantId: p.variantIds[0]!, quantity: 10 }]);
@@ -529,7 +526,7 @@ describe('Specialūs užsakymai (viešas API)', () => {
         expect(await specialOrderModel.countDocuments()).toBe(0);
       });
 
-      it('siteverify gauna pirkėjo IP (per web serverį) ir clientRequestId', async () => {
+      it('siteverify gets the customer IP (via the web server) and clientRequestId', async () => {
         await setSpecialOrderSettings(ctx);
         const p = await eligibleProduct();
         const body = specialOrderBody([{ variantId: p.variantIds[0]!, quantity: 10 }]);
@@ -550,7 +547,7 @@ describe('Specialūs užsakymai (viešas API)', () => {
   });
 
   describe('GET /special-orders/access/:token', () => {
-    it('pirkėjo vaizdas be vidinių laukų', async () => {
+    it("the customer's view without internal fields", async () => {
       await setSpecialOrderSettings(ctx);
       const p = await eligibleProduct();
       const created = await post(
@@ -578,13 +575,13 @@ describe('Specialūs užsakymai (viešas API)', () => {
       }
     });
 
-    it('netinkamas ar nežinomas tokenas: 404', async () => {
+    it('invalid or unknown token: 404', async () => {
       expect((await http().get('/special-orders/access/trumpas')).status).toBe(404);
       const res = await http().get(`/special-orders/access/${'A'.repeat(32)}`);
       expect([res.status, res.body.code]).toEqual([404, 'SPECIAL_ORDER_NOT_FOUND']);
     });
 
-    it('užsakymo tokenas specialaus užsakymo nerodo (atskiros kolekcijos)', async () => {
+    it('an order token does not show a special order (separate collections)', async () => {
       const p = await createProduct(ctx);
       const window = await createSaleWindow(ctx, {
         items: [{ productId: p.productId, variantId: p.variantIds[0]! }],

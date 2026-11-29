@@ -1,4 +1,4 @@
-/** Integraciniai testai: tikra Nest aplikacija + MongoMemoryReplSet (transakcijoms reikia replica set). */
+/** Integration tests: a real Nest application + MongoMemoryReplSet (transactions need a replica set). */
 /** @type {import('jest').Config} */
 module.exports = {
   rootDir: '.',

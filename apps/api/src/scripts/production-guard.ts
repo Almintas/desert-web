@@ -1,10 +1,10 @@
-/** Vėliavėlė, leidžianti paleisti pavyzdinių duomenų skriptus produkcijoje (sąmoningai). */
+/** The flag that allows running the sample data scripts in production (deliberately). */
 export const ALLOW_PRODUCTION_FLAG = '--allow-production';
 
 /**
- * Pavyzdinių duomenų skriptai (seed, products:add) produkcijoje (NODE_ENV=production)
- * nepaleidžiami, nebent nurodyta --allow-production: kitaip demonstraciniai desertai
- * atsidurtų tikroje parduotuvėje (pvz., per Railway pre-deploy komandą).
+ * The sample data scripts (seed, products:add) do not run in production (NODE_ENV=production)
+ * unless --allow-production is given: otherwise demo desserts would end up
+ * in the real shop (e.g. via the Railway pre-deploy command).
  */
 export function assertNotProduction(
   script: string,

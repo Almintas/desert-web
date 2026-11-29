@@ -4,8 +4,8 @@ import { SettingsModule } from './settings.module';
 import { ShopInfoController } from './shop-info.controller';
 
 /**
- * Viešas GET /shop-info. Atskiras modulis, nes jam reikia ir nustatymų, ir laiškų būsenos
- * (EmailOutbox), o NotificationsModule pats priklauso nuo SettingsModule.
+ * Public GET /shop-info. A separate module because it needs both the settings and the email status
+ * (EmailOutbox), and NotificationsModule itself depends on SettingsModule.
  */
 @Module({
   imports: [SettingsModule, NotificationsModule],

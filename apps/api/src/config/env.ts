@@ -13,25 +13,25 @@ const booleanString = z
   .optional()
   .transform((v) => (v === undefined || v === '' ? undefined : v === 'true' || v === '1'));
 
-/** Numatytas siuntėjas: parduotuvės pavadinimas ir Resend testinis adresas. */
+/** Default sender: the shop name and the Resend test address. */
 export const DEFAULT_FROM_EMAIL = `${SHOP_NAME} <onboarding@resend.dev>`;
 
 const SIMPLE_EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 
-/** „Vincento Macarons <info@desertai.lt>“ arba „info@desertai.lt“ -> „info@desertai.lt“; kitaip null. */
+/** "Vincento Macarons <info@desertai.lt>" or "info@desertai.lt" -> "info@desertai.lt"; otherwise null. */
 export function emailAddressOf(from: string): string | null {
   const match = /^[^<>]*<([^<>]+)>$/.exec(from.trim());
   const address = (match ? match[1]! : from).trim();
   return SIMPLE_EMAIL.test(address) ? address : null;
 }
 
-/** Resend testinis siuntėjas: laiškus pristato tik Resend paskyros savininko adresu. */
+/** Resend test sender: delivers emails only to the Resend account owner's address. */
 export const isResendTestSender = (from: string): boolean =>
   (emailAddressOf(from) ?? '').toLowerCase().endsWith('@resend.dev');
 
 /**
- * http://localhost ar 127.0.0.1: tik vietinis paleidimas produkcijos režimu (e2e), tikrame
- * diegime tokio adreso nebūna, todėl https reikalavimas jam netaikomas.
+ * http://localhost or 127.0.0.1: only a local run in production mode (e2e); a real
+ * deployment never has such an address, so the https requirement does not apply to it.
  */
 function isLoopbackUrl(value: string): boolean {
   const { protocol, hostname } = new URL(value);
@@ -62,11 +62,11 @@ export const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: z.coerce.number().int().positive().default(4000),
-    /** Privalomas visur; tikrinamas superRefine, kad trūkstami kintamieji būtų išvardyti kartu. */
+    /** Required everywhere; checked in superRefine so that missing variables are listed together. */
     MONGODB_URI: optionalString,
     /**
-     * Neprivaloma: DB pavadinimas, jei jis turi skirtis nuo nurodyto MONGODB_URI (pvz., kai
-     * naudojamas kito projekto klasterio URI). Mongoose `dbName` turi pirmenybę prieš URI kelią.
+     * Optional: the DB name, if it must differ from the one in MONGODB_URI (e.g. when
+     * another project's cluster URI is used). Mongoose `dbName` takes precedence over the URI path.
      */
     MONGODB_DB_NAME: optionalString.refine(
       (v) => v === undefined || /^[A-Za-z0-9_-]{1,63}$/.test(v),
@@ -81,14 +81,14 @@ export const envSchema = z
           .map((o) => o.trim())
           .filter(Boolean),
       ),
-    /** Admino sesijos trukmė dienomis. */
+    /** Admin session length in days. */
     ADMIN_SESSION_TTL_DAYS: z.coerce.number().positive().default(7),
-    /** Kiek nesėkmingų / bet kokių prisijungimo bandymų leidžiama iš vieno IP per langą. */
+    /** How many failed / any login attempts are allowed from one IP per window. */
     ADMIN_LOGIN_RATE_LIMIT: z.coerce.number().int().positive().default(5),
     ADMIN_LOGIN_RATE_WINDOW_SECONDS: z.coerce.number().int().positive().default(60),
     /**
-     * Užsakymų ribojimas vienam IP (žr. common/rate-limits.ts). Numatytos reikšmės skirtos
-     * produkcijai; keičiami tik testuose ir e2e.
+     * Order rate limits per IP (see common/rate-limits.ts). The defaults are meant for
+     * production; changed only in tests and e2e.
      */
     ORDER_RATE_LIMIT_SHORT: positiveInt(5),
     ORDER_RATE_WINDOW_SHORT_SECONDS: positiveInt(10 * 60),
@@ -97,56 +97,56 @@ export const envSchema = z
     ORDER_ACCESS_RATE_LIMIT: positiveInt(60),
     ORDER_ACCESS_RATE_WINDOW_SECONDS: positiveInt(60),
     /**
-     * Ar kliento IP imti iš X-Real-IP (be patikimo X-Client-IP). Railway viešas edge šią
-     * antraštę nustato pats (https://docs.railway.com/networking/public-networking/specs-and-limits),
-     * o X-Forwarded-For grandinėje gali būti keli Railway šuoliai. Numatyta: true produkcijoje.
+     * Whether to take the client IP from X-Real-IP (without a trusted X-Client-IP). Railway's public edge
+     * sets this header itself (https://docs.railway.com/networking/public-networking/specs-and-limits),
+     * while the X-Forwarded-For chain may contain several Railway hops. Default: true in production.
      */
     TRUST_X_REAL_IP: booleanString,
     /**
-     * Cloudflare Turnstile secret. Produkcijoje privalomas (žr. superRefine žemiau): be jo
-     * užsakymai neturėtų jokios apsaugos nuo robotų. Vystant ir testuose be jo naudojamas
-     * Cloudflare testinis „visada praeina“ raktas.
+     * Cloudflare Turnstile secret. Required in production (see superRefine below): without it
+     * orders would have no bot protection at all. In development and tests without it the
+     * Cloudflare test "always passes" key is used.
      */
     TURNSTILE_SECRET_KEY: optionalString,
-    /** Tik testams / e2e (vietinis Cloudflare pakaitalas). Numatyta: Cloudflare siteverify. */
+    /** Only for tests / e2e (a local Cloudflare stand-in). Default: Cloudflare siteverify. */
     TURNSTILE_VERIFY_URL: z.url().default(TURNSTILE_SITEVERIFY_URL),
     /**
-     * Bendra paslaptis su admin Next.js serveriu: su ja admin app perduoda tikrą naršyklės IP
-     * prisijungimų ribojimui (X-Client-IP). Produkcijoje privaloma (žr. superRefine žemiau);
-     * vystant ir testuose be jos ribojama pagal req.ip.
+     * Secret shared with the admin Next.js server: with it the admin app passes the real browser IP
+     * for login rate limiting (X-Client-IP). Required in production (see superRefine below);
+     * in development and tests logins are rate-limited by req.ip without it.
      */
     INTERNAL_API_SECRET: optionalString.refine(
       (v) => v === undefined || v.length >= 32,
       'INTERNAL_API_SECRET must be at least 32 characters',
     ),
     /**
-     * Užsakymų laiškai (Resend). Be rakto laiškai nesiunčiami: vystant jie išvedami į logą,
-     * produkcijoje paleidžiant vienas įspėjimas.
+     * Order emails (Resend). Without a key no emails are sent: in development they are written to the log,
+     * in production a single warning at startup.
      */
     RESEND_API_KEY: optionalString,
-    /** „Vardas <adresas>“ arba „adresas“. resend.dev pristato tik Resend paskyros savininkui. */
+    /** "Name <address>" or "address". resend.dev delivers only to the Resend account owner. */
     RESEND_FROM_EMAIL: optionalString
       .refine(
         (v) => v === undefined || emailAddressOf(v) !== null,
         'RESEND_FROM_EMAIL must be an email address or "Name <address>"',
       )
       .transform((v) => v ?? DEFAULT_FROM_EMAIL),
-    /** Pardavėjo adresas pranešimams apie naujus užsakymus. Be jo šie laiškai nesiunčiami. */
+    /** Seller's address for new order notifications. Without it these emails are not sent. */
     ORDER_NOTIFY_EMAIL: optionalString.refine(
       (v) => v === undefined || z.email().safeParse(v).success,
       'ORDER_NOTIFY_EMAIL must be an email address',
     ),
     /**
-     * Laiškai pirkėjams. Numatyta false: kol nėra patvirtinto domeno, resend.dev siuntėjas
-     * kitiems gavėjams grąžina 403. Produkcijoje true su resend.dev siuntėju neleidžiama.
+     * Customer emails. Default false: until there is a verified domain, the resend.dev sender
+     * returns 403 for other recipients. In production true with the resend.dev sender is not allowed.
      */
     CUSTOMER_EMAILS_ENABLED: booleanString.transform((v) => v ?? false),
-    /** Absoliutūs adresai nuorodoms laiškuose (be pabaigos „/“). Produkcijoje tik https. */
+    /** Absolute addresses for links in emails (without a trailing "/"). In production https only. */
     WEB_URL: absoluteUrl('WEB_URL'),
     ADMIN_URL: absoluteUrl('ADMIN_URL'),
     /**
-     * Produktų nuotraukos (Cloudinary). Produkcijoje privalomi visi trys (žr. superRefine);
-     * vystant ir testuose be jų nuotraukų maršrutai grąžina 503 IMAGES_NOT_CONFIGURED.
+     * Product images (Cloudinary). In production all three are required (see superRefine);
+     * in development and tests without them the image routes return 503 IMAGES_NOT_CONFIGURED.
      */
     CLOUDINARY_CLOUD_NAME: optionalString.refine(
       (v) => v === undefined || /^[A-Za-z0-9_-]+$/.test(v),
@@ -155,8 +155,8 @@ export const envSchema = z
     CLOUDINARY_API_KEY: optionalString,
     CLOUDINARY_API_SECRET: optionalString,
     /**
-     * Cloudinary katalogas produktų nuotraukoms. Numatyta desert-web/<NODE_ENV>/products,
-     * kad vystymo ir testų įkėlimai nesimaišytų su produkcija.
+     * Cloudinary folder for product images. Default desert-web/<NODE_ENV>/products,
+     * so that development and test uploads do not mix with production.
      */
     CLOUDINARY_FOLDER: optionalString.refine(
       (v) => v === undefined || CLOUDINARY_FOLDER_PATTERN.test(v),
@@ -171,8 +171,8 @@ export const envSchema = z
         message: 'MONGODB_URI is required (MongoDB Atlas connection string).',
       });
     }
-    // Be paslapties visi prisijungimai per admin app skaičiuojami vienam IP (admin serverio),
-    // todėl bet kas galėtų keliais bandymais užblokuoti prisijungimą visiems adminams.
+    // Without the secret all logins via the admin app count as one IP (the admin server's),
+    // so anyone could block logins for all admins with a few attempts.
     if (env.NODE_ENV === 'production' && env.INTERNAL_API_SECRET === undefined) {
       ctx.addIssue({
         code: 'custom',
@@ -182,7 +182,7 @@ export const envSchema = z
           'Set the same value (at least 32 characters) on both the API (Railway) and the admin app (Vercel).',
       });
     }
-    // Be rakto būtų naudojamas Cloudflare testinis „visada praeina“: užsakymus galėtų kurti robotai.
+    // Without the key the Cloudflare test "always passes" key would be used: bots could create orders.
     if (env.NODE_ENV === 'production' && env.TURNSTILE_SECRET_KEY === undefined) {
       ctx.addIssue({
         code: 'custom',
@@ -216,7 +216,7 @@ export const envSchema = z
             `address on it, or set CUSTOMER_EMAILS_ENABLED=false.`,
         });
       }
-      // Nuorodos laiškuose: privalomos tik tada, kai laiškai, kuriuose jos yra, įjungti.
+      // Links in emails: required only when the emails that contain them are enabled.
       const emailsOn = env.RESEND_API_KEY !== undefined;
       const urls = [
         ['WEB_URL', env.WEB_URL, emailsOn && env.CUSTOMER_EMAILS_ENABLED, 'customer emails'],
@@ -251,7 +251,7 @@ export const envSchema = z
     CLOUDINARY_FOLDER: env.CLOUDINARY_FOLDER ?? `desert-web/${env.NODE_ENV}/products`,
     TRUST_X_REAL_IP: env.TRUST_X_REAL_IP ?? env.NODE_ENV === 'production',
     TURNSTILE_SECRET_KEY: env.TURNSTILE_SECRET_KEY ?? TURNSTILE_TEST_KEYS.secretPass,
-    // Vystant ir testuose nuorodos veda į vietines aplikacijas (žr. README).
+    // In development and tests the links point to the local apps (see README).
     WEB_URL: env.WEB_URL ?? (env.NODE_ENV === 'production' ? undefined : 'http://localhost:3000'),
     ADMIN_URL:
       env.ADMIN_URL ?? (env.NODE_ENV === 'production' ? undefined : 'http://localhost:3001'),

@@ -1,8 +1,8 @@
 /**
- * Visi užsakymų ir specialių užsakymų laiškai su pavyzdiniais duomenimis -> apps/api/tmp/email-preview/*.html
- * (ir .txt), kad būtų galima atsidaryti naršyklėje. Nei DB, nei Resend nereikia.
+ * All order and special order emails with sample data -> apps/api/tmp/email-preview/*.html
+ * (and .txt), so they can be opened in a browser. Needs neither the DB nor Resend.
  *
- * Paleidimas: pnpm --filter @desert-web/api email:preview
+ * Run: pnpm --filter @desert-web/api email:preview
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -54,7 +54,7 @@ const sample: OrderEmailData = {
     },
   ],
   itemsTotalCents: 5050,
-  giftWrapTotalCents: 600, // 3 vnt. × 2,00 €
+  giftWrapTotalCents: 600, // 3 pcs × 2,00 €
   totalCents: 5650,
   fulfillment: {
     method: 'pickup',
@@ -147,7 +147,7 @@ const index = previews
   .join('\n');
 writeFileSync(
   join(OUT_DIR, 'index.html'),
-  `<!doctype html><meta charset="utf-8"><title>Laiškų peržiūra</title><ul style="font-family:sans-serif">${index}</ul>\n`,
+  `<!doctype html><meta charset="utf-8"><title>Email preview</title><ul style="font-family:sans-serif">${index}</ul>\n`,
 );
 console.log(`Rendered ${previews.length} emails to ${OUT_DIR}`);
 console.log(`Open ${join(OUT_DIR, 'index.html')}`);

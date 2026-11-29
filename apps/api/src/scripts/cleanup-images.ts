@@ -1,10 +1,10 @@
 /**
- * Ištrina Cloudinary nuotraukas, kurių nenaudoja joks produktas (aktyvus ar archyvuotas):
- * nutrūkę įkėlimai, uždarytos formos. Liečiamas tik produktų katalogas (CLOUDINARY_FOLDER,
- * numatyta desert-web/<NODE_ENV>/products). Naujesni nei --older-than-hours (numatyta 24)
- * failai paliekami: jie gali būti įkeliami dabar.
+ * Deletes Cloudinary images that no product (active or archived) uses:
+ * interrupted uploads, closed forms. Only the products folder is touched (CLOUDINARY_FOLDER,
+ * default desert-web/<NODE_ENV>/products). Files newer than --older-than-hours (default 24)
+ * are left alone: they may be uploading right now.
  *
- * Numatyta: dry run (tik sąrašas). Trinama tik su --apply.
+ * Default: dry run (list only). Deletes only with --apply.
  *
  *   pnpm turbo run build --filter=@desert-web/api
  *   pnpm --filter @desert-web/api images:cleanup
@@ -39,7 +39,7 @@ async function main() {
   const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error', 'warn'] });
   try {
     const cloudinary = app.get(CloudinaryService);
-    // Tie patys nustatymai kaip API (env.ts + CloudinaryService); be jų klaida IMAGES_NOT_CONFIGURED.
+    // The same settings as the API (env.ts + CloudinaryService); without them the IMAGES_NOT_CONFIGURED error.
     const { folder } = cloudinary.require();
     folderPrefix(folder);
     const productModel = app.get<Model<Product>>(getModelToken(Product.name));
@@ -56,7 +56,7 @@ async function main() {
 }
 
 main().catch((error: unknown) => {
-  // Laukiamos klaidos (saugumo patikros, blogi argumentai) be stack trace.
+  // Expected errors (safety checks, bad arguments) without a stack trace.
   const badArgs =
     error instanceof Error &&
     String((error as { code?: unknown }).code).startsWith('ERR_PARSE_ARGS');

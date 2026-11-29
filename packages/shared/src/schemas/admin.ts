@@ -3,7 +3,7 @@ import { ADMIN_ROLES, type AdminRole } from '../enums';
 
 export const ADMIN_PASSWORD_MIN_LENGTH = 12;
 
-/** Naujo slaptažodžio taisyklės (admino kūrimas / slaptažodžio keitimas). */
+/** Rules for a new password (creating an admin / changing a password). */
 export const adminPasswordSchema = z
   .string()
   .min(
@@ -17,8 +17,8 @@ export const adminEmailSchema = z.string().trim().pipe(z.email('Netinkamas el. p
 export const adminRoleSchema = z.enum(ADMIN_ROLES);
 
 /**
- * Prisijungimas. Slaptažodžio ilgio čia netikrinam: neteisingas slaptažodis turi gauti
- * tą patį 401 atsakymą, o ne 400, kuris išduotų taisykles.
+ * Login. Password length is not checked here: a wrong password must get the same
+ * 401 response, not a 400 that would reveal the rules.
  */
 export const adminLoginInputSchema = z.object({
   email: adminEmailSchema,
@@ -26,7 +26,7 @@ export const adminLoginInputSchema = z.object({
 });
 export type AdminLoginInput = z.infer<typeof adminLoginInputSchema>;
 
-/** POST /admin/admins: owner sukuria naują adminą. */
+/** POST /admin/admins: the owner creates a new admin. */
 export const adminCreateInputSchema = z.object({
   email: adminEmailSchema,
   password: adminPasswordSchema,
@@ -34,9 +34,9 @@ export const adminCreateInputSchema = z.object({
 });
 export type AdminCreateInput = z.infer<typeof adminCreateInputSchema>;
 
-/** Klaidų kodai, kuriuos grąžina /admin/admins (laukas `code` klaidos atsakyme). */
+/** Error codes returned by /admin/admins (the `code` field in the error response). */
 export const ADMIN_ERROR_CODES = [
-  /** 409: adminas su tokiu el. paštu jau yra. */
+  /** 409: an admin with this email already exists. */
   'ADMIN_EMAIL_TAKEN',
 ] as const;
 export type AdminErrorCode = (typeof ADMIN_ERROR_CODES)[number];
@@ -48,10 +48,10 @@ export interface AdminDto {
   createdAt: string;
 }
 
-/** POST /admin/auth/login atsakymas. token siunčiamas kaip `Authorization: Bearer <token>`. */
+/** POST /admin/auth/login response. The token is sent as `Authorization: Bearer <token>`. */
 export interface AdminLoginResponse {
   token: string;
-  /** ISO data, kada sesija baigiasi. */
+  /** ISO date when the session expires. */
   expiresAt: string;
   admin: AdminDto;
 }

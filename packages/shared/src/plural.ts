@@ -1,6 +1,6 @@
 /**
- * Lietuviška daugiskaita: pluralLt(n, ['pakuotė', 'pakuotės', 'pakuočių']).
- * 1, 21, 31 … (bet ne 11): pirma forma; 2–9, 22–29 …: antra; 0, 10–20, 30 …: trečia.
+ * Lithuanian plural: pluralLt(n, ['pakuotė', 'pakuotės', 'pakuočių']).
+ * 1, 21, 31 … (but not 11): first form; 2–9, 22–29 …: second; 0, 10–20, 30 …: third.
  */
 export function pluralLt(n: number, [one, few, many]: readonly [string, string, string]): string {
   const mod10 = n % 10;
@@ -11,8 +11,8 @@ export function pluralLt(n: number, [one, few, many]: readonly [string, string, 
 }
 
 /**
- * „24 pakuotės“: kiekis pakuotėmis. Variantų pavadinimuose jau būna „vnt.“ („30 vnt. dėžutė“),
- * todėl variantų kiekis pirkėjams skaičiuojamas pakuotėmis, ne „vnt.“.
+ * "24 pakuotės": quantity in packs. Variant names already contain "vnt." ("30 vnt. dėžutė"),
+ * so variant quantities are counted for customers in packs, not "vnt.".
  */
 export function formatPackages(n: number): string {
   return `${n.toLocaleString('lt-LT')} ${pluralLt(n, ['pakuotė', 'pakuotės', 'pakuočių'])}`;

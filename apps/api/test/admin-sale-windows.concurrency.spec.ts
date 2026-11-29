@@ -20,7 +20,7 @@ import {
   windowBody,
 } from './helpers';
 
-describe('Admin pardavimo langai: lygiagretumas', () => {
+describe('Admin sale windows: concurrency', () => {
   let ctx: TestContext;
   let token: string;
   let product: ProductFixture;
@@ -54,8 +54,8 @@ describe('Admin pardavimo langai: lygiagretumas', () => {
   });
 
   /**
-   * Stock 10, 10 lygiagrečių užsakymų po 1 ir tuo pat metu admino PUT su nauju quantityTotal.
-   * Po visko: quantityAvailable === quantityTotal - užsakytas kiekis, niekada < 0, jokių 500.
+   * Stock 10, 10 concurrent orders of 1 each and at the same time an admin PUT with a new quantityTotal.
+   * After everything: quantityAvailable === quantityTotal - ordered quantity, never < 0, no 500s.
    */
   async function raceOrdersWithQuantityChange(newTotal: number) {
     const created = await createWindow(windowBody([item(product, 0, { quantityTotal: 10 })]));
@@ -72,7 +72,7 @@ describe('Admin pardavimo langai: lygiagretumas', () => {
         .send(orderBody(w.id, [{ variantId, quantity: 1 }])),
     );
     const put = auth(http().put(`/admin/sale-windows/${w.id}`).send(body));
-    // PUT startuoja tarp užsakymų, kad tikrai susikirstų su jų transakcijomis.
+    // The PUT starts between the orders so that it really collides with their transactions.
     const all = await Promise.all([...orders.slice(0, 5), put, ...orders.slice(5)]);
     const putRes = all[5]!;
     const orderRes = [...all.slice(0, 5), ...all.slice(6)];
@@ -98,7 +98,7 @@ describe('Admin pardavimo langai: lygiagretumas', () => {
     return { putRes, orderRes, storedItem, orderedQty };
   }
 
-  it('PUT quantityTotal 10 -> 15 lenktyniaujant su 10 užsakymų: visi pavyksta, likutis 5', async () => {
+  it('PUT quantityTotal 10 -> 15 racing with 10 orders: all succeed, 5 remain', async () => {
     for (let round = 0; round < 3; round++) {
       if (round > 0) {
         await clearDatabase(ctx.connection);
@@ -112,7 +112,7 @@ describe('Admin pardavimo langai: lygiagretumas', () => {
     }
   });
 
-  it('PUT quantityTotal 10 -> 5 (arti parduoto) lenktyniaujant: arba pritaikomas, arba 409', async () => {
+  it('PUT quantityTotal 10 -> 5 (close to the sold amount) racing: either applied or 409', async () => {
     const outcomes = new Set<string>();
     for (let round = 0; round < 5; round++) {
       if (round > 0) {
@@ -122,7 +122,7 @@ describe('Admin pardavimo langai: lygiagretumas', () => {
       }
       const { putRes, storedItem, orderedQty } = await raceOrdersWithQuantityChange(5);
       if (putRes.status === 200) {
-        // Pakeitimas pritaikytas, kai buvo parduota <= 5: likę užsakymai gavo INSUFFICIENT_STOCK.
+        // The change was applied when <= 5 were sold: the remaining orders got INSUFFICIENT_STOCK.
         expect(storedItem.quantityTotal).toBe(5);
         expect(orderedQty).toBeLessThanOrEqual(5);
         outcomes.add('applied');
@@ -136,7 +136,7 @@ describe('Admin pardavimo langai: lygiagretumas', () => {
     expect(outcomes.size).toBeGreaterThan(0);
   });
 
-  it('lango atšaukimas lenktyniaujant su užsakymais: niekada atšauktas langas su užsakymais', async () => {
+  it('window cancellation racing with orders: never a cancelled window with orders', async () => {
     for (let round = 0; round < 5; round++) {
       await ctx.saleWindowModel.deleteMany({});
       await ctx.orderModel.deleteMany({});
@@ -167,7 +167,7 @@ describe('Admin pardavimo langai: lygiagretumas', () => {
     }
   });
 
-  describe('lenktynės su produkto redagavimu (write skew)', () => {
+  describe('race with product editing (write skew)', () => {
     const removeSecondVariant = async (): Promise<AdminProductInput> => {
       const p = await ctx.productModel.findById(product.productId).lean().exec();
       return {
@@ -197,7 +197,7 @@ describe('Admin pardavimo langai: lygiagretumas', () => {
       expect(error!.hasErrorLabel('TransientTransactionError')).toBe(true);
     }
 
-    it("langas pradėtas anksčiau, produkto PUT commit'inamas viduryje: langas gauna WriteConflict, pakartojus VARIANT_NOT_FOUND", async () => {
+    it('window started earlier, product PUT commits in the middle: the window gets a WriteConflict, on retry VARIANT_NOT_FOUND', async () => {
       const windows = ctx.app.get(AdminSaleWindowsService);
       const products = ctx.app.get(AdminProductsService);
       const input = await removeSecondVariant();
@@ -205,20 +205,20 @@ describe('Admin pardavimo langai: lygiagretumas', () => {
       const sessionA = await ctx.connection.startSession();
       try {
         sessionA.startTransaction();
-        await ctx.saleWindowModel.findOne().session(sessionA).exec(); // A snapshot'as
+        await ctx.saleWindowModel.findOne().session(sessionA).exec(); // A's snapshot
 
-        // Kitas adminas tuo metu pašalina 2 kg variantą: langų jis dar nemato, tad leidžiama.
+        // Meanwhile another admin removes the 2 kg variant: it does not see the windows yet, so it is allowed.
         await products.update(product.productId.toString(), input);
 
-        // A snapshot'e variantas dar yra, todėl validacija praeina. Be linkProducts ($inc
-        // produktui) A sėkmingai commit'intų langą su jau pašalintu variantu.
+        // In A's snapshot the variant still exists, so validation passes. Without linkProducts ($inc
+        // on the product) A would successfully commit a window with an already removed variant.
         await expectWriteConflict(windows.createInSession(windowWithSecondVariant(), sessionA));
       } finally {
         await sessionA.abortTransaction().catch(() => undefined);
         await sessionA.endSession();
       }
 
-      // Pakartojus (kaip withTransaction) variantas jau pašalintas.
+      // On retry (like withTransaction) the variant has already been removed.
       const retry = await auth(
         http()
           .post('/admin/sale-windows')
@@ -229,7 +229,7 @@ describe('Admin pardavimo langai: lygiagretumas', () => {
       expect(await ctx.saleWindowModel.countDocuments()).toBe(0);
     });
 
-    it("produkto PUT pradėtas anksčiau, langas commit'inamas viduryje: PUT gauna WriteConflict, pakartojus VARIANT_IN_USE", async () => {
+    it('product PUT started earlier, the window commits in the middle: the PUT gets a WriteConflict, on retry VARIANT_IN_USE', async () => {
       const windows = ctx.app.get(AdminSaleWindowsService);
       const products = ctx.app.get(AdminProductsService);
       const input = await removeSecondVariant();
@@ -237,14 +237,14 @@ describe('Admin pardavimo langai: lygiagretumas', () => {
       const sessionB = await ctx.connection.startSession();
       try {
         sessionB.startTransaction();
-        await ctx.productModel.findOne().session(sessionB).exec(); // B snapshot'as
+        await ctx.productModel.findOne().session(sessionB).exec(); // B's snapshot
 
-        // Kitas adminas tuo metu sukuria langą su 2 kg variantu ir commit'ina.
+        // Meanwhile another admin creates a window with the 2 kg variant and commits.
         const created = await windows.create(windowWithSecondVariant());
         expect(created.status).toBe('draft');
 
-        // B snapshot'e lango dar nėra, todėl VARIANT_IN_USE patikrinimas praeina. Konfliktą
-        // sukelia tik tai, kad lango transakcija pakeitė (saleWindowLinkVersion) šį produktą.
+        // In B's snapshot the window does not exist yet, so the VARIANT_IN_USE check passes. The conflict
+        // is caused only by the window transaction having changed this product (saleWindowLinkVersion).
         await expectWriteConflict(
           products.updateInSession(product.productId.toString(), input, sessionB),
         );

@@ -5,7 +5,7 @@ import { SaleWindowsService } from './sale-windows.service';
 export class SaleWindowsController {
   constructor(private readonly saleWindowsService: SaleWindowsService) {}
 
-  /** Pirkėjų puslapiui: ar dabar galima užsakyti, ir kada bus kitas pardavimas. */
+  /** For the customer page: whether ordering is possible now, and when the next sale is. */
   @Get('current')
   getCurrent() {
     return this.saleWindowsService.getCurrent();

@@ -21,8 +21,8 @@ const isCustomerStatusEmail = (status: OrderStatus): status is CustomerStatusEma
   (CUSTOMER_STATUS_EMAILS as readonly string[]).includes(status);
 
 /**
- * Užsakymų laiškai. Kviečiama tik PO sėkmingos DB transakcijos ir niekada nemeta klaidų:
- * siuntimas vyksta fone per EmailOutbox (nepavykęs laiškas tik užrašomas į logą).
+ * Order emails. Called only AFTER a successful DB transaction and never throws:
+ * sending happens in the background via EmailOutbox (a failed email is only logged).
  */
 @Injectable()
 export class OrderNotificationsService {
@@ -38,7 +38,7 @@ export class OrderNotificationsService {
     this.adminUrl = config.get('ADMIN_URL', { infer: true });
   }
 
-  /** Naujas užsakymas (ne idempotentiškas pakartojimas): laiškas pirkėjui ir pardavėjui. */
+  /** A new order (not an idempotent retry): an email to the customer and the seller. */
   orderCreated(order: Order): void {
     const id = order._id.toString();
     this.dispatch(order, [
@@ -57,7 +57,7 @@ export class OrderNotificationsService {
     ]);
   }
 
-  /** Tikras būsenos perėjimas (po changeStatus transakcijos). pending ir completed laiško neturi. */
+  /** A real status transition (after the changeStatus transaction). pending and completed have no email. */
   orderStatusChanged(order: Order, status: OrderStatus): void {
     if (!isCustomerStatusEmail(status)) return;
     this.dispatch(order, [
@@ -71,8 +71,8 @@ export class OrderNotificationsService {
   }
 
   /**
-   * Testams: palaukia, kol bus apdoroti visi fone siunčiami laiškai (ir specialių užsakymų,
-   * nes eilė bendra).
+   * For tests: waits until all emails being sent in the background are processed (special orders' too,
+   * because the queue is shared).
    */
   whenIdle(): Promise<void> {
     return this.outbox.whenIdle();
@@ -86,7 +86,7 @@ export class OrderNotificationsService {
   }
 
   private async loadData(order: Order): Promise<OrderEmailData> {
-    // Pardavėjo duomenys ir atsiėmimas iš nustatymų (kol neišsaugoti, numatytieji).
+    // Seller details and pickup from settings (defaults until saved).
     const { seller, pickup } = await this.settings.shopInfo();
     const id = order._id.toString();
     return {

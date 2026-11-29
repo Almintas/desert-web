@@ -1,10 +1,10 @@
 import type { Resend } from 'resend';
 import type { EmailMessage, EmailSender } from './email-sender';
 
-/** Kiek laukti Resend atsakymo, kad pakibęs kvietimas neliktų atmintyje amžinai. */
+/** How long to wait for the Resend response, so a hanging call does not stay in memory forever. */
 const SEND_TIMEOUT_MS = 15_000;
 
-/** Resend klaida su API kodu (pvz., validation_error, 403 invalid_from_address). */
+/** A Resend error with the API code (e.g. validation_error, 403 invalid_from_address). */
 export class ResendSendError extends Error {
   constructor(
     readonly code: string,
@@ -16,7 +16,7 @@ export class ResendSendError extends Error {
   }
 }
 
-/** Oficialus `resend` SDK. Jis klaidų nemeta, o grąžina `{ error }`: paverčiam jas išimtimis. */
+/** The official `resend` SDK. It does not throw errors but returns `{ error }`: we turn them into exceptions. */
 export class ResendEmailSender implements EmailSender {
   constructor(private readonly client: Pick<Resend, 'emails'>) {}
 

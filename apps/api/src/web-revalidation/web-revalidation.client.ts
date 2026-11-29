@@ -1,19 +1,19 @@
 import { WEB_REVALIDATE_PATH, type WebCacheTag } from '@desert-web/shared';
 
 export interface WebRevalidateRequest {
-  /** WEB_URL be galinio „/“. */
+  /** WEB_URL without a trailing "/". */
   webUrl: string;
-  /** INTERNAL_API_SECRET (siunčiama X-Internal-Secret antraštėje). */
+  /** INTERNAL_API_SECRET (sent in the X-Internal-Secret header). */
   secret: string;
   tags: WebCacheTag[];
 }
 
-/** Kreipinys į web revalidacijos endpointą. Meta klaidą, jei nepavyko. Testuose pakeičiamas. */
+/** A call to the web revalidation endpoint. Throws if it fails. Replaced in tests. */
 export type WebRevalidateClient = (request: WebRevalidateRequest) => Promise<void>;
 
 export const WEB_REVALIDATE_CLIENT = Symbol('WEB_REVALIDATE_CLIENT');
 
-/** Ilgiausiai laukiama web atsakymo (admin atsakymas laukia ne ilgiau, žr. servisą). */
+/** How long to wait for the web response at most (the admin response waits no longer, see the service). */
 export const WEB_REVALIDATE_TIMEOUT_MS = 2_000;
 
 export const fetchWebRevalidate: WebRevalidateClient = async ({ webUrl, secret, tags }) => {

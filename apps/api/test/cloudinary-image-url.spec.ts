@@ -4,25 +4,25 @@ const URL =
   'https://res.cloudinary.com/demo/image/upload/v1700000000/desert-web/test/products/a.heic';
 
 describe('cloudinaryImageUrl', () => {
-  it('įterpia f_auto,q_auto ir dydį po /upload/ (HEIC rodomas per f_auto)', () => {
+  it('inserts f_auto,q_auto and the size after /upload/ (HEIC is shown via f_auto)', () => {
     expect(cloudinaryImageUrl(URL, { width: 240, height: 240 })).toBe(
       'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,c_fill,g_auto,w_240,h_240/v1700000000/desert-web/test/products/a.heic',
     );
   });
 
-  it('be aukščio: c_limit', () => {
+  it('without a height: c_limit', () => {
     expect(cloudinaryImageUrl(URL, { width: 800 })).toBe(
       'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,c_limit,w_800/v1700000000/desert-web/test/products/a.heic',
     );
   });
 
-  it('nurodytas crop', () => {
+  it('given crop', () => {
     expect(cloudinaryImageUrl(URL, { width: 100.4, height: 50, crop: 'pad' })).toContain(
       '/upload/f_auto,q_auto,c_pad,w_100,h_50/v1700000000/',
     );
   });
 
-  it('ne Cloudinary URL grąžinamas nepakeistas', () => {
+  it('a non-Cloudinary URL is returned unchanged', () => {
     expect(cloudinaryImageUrl('https://example.com/a.jpg', { width: 10 })).toBe(
       'https://example.com/a.jpg',
     );

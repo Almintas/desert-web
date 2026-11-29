@@ -9,8 +9,8 @@ import {
   type TestContext,
 } from './helpers';
 
-/** API su NODE_ENV=production (žr. env/production.ts). */
-describe('Produkcija: POST /special-orders tik iš web serverio (INTERNAL_API_SECRET)', () => {
+/** The API with NODE_ENV=production (see env/production.ts). */
+describe('Production: POST /special-orders only from the web server (INTERNAL_API_SECRET)', () => {
   let ctx: TestContext;
   const SECRET = process.env.INTERNAL_API_SECRET!;
   const http = () => request(ctx.app.getHttpServer());
@@ -33,7 +33,7 @@ describe('Produkcija: POST /special-orders tik iš web serverio (INTERNAL_API_SE
     return specialOrderBody([{ variantId: p.variantIds[0]!, quantity: 3 }]);
   }
 
-  it('be paslapties: 403 FORBIDDEN_CLIENT, užklausa nesukuriama', async () => {
+  it('without the secret: 403 FORBIDDEN_CLIENT, the request is not created', async () => {
     const res = await http()
       .post('/special-orders')
       .send(await body());
@@ -41,7 +41,7 @@ describe('Produkcija: POST /special-orders tik iš web serverio (INTERNAL_API_SE
     expect(await ctx.connection.db!.collection('specialOrders').countDocuments()).toBe(0);
   });
 
-  it('su neteisinga paslaptimi: 403 FORBIDDEN_CLIENT', async () => {
+  it('with a wrong secret: 403 FORBIDDEN_CLIENT', async () => {
     const res = await http()
       .post('/special-orders')
       .set('X-Internal-Secret', `${SECRET.slice(0, -1)}x`)
@@ -50,7 +50,7 @@ describe('Produkcija: POST /special-orders tik iš web serverio (INTERNAL_API_SE
     expect([res.status, res.body.code]).toEqual([403, 'FORBIDDEN_CLIENT']);
   });
 
-  it('su teisinga paslaptimi: 201', async () => {
+  it('with the correct secret: 201', async () => {
     const res = await http()
       .post('/special-orders')
       .set('X-Internal-Secret', SECRET)
@@ -59,7 +59,7 @@ describe('Produkcija: POST /special-orders tik iš web serverio (INTERNAL_API_SE
     expect(res.status).toBe(201);
   });
 
-  it('užklausos be paslapties irgi skaičiuojamos ribojime', async () => {
+  it('requests without the secret also count towards the rate limit', async () => {
     const b = await body();
     const direct = () => http().post('/special-orders').set('X-Real-IP', '198.51.100.88').send(b);
     for (let i = 0; i < 20; i++) expect((await direct()).status).toBe(403);
@@ -67,7 +67,7 @@ describe('Produkcija: POST /special-orders tik iš web serverio (INTERNAL_API_SE
     expect([blocked.status, blocked.body.code]).toEqual([429, 'TOO_MANY_REQUESTS']);
   });
 
-  it('config ir access paslapties nereikalauja', async () => {
+  it('config and access do not require the secret', async () => {
     expect((await http().get('/special-orders/config')).status).toBe(200);
     expect((await http().get(`/special-orders/access/${'A'.repeat(32)}`)).status).toBe(404);
   });

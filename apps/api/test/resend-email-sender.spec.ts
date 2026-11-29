@@ -12,7 +12,7 @@ const message = {
 };
 
 describe('ResendEmailSender', () => {
-  it('perduoda html, text, replyTo ir idempotencyKey', async () => {
+  it('passes html, text, replyTo and idempotencyKey', async () => {
     const send = jest
       .fn()
       .mockResolvedValue({ data: { id: 'email-1' }, error: null, headers: null });
@@ -34,7 +34,7 @@ describe('ResendEmailSender', () => {
     );
   });
 
-  it('Resend klaidą (grąžinamą, ne metamą) paverčia išimtimi', async () => {
+  it('turns a Resend error (returned, not thrown) into an exception', async () => {
     const send = jest.fn().mockResolvedValue({
       data: null,
       error: {

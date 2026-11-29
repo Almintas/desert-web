@@ -7,7 +7,7 @@ import { AdminSpecialOrdersService } from './admin-special-orders.service';
 
 @Module({
   imports: [
-    SpecialOrdersModule, // SpecialOrder modelis
+    SpecialOrdersModule, // SpecialOrder model
     AdminAuthModule,
     NotificationsModule,
   ],

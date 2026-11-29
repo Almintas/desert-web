@@ -1,10 +1,10 @@
 import type { ProductInput } from '@desert-web/shared';
 
 /**
- * Papildomi pavyzdiniai desertai (tik vystymui). Naudoja seed.ts ir add-products.ts (prideda
- * prie esamos DB nieko netrindamas; produkcijoje nepasileidžia be --allow-production).
- * Pavadinimai ir variantai rašomi kaip tikroje parduotuvėje: „Medaus tortas“, „1 kg“,
- * „12 vnt. dėžutė“; alergenai: ES 14 alergenų kodai (ALLERGENS).
+ * Extra sample desserts (development only). Used by seed.ts and add-products.ts (adds them
+ * to an existing DB without deleting anything; does not run in production without --allow-production).
+ * Names and variants are written as in a real shop: "Medaus tortas", "1 kg",
+ * "12 vnt. dėžutė"; allergens: EU 14 allergen codes (ALLERGENS).
  */
 export const EXTRA_PRODUCTS: (Omit<ProductInput, 'slug' | 'isActive'> & { slug: string })[] = [
   {

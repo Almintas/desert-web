@@ -5,7 +5,7 @@ import { clearDatabase, createTestContext, type TestContext } from './helpers';
 
 const PASSWORD = 'teisingas-slaptazodis';
 
-describe('Adminų paskyros (/admin/admins)', () => {
+describe('Admin accounts (/admin/admins)', () => {
   let ctx: TestContext;
   let accounts: AdminAccountsService;
   let ipSeq = 0;
@@ -41,7 +41,7 @@ describe('Adminų paskyros (/admin/admins)', () => {
     ip = `10.1.${Math.floor(ipSeq / 250)}.${ipSeq % 250}`;
   });
 
-  it('owner sukuria adminą, kuris gali prisijungti; sąraše abu', async () => {
+  it('owner creates an admin who can log in; both are in the list', async () => {
     const token = await tokenFor('ona@example.com', 'owner');
 
     const res = await createAdmin(token, {
@@ -73,7 +73,7 @@ describe('Adminų paskyros (/admin/admins)', () => {
     expect(JSON.stringify(list.body)).not.toContain('passwordHash');
   });
 
-  it('esamas el. paštas: 409 ADMIN_EMAIL_TAKEN', async () => {
+  it('existing email: 409 ADMIN_EMAIL_TAKEN', async () => {
     const token = await tokenFor('ona@example.com', 'owner');
     const res = await createAdmin(token, {
       email: 'ONA@example.com',
@@ -84,7 +84,7 @@ describe('Adminų paskyros (/admin/admins)', () => {
     expect(res.body.code).toBe('ADMIN_EMAIL_TAKEN');
   });
 
-  it('per trumpas slaptažodis ir netinkama rolė: 400', async () => {
+  it('too short password and invalid role: 400', async () => {
     const token = await tokenFor('ona@example.com', 'owner');
     const res = await createAdmin(token, {
       email: 'jonas@example.com',
@@ -98,7 +98,7 @@ describe('Adminų paskyros (/admin/admins)', () => {
     ]);
   });
 
-  it('staff negali nei kurti, nei matyti adminų: 403', async () => {
+  it('staff can neither create nor see admins: 403', async () => {
     const token = await tokenFor('petras@example.com', 'staff');
     const create = await createAdmin(token, {
       email: 'jonas@example.com',
@@ -111,7 +111,7 @@ describe('Adminų paskyros (/admin/admins)', () => {
     expect(await accounts.list()).toHaveLength(1);
   });
 
-  it('be prisijungimo: 401', async () => {
+  it('without login: 401', async () => {
     const res = await http()
       .post('/admin/admins')
       .send({ email: 'jonas@example.com', password: 'naujas-slaptazodis', role: 'owner' });

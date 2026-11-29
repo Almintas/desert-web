@@ -34,13 +34,13 @@ import {
   type TotalRow,
 } from './email-parts';
 
-/** Viskas, ko reikia specialaus užsakymo laiškams. */
+/** Everything the special order emails need. */
 export interface SpecialOrderEmailData {
   id: string;
-  /** „SP-2026-0007“ */
+  /** "SP-2026-0007" */
   requestNumber: string;
   customer: { name: string; email: string; phone: string };
-  /** „YYYY-MM-DD“ (Vilniaus kalendorius). */
+  /** "YYYY-MM-DD" (Vilnius calendar). */
   desiredDate: string;
   items: {
     productName: string;
@@ -59,16 +59,16 @@ export interface SpecialOrderEmailData {
   } | null;
   rejectionReason: string | null;
   cancellationReason: string | null;
-  /** `${WEB_URL}/specialus-uzsakymas/<accessToken>`; null, jei WEB_URL nenustatytas. */
+  /** `${WEB_URL}/specialus-uzsakymas/<accessToken>`; null if WEB_URL is not set. */
   requestUrl: string | null;
-  /** `${WEB_URL}/specialus-uzsakymas` (nauja užklausa); null, jei WEB_URL nenustatytas. */
+  /** `${WEB_URL}/specialus-uzsakymas` (a new request); null if WEB_URL is not set. */
   newRequestUrl: string | null;
-  /** `${ADMIN_URL}/special-orders/<id>`; null, jei ADMIN_URL nenustatytas. */
+  /** `${ADMIN_URL}/special-orders/<id>`; null if ADMIN_URL is not set. */
   adminRequestUrl: string | null;
   seller: SellerDetails;
 }
 
-/** Būsenos, apie kurias pirkėjui rašom (completed laiško neturi). */
+/** Statuses we email the customer about (completed has no email). */
 export const SPECIAL_ORDER_STATUS_EMAILS = ['confirmed', 'rejected', 'cancelled'] as const;
 export type SpecialOrderStatusEmail = (typeof SPECIAL_ORDER_STATUS_EMAILS)[number];
 
@@ -77,11 +77,11 @@ const ESTIMATE_NOTE =
   'Orientacinė suma apskaičiuota pagal bazines kainas. Galutinę kainą nurodysime patvirtindami užklausą.';
 const VIEW_LABEL = 'Peržiūrėti užklausą';
 
-// --- Pagalbinės funkcijos ---
+// --- Helper functions ---
 
 const label = (i: SpecialOrderEmailData['items'][number]) => `${i.productName} ${i.variantName}`;
 
-/** Prekės su orientacinėmis eilučių sumomis ir „Orientacinė suma“. */
+/** Items with estimated line totals and "Orientacinė suma". */
 function estimateTable(data: SpecialOrderEmailData): [ItemLine[], TotalRow[]] {
   return [
     data.items.map((i) => ({
@@ -94,8 +94,8 @@ function estimateTable(data: SpecialOrderEmailData): [ItemLine[], TotalRow[]] {
 }
 
 /**
- * Patvirtintos užklausos prekės: be eilučių sumų (galutinė suma nustatoma visam užsakymui),
- * su orientacine suma tik tada, kai galutinė nuo jos skiriasi.
+ * Items of a confirmed request: without line totals (the final total is set for the whole order),
+ * with the estimated total only when the final one differs from it.
  */
 function finalTable(data: SpecialOrderEmailData, totalCents: number): [ItemLine[], TotalRow[]] {
   const final: TotalRow = ['Galutinė suma', formatEur(totalCents), true];
@@ -115,7 +115,7 @@ const desiredDateRow = (data: SpecialOrderEmailData): [string, string] => [
   formatCalendarDate(data.desiredDate),
 ];
 
-/** Patvirtinimo eilutės: galutinė suma, atsiėmimo laikas (Vilniaus) ir vieta. */
+/** Confirmation rows: final total, pickup time (Vilnius) and location. */
 function confirmationRows(
   c: NonNullable<SpecialOrderEmailData['confirmation']>,
 ): [string, string][] {
@@ -135,7 +135,7 @@ const viewText = (data: SpecialOrderEmailData) =>
 const footerHtml = (data: SpecialOrderEmailData) => customerFooterHtml(data.seller, FOOTER_REASON);
 const footerText = (data: SpecialOrderEmailData) => customerFooterText(data.seller, FOOTER_REASON);
 
-// --- Pirkėjui: užklausa gauta ---
+// --- To the customer: request received ---
 
 export function renderCustomerSpecialOrderReceived(data: SpecialOrderEmailData): RenderedEmail {
   const num = data.requestNumber;
@@ -180,7 +180,7 @@ export function renderCustomerSpecialOrderReceived(data: SpecialOrderEmailData):
   return { subject, html, text };
 }
 
-// --- Pirkėjui: būsena pasikeitė ---
+// --- To the customer: status changed ---
 
 export function renderCustomerSpecialOrderStatus(
   data: SpecialOrderEmailData,
@@ -338,7 +338,7 @@ function renderCancelled(data: SpecialOrderEmailData): RenderedEmail {
   return { subject, html, text };
 }
 
-// --- Pardavėjui: nauja užklausa ---
+// --- To the seller: new request ---
 
 export function renderSellerNewSpecialOrder(data: SpecialOrderEmailData): RenderedEmail {
   const { customer } = data;

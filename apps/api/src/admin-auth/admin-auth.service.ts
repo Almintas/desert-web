@@ -30,8 +30,8 @@ export interface AuthenticatedSession {
 @Injectable()
 export class AdminAuthService {
   /**
-   * Hash'as, su kuriuo tikrinamas slaptažodis, kai el. pašto nėra: atsakymo laikas
-   * tada nesiskiria nuo neteisingo slaptažodžio atvejo.
+   * The hash the password is checked against when the email does not exist: the response time
+   * then does not differ from the wrong password case.
    */
   private readonly dummyHash = hashPassword(randomBytes(32).toString('base64url'));
 
@@ -69,8 +69,8 @@ export class AdminAuthService {
   }
 
   /**
-   * Sesija galioja, jei ji yra, nepasibaigusi (tikrinam užklausoje, nes TTL monitorius
-   * veikia ne iškart) ir jos adminas vis dar egzistuoja.
+   * A session is valid if it exists, has not expired (checked on the request, because the TTL monitor
+   * does not run immediately) and its admin still exists.
    */
   async authenticate(token: string): Promise<AuthenticatedSession | null> {
     const session = await this.sessionModel

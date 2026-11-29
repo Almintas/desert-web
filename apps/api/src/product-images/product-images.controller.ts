@@ -13,7 +13,7 @@ import { CloudinaryService } from './cloudinary.service';
 import { RevalidatesWeb } from '../web-revalidation/revalidates-web';
 import { ProductImagesService } from './product-images.service';
 
-/** Pasirašytas tiesioginis įkėlimas į Cloudinary. Abi rolės (owner ir staff). */
+/** A signed direct upload to Cloudinary. Both roles (owner and staff). */
 @Controller('admin/uploads')
 @UseGuards(AdminAuthGuard)
 export class AdminUploadsController {
@@ -26,7 +26,7 @@ export class AdminUploadsController {
   }
 }
 
-/** Produkto nuotraukų valdymas. Abi rolės; archyvuotiems produktams taip pat. */
+/** Product image management. Both roles; for archived products too. */
 @Controller('admin/products/:id/images')
 @UseGuards(AdminAuthGuard)
 @RevalidatesWeb('sale-windows', 'special-order-config')

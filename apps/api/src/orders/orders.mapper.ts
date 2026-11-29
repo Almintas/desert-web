@@ -2,7 +2,7 @@ import type { OrderAccessDto, OrderDto } from '@desert-web/shared';
 import type { SaleWindow } from '../sale-windows/sale-window.schema';
 import type { Order, OrderItem } from './order.schema';
 
-/** Eilutės pakavimo laukai; seni užsakymai jų neturi (0). */
+/** A line's wrapping fields; old orders do not have them (0). */
 export function giftWrapOfItem(i: OrderItem) {
   return {
     giftWrapQuantity: i.giftWrapQuantity ?? 0,
@@ -11,7 +11,7 @@ export function giftWrapOfItem(i: OrderItem) {
   };
 }
 
-/** Sumos; seni užsakymai be išskaidymo: prekės = totalCents, pakavimas = 0. */
+/** Totals; old orders without the breakdown: items = totalCents, wrapping = 0. */
 export function orderTotals(o: Order) {
   const giftWrapTotalCents = o.giftWrapTotalCents ?? 0;
   return {
@@ -58,7 +58,7 @@ export function toOrderDto(o: Order): OrderDto {
   };
 }
 
-/** Pirkėjo užsakymo vaizdas. Langas gali būti ištrintas tik teoriškai (su užsakymais trinti negalima). */
+/** The customer's order view. The window can be deleted only in theory (it cannot be deleted with orders). */
 export function toOrderAccessDto(
   o: Order,
   saleWindow: Pick<SaleWindow, '_id' | 'title'> | null,

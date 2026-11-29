@@ -11,8 +11,8 @@ import {
 } from '@desert-web/shared';
 import { EXTRA_PRODUCTS } from '../src/scripts/extra-products';
 
-describe('ES 14 alergenų sąrašas', () => {
-  it('14 kodų, kiekvienas su pavadinimu, oficialiu pavadinimu ir vieta formoje', () => {
+describe('EU 14 allergen list', () => {
+  it('14 codes, each with a name, an official name and a place in the form', () => {
     expect(ALLERGENS).toHaveLength(14);
     expect(Object.keys(ALLERGEN_LABELS).sort()).toEqual([...ALLERGENS].sort());
     expect(Object.keys(ALLERGEN_OFFICIAL_NAMES).sort()).toEqual([...ALLERGENS].sort());
@@ -28,7 +28,7 @@ describe('ES 14 alergenų sąrašas', () => {
     ]);
   });
 
-  it('rodomas pavadinimas: kodas -> lietuviškai, senas tekstas kaip yra', () => {
+  it('display name: code -> Lithuanian, old text as is', () => {
     expect(allergenLabel('milk')).toBe('pienas');
     expect(allergenLabel('gluten')).toBe('glitimas (kviečiai)');
     expect(allergenLabel('Pieno produktai')).toBe('Pieno produktai');
@@ -50,15 +50,15 @@ describe('ES 14 alergenų sąrašas', () => {
     ['  Kiaušiniai. ', 'eggs'],
     ['eggs', 'eggs'],
     ['SEZAMAS', 'sesame'],
-  ])('„%s“ -> %s', (text, code) => {
+  ])('"%s" -> %s', (text, code) => {
     expect(allergenCodeFromText(text)).toBe(code);
   });
 
-  it('nežinomas tekstas: null', () => {
+  it('unknown text: null', () => {
     expect(allergenCodeFromText('cinamonas')).toBeNull();
   });
 
-  it('migrateAllergens: kodai kanonine tvarka, dublikatai pašalinti, nežinomi palikti', () => {
+  it('migrateAllergens: codes in canonical order, duplicates removed, unknown ones kept', () => {
     expect(
       migrateAllergens(['Riešutai', 'pieno produktai', 'milk', 'cinamonas', 'Glitimas']),
     ).toEqual({
@@ -75,7 +75,7 @@ describe('ES 14 alergenų sąrašas', () => {
     expect(migrateAllergens([]).changed).toBe(false);
   });
 
-  it('pavyzdiniai desertai tinka produkto schemai (alergenai kodais)', () => {
+  it('sample desserts match the product schema (allergens as codes)', () => {
     for (const p of EXTRA_PRODUCTS) expect(() => productInputSchema.parse(p)).not.toThrow();
   });
 });

@@ -12,10 +12,10 @@ import {
 } from './helpers';
 
 /**
- * Ribos iš env/rate-limits.ts (tos pačios kaip POST /orders ir GET /orders/access): POST 3 per
- * 2 s ir 5 per parą, GET access 4 per minutę. Skaitikliai atskiri nuo užsakymų.
+ * Limits from env/rate-limits.ts (the same as POST /orders and GET /orders/access): POST 3 per
+ * 2 s and 5 per day, GET access 4 per minute. The counters are separate from orders.
  */
-describe('Specialių užsakymų ribojimas pagal IP', () => {
+describe('Special order rate limiting by IP', () => {
   let ctx: TestContext;
   let ipSeq = 0;
   let ip: string;
@@ -53,7 +53,7 @@ describe('Specialių užsakymų ribojimas pagal IP', () => {
     expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
   }
 
-  it('POST: skaičiuojamas kiekvienas bandymas (ir nesėkmingas), ketvirtas 429', async () => {
+  it('POST: every attempt counts (failed ones too), the fourth gets 429', async () => {
     const body = await validBody();
     expect((await post(body())).status).toBe(201);
     expect((await post({ netinkamas: true })).status).toBe(400);
@@ -62,7 +62,7 @@ describe('Specialių užsakymų ribojimas pagal IP', () => {
     expect((await post(body(), '10.41.0.1')).status).toBe(201);
   });
 
-  it('POST per web serverį: ribojama pagal pirkėjo IP (X-Client-IP), ne serverio', async () => {
+  it('POST via the web server: rate-limited by the customer IP (X-Client-IP), not the server', async () => {
     const body = await validBody();
     const viaWeb = (clientIp: string) =>
       post(body(), '10.42.0.1').set('X-Internal-Secret', SECRET).set('X-Client-IP', clientIp);
@@ -71,7 +71,7 @@ describe('Specialių užsakymų ribojimas pagal IP', () => {
     expect((await viaWeb('203.0.113.31')).status).toBe(201);
   });
 
-  it('specialių užsakymų ir užsakymų skaitikliai atskiri', async () => {
+  it('special order and order counters are separate', async () => {
     const body = await validBody();
     for (let i = 0; i < 3; i++) expect((await post(body())).status).toBe(201);
     expectTooMany(await post(body()));
@@ -87,14 +87,14 @@ describe('Specialių užsakymų ribojimas pagal IP', () => {
     expect(order.status).toBe(201);
   });
 
-  it('GET access: penktas bandymas per minutę 429 (skaičiuojami ir 404)', async () => {
+  it('GET access: the fifth attempt within a minute gets 429 (404s count too)', async () => {
     const token = 'B'.repeat(32);
     for (let i = 0; i < 4; i++) expect((await access(token)).status).toBe(404);
     expectTooMany(await access(token));
     expect((await access(token, '10.43.0.1')).status).toBe(404);
   });
 
-  it('GET config neribojamas', async () => {
+  it('GET config is not rate-limited', async () => {
     for (let i = 0; i < 10; i++) {
       expect((await http().get('/special-orders/config').set('X-Forwarded-For', ip)).status).toBe(
         200,

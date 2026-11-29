@@ -2,7 +2,7 @@ import mongoose, { type Connection } from 'mongoose';
 import { createAllIndexes } from '../src/database/create-indexes';
 import { createTestContext, type TestContext } from './helpers';
 
-/** Unikalūs indeksai, kurių būtinai reikia produkcijoje: [kolekcija, laukas]. */
+/** Unique indexes that are definitely needed in production: [collection, field]. */
 const REQUIRED_UNIQUE: [string, string][] = [
   ['orders', 'orderNumber'],
   ['orders', 'accessToken'],
@@ -22,7 +22,7 @@ describe('createAllIndexes (db:indexes)', () => {
 
   beforeAll(async () => {
     ctx = await createTestContext();
-    // Atskira DB be autoIndex, kaip produkcijoje: kolekcijos yra, indeksų nėra.
+    // A separate DB without autoIndex, as in production: the collections exist, the indexes do not.
     const uri = process.env.MONGODB_URI!.replace('/desert-web-test', '/desert-web-indexes');
     fresh = await mongoose.createConnection(uri, { autoIndex: false }).asPromise();
     await fresh.dropDatabase();
@@ -43,11 +43,11 @@ describe('createAllIndexes (db:indexes)', () => {
     return indexes.filter((i) => i.unique).flatMap((i) => Object.keys(i.key));
   }
 
-  it('sukuria trūkstamus unikalius indeksus ir nieko netrina', async () => {
+  it('creates the missing unique indexes and deletes nothing', async () => {
     for (const [collection, field] of REQUIRED_UNIQUE) {
       expect(await uniqueFields(collection)).not.toContain(field);
     }
-    // Rankinis indeksas, kurio schemose nėra: createIndexes jo neturi ištrinti.
+    // A manual index that is not in the schemas: createIndexes must not delete it.
     await fresh.db!.collection('orders').createIndex({ totalCents: 1 }, { name: 'manual_idx' });
 
     const report = await createAllIndexes(fresh);
@@ -67,7 +67,7 @@ describe('createAllIndexes (db:indexes)', () => {
     );
     expect(ttl?.expireAfterSeconds).toBe(0);
 
-    // Visi schemose aprašyti indeksai egzistuoja.
+    // All indexes defined in the schemas exist.
     for (const model of Object.values(fresh.models)) {
       const existing = await fresh.db!.collection(model.collection.collectionName).indexes();
       const existingKeys = existing.map((i) => JSON.stringify(i.key));
@@ -76,7 +76,7 @@ describe('createAllIndexes (db:indexes)', () => {
       }
     }
 
-    // Antras paleidimas nieko naujo nesukuria.
+    // A second run creates nothing new.
     const second = await createAllIndexes(fresh);
     expect(second.flatMap((r) => r.created)).toEqual([]);
   });

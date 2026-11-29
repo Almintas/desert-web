@@ -11,24 +11,24 @@ const CLOUDINARY = {
 };
 
 describe('validateEnv: INTERNAL_API_SECRET', () => {
-  it.each(['development', 'test', undefined])('NODE_ENV=%s: neprivalomas', (nodeEnv) => {
+  it.each(['development', 'test', undefined])('NODE_ENV=%s: optional', (nodeEnv) => {
     const env = validateEnv({ ...base, NODE_ENV: nodeEnv });
     expect(env.INTERNAL_API_SECRET).toBeUndefined();
   });
 
-  it('produkcijoje be paslapties: aiški klaida', () => {
+  it('in production without the secret: a clear error', () => {
     expect(() => validateEnv({ ...base, NODE_ENV: 'production' })).toThrow(
       /INTERNAL_API_SECRET: INTERNAL_API_SECRET is required in production/,
     );
   });
 
-  it('produkcijoje tuščia ar vien tarpų reikšmė laikoma nenustatyta', () => {
+  it('in production an empty or whitespace-only value counts as not set', () => {
     expect(() =>
       validateEnv({ ...base, NODE_ENV: 'production', INTERNAL_API_SECRET: '   ' }),
     ).toThrow(/is required in production/);
   });
 
-  it('produkcijoje su paslaptimi: paleidžiama', () => {
+  it('in production with the secret: starts', () => {
     const env = validateEnv({
       ...base,
       ...CLOUDINARY,
@@ -40,7 +40,7 @@ describe('validateEnv: INTERNAL_API_SECRET', () => {
     expect(env.NODE_ENV).toBe('production');
   });
 
-  it('per trumpa paslaptis atmetama visose aplinkose', () => {
+  it('a too short secret is rejected in all environments', () => {
     for (const NODE_ENV of ['development', 'production']) {
       expect(() => validateEnv({ ...base, NODE_ENV, INTERNAL_API_SECRET: 'trumpa' })).toThrow(
         /at least 32 characters/,
@@ -57,27 +57,24 @@ describe('validateEnv: Cloudinary', () => {
     INTERNAL_API_SECRET: SECRET,
   };
 
-  it.each(['development', 'test'])(
-    'NODE_ENV=%s: neprivalomi, katalogas pagal aplinką',
-    (nodeEnv) => {
-      const env = validateEnv({ ...base, NODE_ENV: nodeEnv });
-      expect(env.CLOUDINARY_CLOUD_NAME).toBeUndefined();
-      expect(env.CLOUDINARY_FOLDER).toBe(`desert-web/${nodeEnv}/products`);
-    },
-  );
+  it.each(['development', 'test'])('NODE_ENV=%s: optional, folder by environment', (nodeEnv) => {
+    const env = validateEnv({ ...base, NODE_ENV: nodeEnv });
+    expect(env.CLOUDINARY_CLOUD_NAME).toBeUndefined();
+    expect(env.CLOUDINARY_FOLDER).toBe(`desert-web/${nodeEnv}/products`);
+  });
 
-  it.each(Object.keys(CLOUDINARY))('produkcijoje be %s: nepasileidžia', (key) => {
+  it.each(Object.keys(CLOUDINARY))('in production without %s: does not start', (key) => {
     const raw: Record<string, unknown> = { ...production, ...CLOUDINARY, [key]: '' };
     expect(() => validateEnv(raw)).toThrow(new RegExp(`${key}: ${key} is required in production`));
   });
 
-  it('produkcijoje be jokių Cloudinary kintamųjų: visi trys klaidoje', () => {
+  it('in production without any Cloudinary variables: all three in the error', () => {
     expect(() => validateEnv(production)).toThrow(
       /CLOUDINARY_CLOUD_NAME[\s\S]*CLOUDINARY_API_KEY[\s\S]*CLOUDINARY_API_SECRET/,
     );
   });
 
-  it('produkcijoje numatytas katalogas desert-web/production/products; galima nurodyti kitą', () => {
+  it('in production the default folder is desert-web/production/products; another one can be given', () => {
     expect(validateEnv({ ...production, ...CLOUDINARY }).CLOUDINARY_FOLDER).toBe(
       'desert-web/production/products',
     );
@@ -88,7 +85,7 @@ describe('validateEnv: Cloudinary', () => {
   });
 
   it.each(['/pradzia', 'galas/', 'a//b', 'su tarpu', '../kitas'])(
-    'netinkamas CLOUDINARY_FOLDER "%s": klaida',
+    'invalid CLOUDINARY_FOLDER "%s": error',
     (folder) => {
       expect(() => validateEnv({ ...base, CLOUDINARY_FOLDER: folder })).toThrow(
         /CLOUDINARY_FOLDER/,
@@ -106,7 +103,7 @@ describe('validateEnv: Turnstile', () => {
   };
 
   it.each(['development', 'test'])(
-    'NODE_ENV=%s: be rakto naudojamas Cloudflare testinis „visada praeina“',
+    'NODE_ENV=%s: without a key the Cloudflare test "always passes" key is used',
     (nodeEnv) => {
       const env = validateEnv({ ...base, NODE_ENV: nodeEnv });
       expect(env.TURNSTILE_SECRET_KEY).toBe(TURNSTILE_TEST_KEYS.secretPass);
@@ -115,7 +112,7 @@ describe('validateEnv: Turnstile', () => {
   );
 
   it.each([undefined, '', '   '])(
-    'produkcijoje TURNSTILE_SECRET_KEY=%j: aiški klaida (testinis raktas netaikomas)',
+    'in production TURNSTILE_SECRET_KEY=%j: a clear error (the test key is not used)',
     (value) => {
       expect(() => validateEnv({ ...production, TURNSTILE_SECRET_KEY: value })).toThrow(
         /TURNSTILE_SECRET_KEY: TURNSTILE_SECRET_KEY is required in production/,
@@ -123,14 +120,14 @@ describe('validateEnv: Turnstile', () => {
     },
   );
 
-  it('produkcijoje su raktu: naudojamas jis (testinis numatytasis netaikomas)', () => {
+  it('in production with a key: that key is used (the test default is not used)', () => {
     const env = validateEnv({ ...production, ...TURNSTILE });
     expect(env.TURNSTILE_SECRET_KEY).toBe(TURNSTILE.TURNSTILE_SECRET_KEY);
   });
 });
 
-describe('validateEnv: ribojimai ir kliento IP', () => {
-  it('numatyti užsakymų ribojimai: 5 / 10 min., 20 / parą, peržiūra 60 / min.', () => {
+describe('validateEnv: rate limits and client IP', () => {
+  it('default order limits: 5 / 10 min, 20 / day, viewing 60 / min', () => {
     const env = validateEnv(base);
     expect([
       env.ORDER_RATE_LIMIT_SHORT,
@@ -142,14 +139,14 @@ describe('validateEnv: ribojimai ir kliento IP', () => {
     ]).toEqual([5, 600, 20, 86_400, 60, 60]);
   });
 
-  it('ribojimus galima pakeisti per aplinką; netinkama reikšmė atmetama', () => {
+  it('limits can be changed via the environment; an invalid value is rejected', () => {
     expect(validateEnv({ ...base, ORDER_RATE_LIMIT_SHORT: '2' }).ORDER_RATE_LIMIT_SHORT).toBe(2);
     expect(() => validateEnv({ ...base, ORDER_RATE_LIMIT_SHORT: '0' })).toThrow(
       /ORDER_RATE_LIMIT_SHORT/,
     );
   });
 
-  it('TRUST_X_REAL_IP: numatyta tik produkcijoje, galima nurodyti aiškiai', () => {
+  it('TRUST_X_REAL_IP: default only in production, can be set explicitly', () => {
     expect(validateEnv(base).TRUST_X_REAL_IP).toBe(false);
     expect(
       validateEnv({
@@ -165,12 +162,12 @@ describe('validateEnv: ribojimai ir kliento IP', () => {
   });
 });
 
-describe('validateEnv: visi trūkstami kintamieji vienoje klaidoje', () => {
-  it('be MONGODB_URI: aiški klaida', () => {
+describe('validateEnv: all missing variables in one error', () => {
+  it('without MONGODB_URI: a clear error', () => {
     expect(() => validateEnv({})).toThrow(/MONGODB_URI: MONGODB_URI is required/);
   });
 
-  it('produkcijoje be nieko: išvardijami visi privalomi kintamieji iš karto', () => {
+  it('in production without anything: all required variables are listed at once', () => {
     let message = '';
     try {
       validateEnv({ NODE_ENV: 'production' });
@@ -191,7 +188,7 @@ describe('validateEnv: visi trūkstami kintamieji vienoje klaidoje', () => {
 });
 
 describe('validateEnv: MONGODB_DB_NAME', () => {
-  it('neprivalomas; nurodytas perduodamas, netinkamas atmetamas', () => {
+  it('optional; a given one is passed through, an invalid one is rejected', () => {
     expect(validateEnv(base).MONGODB_DB_NAME).toBeUndefined();
     expect(validateEnv({ ...base, MONGODB_DB_NAME: 'desert-web' }).MONGODB_DB_NAME).toBe(
       'desert-web',
@@ -200,7 +197,7 @@ describe('validateEnv: MONGODB_DB_NAME', () => {
   });
 });
 
-describe('validateEnv: laiškai (Resend)', () => {
+describe('validateEnv: emails (Resend)', () => {
   const production = {
     ...base,
     ...CLOUDINARY,
@@ -215,7 +212,7 @@ describe('validateEnv: laiškai (Resend)', () => {
     ADMIN_URL: 'https://admin.desertai.lt',
   };
 
-  it('numatyta: be rakto, resend.dev siuntėjas, laiškai pirkėjams išjungti, vietiniai URL', () => {
+  it('defaults: no key, resend.dev sender, customer emails disabled, local URLs', () => {
     const env = validateEnv(base);
     expect(env.RESEND_API_KEY).toBeUndefined();
     expect(env.RESEND_FROM_EMAIL).toBe(`${SHOP_NAME} <onboarding@resend.dev>`);
@@ -225,14 +222,14 @@ describe('validateEnv: laiškai (Resend)', () => {
     expect(env.ADMIN_URL).toBe('http://localhost:3001');
   });
 
-  it('produkcijoje be jokių laiškų kintamųjų: paleidžiama (laiškai tiesiog nesiunčiami)', () => {
+  it('in production without any email variables: starts (emails are simply not sent)', () => {
     const env = validateEnv(production);
     expect(env.RESEND_API_KEY).toBeUndefined();
     expect(env.WEB_URL).toBeUndefined();
     expect(env.ADMIN_URL).toBeUndefined();
   });
 
-  it('produkcijoje CUSTOMER_EMAILS_ENABLED=true su resend.dev siuntėju: nepasileidžia', () => {
+  it('in production CUSTOMER_EMAILS_ENABLED=true with the resend.dev sender: does not start', () => {
     for (const from of [undefined, 'onboarding@resend.dev', 'Shop <Onboarding@Resend.dev>']) {
       expect(() =>
         validateEnv({
@@ -247,7 +244,7 @@ describe('validateEnv: laiškai (Resend)', () => {
     }
   });
 
-  it('produkcijoje CUSTOMER_EMAILS_ENABLED=true su patvirtintu domenu: paleidžiama', () => {
+  it('in production CUSTOMER_EMAILS_ENABLED=true with a verified domain: starts', () => {
     const env = validateEnv({
       ...production,
       ...emails,
@@ -257,23 +254,23 @@ describe('validateEnv: laiškai (Resend)', () => {
     expect(env.CUSTOMER_EMAILS_ENABLED).toBe(true);
   });
 
-  it('vystant resend.dev su CUSTOMER_EMAILS_ENABLED=true leidžiama', () => {
+  it('in development resend.dev with CUSTOMER_EMAILS_ENABLED=true is allowed', () => {
     expect(validateEnv({ ...base, CUSTOMER_EMAILS_ENABLED: 'true' }).CUSTOMER_EMAILS_ENABLED).toBe(
       true,
     );
   });
 
-  it('produkcijoje ADMIN_URL privalomas, kai įjungti laiškai pardavėjui', () => {
+  it('in production ADMIN_URL is required when seller emails are enabled', () => {
     expect(() => validateEnv({ ...production, ...emails, ADMIN_URL: '' })).toThrow(
       /ADMIN_URL: ADMIN_URL is required in production when seller emails are enabled/,
     );
-    // Be ORDER_NOTIFY_EMAIL laiškų pardavėjui nėra, todėl ir ADMIN_URL nereikia.
+    // Without ORDER_NOTIFY_EMAIL there are no seller emails, so ADMIN_URL is not needed either.
     expect(() =>
       validateEnv({ ...production, ...emails, ADMIN_URL: '', ORDER_NOTIFY_EMAIL: '' }),
     ).not.toThrow();
   });
 
-  it('produkcijoje WEB_URL privalomas, kai įjungti laiškai pirkėjams', () => {
+  it('in production WEB_URL is required when customer emails are enabled', () => {
     const raw = {
       ...production,
       ...emails,
@@ -286,7 +283,7 @@ describe('validateEnv: laiškai (Resend)', () => {
     expect(() => validateEnv(raw)).not.toThrow();
   });
 
-  it('URL: absoliutūs, produkcijoje tik https, pabaigos „/“ nukerpamas', () => {
+  it('URLs: absolute, https only in production, a trailing "/" is trimmed', () => {
     expect(validateEnv({ ...base, WEB_URL: 'https://desertai.lt/' }).WEB_URL).toBe(
       'https://desertai.lt',
     );
@@ -296,7 +293,7 @@ describe('validateEnv: laiškai (Resend)', () => {
     ).toThrow(/ADMIN_URL: ADMIN_URL must be an https:\/\/ URL in production/);
   });
 
-  it('produkcijoje http leidžiamas tik vietiniam adresui (e2e produkcijos režimu)', () => {
+  it('in production http is allowed only for a local address (e2e in production mode)', () => {
     expect(
       validateEnv({ ...production, ...emails, WEB_URL: 'http://localhost:50957' }).WEB_URL,
     ).toBe('http://localhost:50957');
@@ -308,7 +305,7 @@ describe('validateEnv: laiškai (Resend)', () => {
     ).toThrow(/WEB_URL: WEB_URL must be an https:\/\/ URL in production/);
   });
 
-  it('netinkami adresai atmetami', () => {
+  it('invalid addresses are rejected', () => {
     expect(() => validateEnv({ ...base, ORDER_NOTIFY_EMAIL: 'ne-adresas' })).toThrow(
       /ORDER_NOTIFY_EMAIL/,
     );

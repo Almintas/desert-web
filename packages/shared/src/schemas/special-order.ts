@@ -9,22 +9,22 @@ import { isCalendarDate } from '../time';
 import { calendarDateSchema, centsSchema, customerInputSchema, objectIdSchema } from './common';
 import type { PublicProductImageDto } from './product-image';
 
-/** ISO laikas su zona (admin app jį sudaro iš Vilniaus laiko, žr. vilniusLocalToUtc). */
+/** ISO time with a zone (the admin app builds it from Vilnius time, see vilniusLocalToUtc). */
 const isoDateTimeSchema = z.iso
   .datetime({ offset: true, error: 'Netinkamas laikas' })
   .transform((v) => new Date(v));
 
-/** Didžiausias vienos eilutės kiekis (specialūs užsakymai yra dideli, bet ne begaliniai). */
+/** Maximum quantity per line (special orders are large, but not infinite). */
 export const SPECIAL_ORDER_MAX_QUANTITY = 10_000;
 
 /**
- * POST /special-orders. Minimalus kiekis (product.specialOrder.minQuantity), produkto
- * tinkamumas ir pageidaujamos datos ribos (settings.specialOrders) tikrinami backende.
- * Atsiėmimo būdo nėra: specialūs užsakymai visada atsiimami (fulfillment = pickup).
+ * POST /special-orders. The minimum quantity (product.specialOrder.minQuantity), product
+ * eligibility and desired date limits (settings.specialOrders) are checked in the backend.
+ * There is no fulfillment method: special orders are always picked up (fulfillment = pickup).
  */
 export const createSpecialOrderInputSchema = z
   .object({
-    /** Kliento UUID vienam pateikimui (idempotencija, kaip POST /orders). */
+    /** Client UUID for one submission (idempotency, as in POST /orders). */
     clientRequestId: z.uuid('Netinkamas užklausos ID'),
     customer: customerInputSchema,
     desiredDate: calendarDateSchema,
@@ -47,7 +47,7 @@ export const createSpecialOrderInputSchema = z
       .max(2000, 'Per ilgos pastabos (iki 2000 simbolių)')
       .optional()
       .transform((v) => v || undefined),
-    /** Turnstile tokenas. Neprivalomas tik idempotentiškam pakartojimui (kaip POST /orders). */
+    /** Turnstile token. Optional only for an idempotent retry (as in POST /orders). */
     turnstileToken: z.string().trim().min(1).max(2048).optional(),
   })
   .refine((o) => new Set(o.items.map((i) => i.variantId)).size === o.items.length, {
@@ -58,8 +58,8 @@ export type CreateSpecialOrderInput = z.infer<typeof createSpecialOrderInputSche
 export type CreateSpecialOrderInputBody = z.input<typeof createSpecialOrderInputSchema>;
 
 /**
- * POST /admin/special-orders/:id/confirm. Galutinė kaina gali skirtis nuo apskaičiuotos.
- * Atsiėmimo laikas: diena ir laiko intervalas Vilniaus laiku (admin app verčia į UTC ISO).
+ * POST /admin/special-orders/:id/confirm. The final price may differ from the estimate.
+ * Pickup time: a day and a time range in Vilnius time (the admin app converts it to UTC ISO).
  */
 export const confirmSpecialOrderInputSchema = z
   .object({
@@ -112,14 +112,14 @@ export interface SpecialOrderItemDto {
   productName: string;
   variantName: string;
   quantity: number;
-  /** Bazinė varianto kaina užklausos metu (kopija). */
+  /** Variant base price at the time of the request (copy). */
   estimatedUnitPriceCents: number;
   /** estimatedUnitPriceCents × quantity. */
   estimatedLineTotalCents: number;
 }
 
 export interface SpecialOrderConfirmationDto {
-  /** Galutinė suma (gali skirtis nuo estimatedTotalCents). */
+  /** Final total (may differ from estimatedTotalCents). */
   totalCents: number;
   adminMessage: string | null;
   pickupFrom: string;
@@ -129,21 +129,21 @@ export interface SpecialOrderConfirmationDto {
 }
 
 /**
- * Specialus užsakymas pirkėjui (POST /special-orders ir GET /special-orders/access/:token):
- * be vidinių laukų (būsenų istorijos, adminų ID, clientRequestId, accessToken).
+ * Special order for the customer (POST /special-orders and GET /special-orders/access/:token):
+ * without internal fields (status history, admin IDs, clientRequestId, accessToken).
  */
 export interface SpecialOrderDto {
   id: string;
   /** „SP-2026-0007“ */
   requestNumber: string;
   customer: { name: string; email: string; phone: string };
-  /** Pageidaujama data „YYYY-MM-DD“ (Vilniaus kalendorius). */
+  /** Desired date "YYYY-MM-DD" (Vilnius calendar). */
   desiredDate: string;
   items: SpecialOrderItemDto[];
   estimatedTotalCents: number;
   currency: 'EUR';
   customerNotes: string | null;
-  /** Visada atsiėmimas (pristatymas lieka modelyje, bet nesiūlomas). */
+  /** Always pickup (delivery stays in the model but is not offered). */
   fulfillment: { method: FulfillmentMethod; address: string | null };
   status: SpecialOrderStatus;
   confirmation: SpecialOrderConfirmationDto | null;
@@ -154,13 +154,13 @@ export interface SpecialOrderDto {
   updatedAt: string;
 }
 
-/** 201 naujai užklausai, 200 pakartojimui su tuo pačiu clientRequestId. */
+/** 201 for a new request, 200 for a retry with the same clientRequestId. */
 export interface CreateSpecialOrderResponse {
   specialOrder: SpecialOrderDto;
   accessToken: string;
 }
 
-/** Produktas, kurį galima užsakyti specialiu užsakymu (GET /special-orders/config). */
+/** A product that can be ordered as a special order (GET /special-orders/config). */
 export interface SpecialOrderProductDto {
   id: string;
   name: string;
@@ -169,37 +169,37 @@ export interface SpecialOrderProductDto {
   category: string;
   allergens: string[];
   images: PublicProductImageDto[];
-  /** Mažiausias kiekis kiekvienai šio produkto eilutei (variantui). */
+  /** Minimum quantity for each line (variant) of this product. */
   minQuantity: number;
-  /** Bazinės kainos (galutinę kainą nurodo adminas tvirtindamas). */
+  /** Base prices (the admin sets the final price when confirming). */
   variants: { id: string; name: string; priceCents: number }[];
 }
 
-/** GET /special-orders/config. Išjungus: enabled false ir tuščias products. */
+/** GET /special-orders/config. When disabled: enabled false and empty products. */
 export interface SpecialOrderConfigDto {
   enabled: boolean;
   leadTimeDays: number;
   maxDaysAhead: number;
-  /** Anksčiausia leidžiama data „YYYY-MM-DD“ (šiandien Vilniuje + leadTimeDays). */
+  /** Earliest allowed date "YYYY-MM-DD" (today in Vilnius + leadTimeDays). */
   earliestDate: string;
-  /** Vėliausia leidžiama data „YYYY-MM-DD“ (šiandien Vilniuje + maxDaysAhead). */
+  /** Latest allowed date "YYYY-MM-DD" (today in Vilnius + maxDaysAhead). */
   latestDate: string;
   products: SpecialOrderProductDto[];
 }
 
-/** QUANTITY_BELOW_MINIMUM `details.items` eilutė. */
+/** A QUANTITY_BELOW_MINIMUM `details.items` row. */
 export interface SpecialOrderQuantityProblemDto {
   variantId: string;
   requested: number;
   minimum: number;
 }
 
-/** Klaidų kodai (laukas `code` klaidos atsakyme) iš /special-orders ir /admin/special-orders. */
+/** Error codes (the `code` field in the error response) from /special-orders and /admin/special-orders. */
 export const SPECIAL_ORDER_ERROR_CODES = [
-  /** 409: specialūs užsakymai išjungti nustatymuose. */
+  /** 409: special orders are disabled in settings. */
   'SPECIAL_ORDERS_DISABLED',
   /**
-   * 400: produktas archyvuotas, jam išjungti specialūs užsakymai arba variantas neegzistuoja.
+   * 400: the product is archived, special orders are disabled for it, or the variant does not exist.
    * `details.items`: [{ variantId, requested }].
    */
   'PRODUCT_NOT_AVAILABLE',
@@ -209,18 +209,18 @@ export const SPECIAL_ORDER_ERROR_CODES = [
   'DESIRED_DATE_TOO_EARLY',
   /** 400: `details.latestDate`. */
   'DESIRED_DATE_TOO_LATE',
-  /** 409: tas pats clientRequestId jau panaudotas kitam pirkėjui. */
+  /** 409: the same clientRequestId was already used for another customer. */
   'IDEMPOTENCY_CONFLICT',
-  /** 403 / 503: kaip POST /orders. */
+  /** 403 / 503: as in POST /orders. */
   'TURNSTILE_FAILED',
   'TURNSTILE_UNAVAILABLE',
-  /** 403: produkcijoje tik iš web serverio (INTERNAL_API_SECRET). */
+  /** 403: in production only from the web server (INTERNAL_API_SECRET). */
   'FORBIDDEN_CLIENT',
-  /** 429 (antraštė Retry-After). */
+  /** 429 (Retry-After header). */
   'TOO_MANY_REQUESTS',
   /** Admin: 404. */
   'SPECIAL_ORDER_NOT_FOUND',
-  /** Admin: 409, perėjimas negalimas iš dabartinės būsenos (`status`, `requestedStatus`). */
+  /** Admin: 409, the transition is not allowed from the current status (`status`, `requestedStatus`). */
   'INVALID_STATUS_TRANSITION',
 ] as const;
 export type SpecialOrderErrorCode = (typeof SPECIAL_ORDER_ERROR_CODES)[number];
@@ -242,14 +242,14 @@ const optionalCalendarDate = z
   .transform((v) => v || undefined)
   .refine((v) => v === undefined || isCalendarDate(v), 'Netinkama data');
 
-/** Rikiuojama pagal pageidaujamą datą (artimiausios pirmos). */
+/** Sorted by the desired date (nearest first). */
 export const adminSpecialOrderListQuerySchema = z.object({
-  /** Kelios būsenos per kablelį ("requested,confirmed"). Be jo: visos. */
+  /** Several statuses comma-separated ("requested,confirmed"). Without it: all. */
   status: statusListSchema,
-  /** Pageidaujama data nuo / iki (imtinai, „YYYY-MM-DD“). */
+  /** Desired date from / to (inclusive, "YYYY-MM-DD"). */
   desiredFrom: optionalCalendarDate,
   desiredTo: optionalCalendarDate,
-  /** Užklausos numeris, vardas, el. paštas arba telefonas. */
+  /** Request number, name, email or phone. */
   q: z
     .string()
     .trim()
@@ -269,7 +269,7 @@ export interface AdminSpecialOrderListItemDto {
   desiredDate: string;
   items: { productName: string; variantName: string; quantity: number }[];
   estimatedTotalCents: number;
-  /** Galutinė suma (null, kol nepatvirtinta). */
+  /** Final total (null until confirmed). */
   totalCents: number | null;
   status: SpecialOrderStatus;
 }
@@ -279,11 +279,11 @@ export interface AdminSpecialOrderListResponse {
   total: number;
   page: number;
   pageSize: number;
-  /** Kiekiai pagal būseną su datų ir paieškos filtrais, bet be būsenos filtro (skirtukams). */
+  /** Counts per status with the date and search filters, but without the status filter (for tabs). */
   counts: Record<SpecialOrderStatus, number> & { all: number };
 }
 
-/** GET /admin/special-orders/stats: navigacijos ženkleliui. */
+/** GET /admin/special-orders/stats: for the navigation badge. */
 export interface AdminSpecialOrderStatsDto {
   requested: number;
 }
@@ -291,9 +291,9 @@ export interface AdminSpecialOrderStatsDto {
 export interface SpecialOrderStatusHistoryEntryDto {
   status: SpecialOrderStatus;
   at: string;
-  /** null: pirkėjo pateikta užklausa. */
+  /** null: a request submitted by the customer. */
   adminId: string | null;
-  /** null, kai pateikė pirkėjas arba adminas ištrintas. */
+  /** null when submitted by the customer or the admin was deleted. */
   adminEmail: string | null;
 }
 

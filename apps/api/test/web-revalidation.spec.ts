@@ -14,7 +14,7 @@ import {
 } from './helpers';
 import { fetchWebRevalidate } from '../src/web-revalidation/web-revalidation.client';
 
-describe('Web talpyklos revalidacija po admin pakeitimų', () => {
+describe('Web cache revalidation after admin changes', () => {
   let ctx: TestContext;
   let token: string;
   let cake: ProductFixture;
@@ -39,7 +39,7 @@ describe('Web talpyklos revalidacija po admin pakeitimų', () => {
     ctx.webRevalidate.impl = async () => {};
   });
 
-  it('lango sukūrimas, redagavimas ir atidarymas: sale-windows su WEB_URL ir paslaptimi', async () => {
+  it('window creation, editing and opening: sale-windows with WEB_URL and the secret', async () => {
     const created = await auth(
       http()
         .post('/admin/sale-windows')
@@ -63,7 +63,7 @@ describe('Web talpyklos revalidacija po admin pakeitimų', () => {
     });
   });
 
-  it('skaitymas (GET) ir nepavykęs pakeitimas talpyklos nevalo', async () => {
+  it('reading (GET) and a failed change do not clear the cache', async () => {
     expect((await auth(http().get('/admin/sale-windows'))).status).toBe(200);
     expect((await auth(http().get('/admin/products'))).status).toBe(200);
     const invalid = await auth(http().post('/admin/sale-windows').send({ title: '' }));
@@ -71,7 +71,7 @@ describe('Web talpyklos revalidacija po admin pakeitimų', () => {
     expect(ctx.webRevalidate.calls).toHaveLength(0);
   });
 
-  it('produktai: sale-windows ir special-order-config', async () => {
+  it('products: sale-windows and special-order-config', async () => {
     const res = await auth(
       http()
         .post('/admin/products')
@@ -85,7 +85,7 @@ describe('Web talpyklos revalidacija po admin pakeitimų', () => {
     expect(tagsCalled()).toEqual([['sale-windows', 'special-order-config']]);
   });
 
-  it('nustatymai: shop-info ir special-order-config', async () => {
+  it('settings: shop-info and special-order-config', async () => {
     const res = await auth(
       http()
         .put('/admin/settings')
@@ -95,7 +95,7 @@ describe('Web talpyklos revalidacija po admin pakeitimų', () => {
     expect(tagsCalled()).toEqual([['shop-info', 'special-order-config']]);
   });
 
-  it('užsakymo atšaukimas grąžina kiekius: sale-windows; būsenos keitimas talpyklos nevalo', async () => {
+  it('order cancellation returns quantities: sale-windows; a status change does not clear the cache', async () => {
     const created = await auth(
       http()
         .post('/admin/sale-windows')
@@ -122,7 +122,7 @@ describe('Web talpyklos revalidacija po admin pakeitimų', () => {
     expect(tagsCalled()).toEqual([['sale-windows']]);
   });
 
-  it('web nepasiekiamas: admin pakeitimas vis tiek pavyksta', async () => {
+  it('web unreachable: the admin change still succeeds', async () => {
     ctx.webRevalidate.impl = async () => {
       throw new Error('connect ECONNREFUSED');
     };
@@ -142,7 +142,7 @@ describe('fetchWebRevalidate', () => {
     global.fetch = realFetch;
   });
 
-  it('POST su žymėmis ir X-Internal-Secret; ne 2xx: klaida', async () => {
+  it('POST with tags and X-Internal-Secret; non-2xx: an error', async () => {
     const calls: [string, RequestInit][] = [];
     global.fetch = (async (url: string, init: RequestInit) => {
       calls.push([url, init]);

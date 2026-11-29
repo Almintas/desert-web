@@ -8,8 +8,8 @@ export interface SaleWindowTiming {
 }
 
 /**
- * Langas atidarytas, kai jis paskelbtas ir dabartinis laikas yra [opensAt, closesAt).
- * Backendas TURI tai tikrinti kiekvieno užsakymo metu; frontendas tik rodo.
+ * A window is open when it is published and the current time is in [opensAt, closesAt).
+ * The backend MUST check this on every order; the frontend only displays it.
  */
 export function isSaleWindowOpen(saleWindow: SaleWindowTiming, now: Date = new Date()): boolean {
   if (saleWindow.status !== 'published') return false;
@@ -30,12 +30,12 @@ export function getSaleWindowPhase(
   return 'closed';
 }
 
-/** Daugiausia atsiėmimo dienų viename lange. */
+/** Maximum number of pickup days in one window. */
 export const PICKUP_DATES_MAX = 7;
 
 /**
- * Pirmoji atsiėmimo diena, ankstesnė už lango uždarymo dieną (Vilniaus kalendorius), arba
- * null. Atsiimti galima tik tą dieną, kai langas užsidaro, arba vėliau.
+ * The first pickup day earlier than the window's closing day (Vilnius calendar), or
+ * null. Pickup is only allowed on the day the window closes or later.
  */
 export function pickupDateBeforeClose(
   pickupDates: readonly string[],

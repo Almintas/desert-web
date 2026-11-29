@@ -1,28 +1,28 @@
 /**
- * Cloudinary nuotraukų „našlaičių“ valymas (skriptas images:cleanup). Našlaitis: failas
- * produktų kataloge, kurio nenaudoja joks produktas (aktyvus ar archyvuotas) ir kuris
- * senesnis už apsaugos laikotarpį. Tokie lieka, kai įkėlimas nutrūksta arba forma
- * uždaroma neprisegus nuotraukos.
+ * Cleanup of "orphan" Cloudinary images (the images:cleanup script). An orphan: a file
+ * in the products folder that no product (active or archived) uses and that is
+ * older than the grace period. These are left when an upload is interrupted or the form
+ * is closed without attaching the image.
  *
- * Visa logika čia priklauso tik nuo sąsajų (CloudinaryAdminClient, ProductImageReferences),
- * todėl testuojama be tikro Cloudinary.
+ * All the logic here depends only on interfaces (CloudinaryAdminClient, ProductImageReferences),
+ * so it is tested without a real Cloudinary.
  */
 import type { Model } from 'mongoose';
 import { z } from 'zod';
 import type { Product } from '../products/product.schema';
 
-/** Visi parduotuvės katalogai yra po šia šaknimi (žr. CLOUDINARY_FOLDER env.ts). */
+/** All of the shop's folders are under this root (see CLOUDINARY_FOLDER in env.ts). */
 export const SAFE_FOLDER_ROOT = 'desert-web/';
 export const DEFAULT_GRACE_HOURS = 24;
 export const MIN_GRACE_HOURS = 1;
-/** Cloudinary Admin API riba vienam delete_resources kvietimui. */
+/** Cloudinary Admin API limit for one delete_resources call. */
 export const DELETE_BATCH_SIZE = 100;
 
 const HOUR_MS = 3_600_000;
 
 export interface CloudinaryImage {
   publicId: string;
-  /** ISO data iš Cloudinary (`created_at`). */
+  /** ISO date from Cloudinary (`created_at`). */
   createdAt: string;
   bytes: number;
 }
@@ -32,32 +32,32 @@ export interface CloudinaryImagePage {
   nextCursor?: string;
 }
 
-/** Cloudinary rezultatas kiekvienam publicId: `deleted`, `not_found` arba kita klaida. */
+/** Cloudinary result for each publicId: `deleted`, `not_found` or another error. */
 export type CloudinaryDeleteResult = Record<string, string>;
 
-/** Admin API veiksmai, kurių reikia valymui (įgyvendina CloudinaryService). */
+/** Admin API actions needed for the cleanup (implemented by CloudinaryService). */
 export interface CloudinaryAdminClient {
-  /** Vienas `resources` puslapis: resource_type image, type upload, su nurodytu prefiksu. */
+  /** One `resources` page: resource_type image, type upload, with the given prefix. */
   listImages(prefix: string, nextCursor?: string): Promise<CloudinaryImagePage>;
-  /** Vienas `delete_resources` kvietimas (iki DELETE_BATCH_SIZE publicId). */
+  /** One `delete_resources` call (up to DELETE_BATCH_SIZE publicIds). */
   deleteImages(publicIds: string[]): Promise<CloudinaryDeleteResult>;
 }
 
-/** Kokias nuotraukas naudoja produktai (įgyvendina mongoImageReferences). */
+/** Which images the products use (implemented by mongoImageReferences). */
 export interface ProductImageReferences {
-  /** Visi publicId iš visų produktų, ir aktyvių, ir archyvuotų. */
+  /** All publicIds from all products, both active and archived. */
   allReferenced(): Promise<Set<string>>;
-  /** Kiek produktų turi bent vieną nuotrauką (nepriklausoma patikra). */
+  /** How many products have at least one image (an independent check). */
   countProductsWithImages(): Promise<number>;
-  /** Kurie iš nurodytų publicId naudojami dabar (tikrinama prieš kiekvieną trynimo partiją). */
+  /** Which of the given publicIds are in use now (checked before each delete batch). */
   referencedAmong(publicIds: string[]): Promise<Set<string>>;
 }
 
 export class CleanupSafetyError extends Error {}
 
 /**
- * Katalogo prefiksas su gale „/“ (kad `.../products` neapimtų `.../products-old`).
- * Meta klaidą, jei katalogas tuščias arba ne po `desert-web/`.
+ * The folder prefix with a trailing "/" (so that `.../products` does not include `.../products-old`).
+ * Throws if the folder is empty or not under `desert-web/`.
  */
 export function folderPrefix(folder: string): string {
   const trimmed = folder.trim().replace(/\/+$/, '');
@@ -80,7 +80,7 @@ const graceHoursSchema = z.coerce
   .int('--older-than-hours must be a whole number')
   .min(MIN_GRACE_HOURS, `--older-than-hours must be at least ${MIN_GRACE_HOURS}`);
 
-/** `--older-than-hours` reikšmė; be jos DEFAULT_GRACE_HOURS. */
+/** The `--older-than-hours` value; without it DEFAULT_GRACE_HOURS. */
 export function parseOlderThanHours(raw: string | undefined): number {
   if (raw === undefined) return DEFAULT_GRACE_HOURS;
   const parsed = graceHoursSchema.safeParse(raw.trim() === '' ? Number.NaN : raw);
@@ -91,15 +91,15 @@ export function parseOlderThanHours(raw: string | undefined): number {
 export interface OrphanSelection {
   orphans: CloudinaryImage[];
   referenced: number;
-  /** Naujesni už apsaugos laikotarpį (arba be tinkamos datos): gal įkeliami dabar. */
+  /** Newer than the grace period (or without a valid date): may be uploading right now. */
   tooNew: number;
-  /** Ne šiame kataloge (Cloudinary prefikso paieška taip neturėtų grąžinti; neliečiam). */
+  /** Not in this folder (the Cloudinary prefix search should not return these; left alone). */
   outsideFolder: number;
 }
 
 /**
- * Gryna našlaičių atranka. Našlaitis: kataloge, nenaudojamas ir sukurtas griežtai anksčiau
- * nei `now - olderThanHours`. Abejotini atvejai (bloga data, kitas katalogas) paliekami.
+ * Pure orphan selection. An orphan: in the folder, unused and created strictly earlier
+ * than `now - olderThanHours`. Doubtful cases (a bad date, another folder) are left alone.
  */
 export function selectOrphans(input: {
   images: readonly CloudinaryImage[];
@@ -129,8 +129,8 @@ export function selectOrphans(input: {
 }
 
 /**
- * Jei DB grąžino nulį naudojamų nuotraukų, nors produktų su nuotraukomis yra, užklausa ar
- * ryšys sugedę: tęsiant būtų ištrinta viskas.
+ * If the DB returned zero used images although there are products with images, the query or
+ * the connection is broken: continuing would delete everything.
  */
 export function assertReferencesLoaded(referencedCount: number, productsWithImages: number): void {
   if (referencedCount === 0 && productsWithImages > 0) {
@@ -141,7 +141,7 @@ export function assertReferencesLoaded(referencedCount: number, productsWithImag
   }
 }
 
-/** Visi katalogo failai (Cloudinary puslapiavimas per next_cursor). */
+/** All files in the folder (Cloudinary pagination via next_cursor). */
 export async function listAllImages(
   client: CloudinaryAdminClient,
   prefix: string,
@@ -181,16 +181,16 @@ export interface CleanupOptions {
 export interface CleanupReport {
   scanned: number;
   selection: OrphanSelection;
-  /** Ištrinti (įskaitant `not_found`: jų jau nebuvo). Dry run: 0. */
+  /** Deleted (including `not_found`: they were already gone). Dry run: 0. */
   deleted: number;
-  /** Paskutinę akimirką prisegti prie produkto: neištrinti. */
+  /** Attached to a product at the last moment: not deleted. */
   skippedNowReferenced: number;
   failed: string[];
 }
 
 /**
- * Pilnas valymas. Dry run (numatyta) tik išvardija našlaičius; su `apply` trina partijomis
- * po DELETE_BATCH_SIZE, klaidas užrašo ir tęsia (jos grąžinamos `failed`).
+ * Full cleanup. A dry run (the default) only lists the orphans; with `apply` it deletes in batches
+ * of DELETE_BATCH_SIZE, logs errors and continues (they are returned in `failed`).
  */
 export async function runImageCleanup(
   client: CloudinaryAdminClient,
@@ -247,7 +247,7 @@ export async function runImageCleanup(
       .slice(b * DELETE_BATCH_SIZE, (b + 1) * DELETE_BATCH_SIZE)
       .map((o) => o.publicId);
     try {
-      // Nuotrauka galėjo būti prisegta po pirmo DB skaitymo (pvz., ilgai atidaryta forma).
+      // The image may have been attached after the first DB read (e.g. a form left open for a long time).
       const nowReferenced = await references.referencedAmong(ids);
       if (nowReferenced.size > 0) {
         report.skippedNowReferenced += nowReferenced.size;
@@ -280,7 +280,7 @@ export async function runImageCleanup(
   return report;
 }
 
-/** ProductImageReferences per Mongoose: be isActive filtro, nes archyvuoti produktai savo nuotraukų neatsisako. */
+/** ProductImageReferences via Mongoose: no isActive filter, because archived products keep their images. */
 export function mongoImageReferences(productModel: Model<Product>): ProductImageReferences {
   const distinctIds = async (filter: Record<string, unknown>) =>
     (await productModel.distinct('images.publicId', filter).exec()).filter(
@@ -291,7 +291,7 @@ export function mongoImageReferences(productModel: Model<Product>): ProductImage
     countProductsWithImages: () =>
       productModel.countDocuments({ 'images.0': { $exists: true } }).exec(),
     referencedAmong: async (publicIds) => {
-      // distinct grąžina visus atitikusių produktų publicId, todėl susiaurinam iki prašytų.
+      // distinct returns all publicIds of the matched products, so we narrow it down to the requested ones.
       const wanted = new Set(publicIds);
       const found = await distinctIds({ 'images.publicId': { $in: publicIds } });
       return new Set(found.filter((id) => wanted.has(id)));

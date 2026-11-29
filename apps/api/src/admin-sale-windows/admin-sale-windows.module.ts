@@ -8,9 +8,9 @@ import { AdminSaleWindowsService } from './admin-sale-windows.service';
 
 @Module({
   imports: [
-    ProductsModule, // Product modelis
-    SaleWindowsModule, // SaleWindow modelis
-    OrdersModule, // Order modelis
+    ProductsModule, // Product model
+    SaleWindowsModule, // SaleWindow model
+    OrdersModule, // Order model
     AdminAuthModule,
   ],
   controllers: [AdminSaleWindowsController],

@@ -21,14 +21,14 @@ export interface CloudinarySettings {
   folder: string;
 }
 
-/** Pasirašomi įkėlimo parametrai, be timestamp. Klientas jų pakeisti negali. */
+/** Signed upload parameters, without timestamp. The client cannot change them. */
 export const UPLOAD_ALLOWED_FORMATS = PRODUCT_IMAGE_FORMATS.join(',');
 export const UPLOAD_TRANSFORMATION = `c_limit,h_${PRODUCT_IMAGE_MAX_DIMENSION},w_${PRODUCT_IMAGE_MAX_DIMENSION}`;
 
 /**
- * Plonas sluoksnis virš Cloudinary SDK. Globalios SDK konfigūracijos nenaudojam:
- * prisijungimo duomenys perduodami kiekvienam kvietimui. Paslaptis ir pilni parašai
- * niekada nerašomi į logus.
+ * A thin layer over the Cloudinary SDK. We do not use the global SDK configuration:
+ * the credentials are passed to every call. The secret and full signatures
+ * are never written to the logs.
  */
 @Injectable()
 export class CloudinaryService implements CloudinaryAdminClient {
@@ -44,7 +44,7 @@ export class CloudinaryService implements CloudinaryAdminClient {
       cloudName && apiKey && apiSecret ? { cloudName, apiKey, apiSecret, folder } : null;
   }
 
-  /** Nustatymai arba 503 IMAGES_NOT_CONFIGURED (produkcijoje API be jų nepasileidžia). */
+  /** The settings, or 503 IMAGES_NOT_CONFIGURED (in production the API does not start without them). */
   require(): CloudinarySettings {
     if (!this.settings) {
       throw new ServiceUnavailableException({
@@ -57,7 +57,7 @@ export class CloudinaryService implements CloudinaryAdminClient {
     return this.settings;
   }
 
-  /** Pasirašyti tiesioginio įkėlimo (naršyklė → Cloudinary) parametrai. */
+  /** Signed parameters for a direct upload (browser → Cloudinary). */
   signUpload(now: Date = new Date()): ProductImageUploadSignatureDto {
     const s = this.require();
     const timestamp = Math.floor(now.getTime() / 1000);
@@ -89,8 +89,8 @@ export class CloudinaryService implements CloudinaryAdminClient {
   }
 
   /**
-   * Ištrina nuotrauką iš Cloudinary. Geriausiomis pastangomis: klaida tik užrašoma į logą
-   * (DB jau atnaujinta, o likusi nuotrauka Cloudinary nieko nesugadina).
+   * Deletes an image from Cloudinary. Best effort: an error is only logged
+   * (the DB is already updated, and a leftover image in Cloudinary breaks nothing).
    */
   async destroyBestEffort(publicId: string): Promise<void> {
     const s = this.settings;
@@ -108,7 +108,7 @@ export class CloudinaryService implements CloudinaryAdminClient {
     }
   }
 
-  /** Admin API `resources`: vienas įkeltų nuotraukų puslapis (iki 500) su nurodytu prefiksu. */
+  /** Admin API `resources`: one page of uploaded images (up to 500) with the given prefix. */
   async listImages(prefix: string, nextCursor?: string): Promise<CloudinaryImagePage> {
     const response = (await cloudinary.api.resources({
       resource_type: 'image',
@@ -131,7 +131,7 @@ export class CloudinaryService implements CloudinaryAdminClient {
     };
   }
 
-  /** Admin API `delete_resources` (iki 100 publicId vienu kvietimu). */
+  /** Admin API `delete_resources` (up to 100 publicIds per call). */
   async deleteImages(publicIds: string[]): Promise<CloudinaryDeleteResult> {
     const response = (await cloudinary.api.delete_resources(publicIds, {
       resource_type: 'image',
@@ -143,7 +143,7 @@ export class CloudinaryService implements CloudinaryAdminClient {
   }
 }
 
-/** SDK tipai neaprašo prisijungimo duomenų kvietimo parinktyse, bet SDK juos priima. */
+/** The SDK types do not describe credentials in the call options, but the SDK accepts them. */
 function credentials(s: CloudinarySettings) {
   return { cloud_name: s.cloudName, api_key: s.apiKey, api_secret: s.apiSecret };
 }

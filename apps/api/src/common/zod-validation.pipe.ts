@@ -2,8 +2,8 @@ import { BadRequestException, type PipeTransform } from '@nestjs/common';
 import type { z, ZodType } from 'zod';
 
 /**
- * Validuoja request body / query su Zod schema iš @desert-web/shared.
- * Naudojimas: @Body(new ZodValidationPipe(createOrderInputSchema)) body: CreateOrderInput
+ * Validates the request body / query with a Zod schema from @desert-web/shared.
+ * Usage: @Body(new ZodValidationPipe(createOrderInputSchema)) body: CreateOrderInput
  */
 export class ZodValidationPipe<T extends ZodType> implements PipeTransform<unknown, z.output<T>> {
   constructor(private readonly schema: T) {}

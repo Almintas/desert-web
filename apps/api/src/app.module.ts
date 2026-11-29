@@ -30,7 +30,7 @@ import { WebRevalidationModule } from './web-revalidation/web-revalidation.modul
       useFactory: (config: ConfigService<Env, true>) => ({
         uri: config.get('MONGODB_URI', { infer: true }),
         dbName: config.get('MONGODB_DB_NAME', { infer: true }),
-        // Indeksai kuriami automatiškai tik vystant; produkcijoje juos kuriam sąmoningai.
+        // Indexes are created automatically only in development; in production we create them deliberately.
         autoIndex: config.get('NODE_ENV', { infer: true }) !== 'production',
       }),
     }),

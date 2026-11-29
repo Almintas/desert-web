@@ -12,14 +12,14 @@ import { OrdersService } from './orders.service';
 @Module({
   imports: [
     MongooseModule.forFeature([{ name: Order.name, schema: OrderSchema }]),
-    ProductsModule, // eksportuoja Product modelį
-    SaleWindowsModule, // eksportuoja SaleWindow modelį
+    ProductsModule, // exports the Product model
+    SaleWindowsModule, // exports the SaleWindow model
     CountersModule,
     TurnstileModule,
     NotificationsModule,
   ],
   controllers: [OrdersController],
   providers: [OrdersService],
-  exports: [MongooseModule], // Order modelis (admin langų valdymui)
+  exports: [MongooseModule], // Order model (for admin window management)
 })
 export class OrdersModule {}

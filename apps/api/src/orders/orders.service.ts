@@ -35,11 +35,11 @@ import { TurnstileService } from '../turnstile/turnstile.service';
 import { Order, type OrderItem } from './order.schema';
 import { toOrderAccessDto, toOrderDto } from './orders.mapper';
 
-/** Užsakymo eilutė, suporuota su lango preke. */
+/** An order line matched with the window item. */
 interface OrderLine {
   variantId: string;
   quantity: number;
-  /** Kiek vienetų supakuoti kaip dovaną (schema jau užtikrino 0..quantity). */
+  /** How many units to gift-wrap (the schema has already ensured 0..quantity). */
   giftWrapQuantity: number;
   windowItem: SaleWindowItem;
 }
@@ -56,8 +56,8 @@ function orderError(
 }
 
 /**
- * Prekių klaida su `details.items` (kurios eilutės ir kiek dar leidžiama). Pirmos eilutės
- * `variantId` paliekamas ir viršutiniame lygyje (suderinamumui su ankstesniais klientais).
+ * An item error with `details.items` (which lines and how many are still allowed). The first line's
+ * `variantId` is also kept at the top level (for compatibility with older clients).
  */
 function itemError(
   Exception: new (body: object) => Error,
@@ -75,14 +75,14 @@ function itemError(
 
 const PAYMENT_METHOD: PaymentMethod = 'on_pickup';
 
-/** Užsakymo sumos iš eilučių kopijų: prekės + dovanų pakavimas. */
+/** Order totals from the line copies: items + gift wrapping. */
 function sumTotals(items: OrderItem[]) {
   const itemsTotalCents = items.reduce((sum, i) => sum + i.lineTotalCents, 0);
   const giftWrapTotalCents = items.reduce((sum, i) => sum + (i.giftWrapTotalCents ?? 0), 0);
   return { itemsTotalCents, giftWrapTotalCents, totalCents: itemsTotalCents + giftWrapTotalCents };
 }
 
-/** Rezultatas su požymiu, ar užsakymas sukurtas dabar (201), ar rastas pagal clientRequestId (200). */
+/** A result with a flag saying whether the order was created now (201) or found by clientRequestId (200). */
 export interface CreateOrderResult {
   response: CreateOrderResponse;
   created: boolean;
@@ -104,27 +104,27 @@ export class OrdersService {
   ) {}
 
   /**
-   * Sukuria užsakymą atidarytame pardavimo lange.
+   * Creates an order in an open sale window.
    *
-   * Viskas vyksta vienoje transakcijoje: lango tikrinimas, kiekių rezervavimas (vienas
-   * atominis updateOne su sąlyga quantityAvailable >= kiekis) ir užsakymo įrašas.
-   * Kiekvienas užsakymas rašo į tą patį lango dokumentą, todėl lygiagretūs užsakymai
-   * tame pačiame lange gauna WriteConflict ir driveris transakciją pakartoja. Taip
-   * kiekiai visada skaičiuojami nuo naujausių duomenų. Pirkėjas gali pirkti kiek nori:
-   * riboja tik lango likutis.
+   * Everything happens in one transaction: the window check, the quantity reservation (a single
+   * atomic updateOne with the condition quantityAvailable >= quantity) and the order write.
+   * Every order writes to the same window document, so concurrent orders
+   * in the same window get a WriteConflict and the driver retries the transaction. This way
+   * quantities are always computed from the latest data. The customer can buy as many as they want:
+   * only the window's remaining stock limits it.
    */
   async create(
     input: CreateOrderInput,
     context: { clientIp?: string } = {},
   ): Promise<CreateOrderResult> {
-    // Pakartojimas jau sukurto užsakymo (tas pats clientRequestId, langas ir el. paštas)
-    // grąžinamas be Turnstile: pirkėjas, kuriam dingo atsakymas, neturi gauti klaidos.
+    // A retry of an already created order (same clientRequestId, window and email)
+    // is returned without Turnstile: a customer whose response got lost must not get an error.
     const replay = await this.findByClientRequestId(input);
     if (replay) return replay;
 
-    // Tik naujam užsakymui: tokenas tikrinamas PRIEŠ transakciją, todėl nepavykus
-    // niekas nerezervuojama. idempotency_key = clientRequestId, kad lygiagretus to paties
-    // pateikimo dublikatas (dvigubas paspaudimas) negautų timeout-or-duplicate.
+    // Only for a new order: the token is checked BEFORE the transaction, so on failure
+    // nothing is reserved. idempotency_key = clientRequestId, so that a concurrent duplicate of the same
+    // submission (a double click) does not get timeout-or-duplicate.
     await this.turnstile.verify(input.turnstileToken, {
       remoteIp: context.clientIp,
       idempotencyKey: input.clientRequestId,
@@ -132,14 +132,14 @@ export class OrdersService {
 
     try {
       const { order, ...result } = await this.createOnce(input);
-      // Tik naujam užsakymui ir tik po commit'o: transakcija galėjo būti kartojama, bet
-      // createOnce grąžina paskutinio (sėkmingo) bandymo rezultatą. Laiškai siunčiami fone.
+      // Only for a new order and only after the commit: the transaction may have been retried, but
+      // createOnce returns the result of the last (successful) attempt. Emails are sent in the background.
       if (result.created && order) this.notifications.orderCreated(order);
       return result;
     } catch (error) {
-      // Lygiagretus dublikatas, kurio transakcija commit'ino tarp mūsų patikrinimo ir įrašo.
-      // Paprastai tai baigiasi WriteConflict ir driverio pakartojimu (tada transakcijos
-      // pradžioje dublikatą jau randam), bet E11000 atveju grąžinam esamą užsakymą čia.
+      // A concurrent duplicate whose transaction committed between our check and our write.
+      // Usually this ends in a WriteConflict and a driver retry (then we already find the duplicate
+      // at the start of the transaction), but in the E11000 case we return the existing order here.
       if (isDuplicateKeyError(error)) {
         const existing = await this.findByClientRequestId(input);
         if (existing) return existing;
@@ -149,13 +149,13 @@ export class OrdersService {
   }
 
   /**
-   * Viskas vyksta vienoje transakcijoje: idempotencijos patikrinimas, lango tikrinimas,
-   * kiekių rezervavimas (vienas atominis updateOne su sąlyga quantityAvailable >= kiekis)
-   * ir užsakymo įrašas. Kiekvienas užsakymas rašo į tą patį lango dokumentą, todėl
-   * lygiagretūs užsakymai tame pačiame lange gauna WriteConflict ir driveris transakciją
-   * pakartoja. Taip kiekiai ir clientRequestId patikrinimas visada
-   * remiasi naujausiais duomenimis: pakartotas dublikatas randa jau sukurtą užsakymą ir
-   * kiekio antrą kartą nerezervuoja.
+   * Everything happens in one transaction: the idempotency check, the window check,
+   * the quantity reservation (a single atomic updateOne with the condition quantityAvailable >= quantity)
+   * and the order write. Every order writes to the same window document, so
+   * concurrent orders in the same window get a WriteConflict and the driver retries the
+   * transaction. This way the quantities and the clientRequestId check are always
+   * based on the latest data: a retried duplicate finds the already created order and
+   * does not reserve the quantity a second time.
    */
   private async createOnce(
     input: CreateOrderInput,
@@ -166,11 +166,11 @@ export class OrdersService {
 
     return this.connection.transaction(
       async (session): Promise<CreateOrderResult & { order?: Order }> => {
-        // Pirmiausia idempotencija: pakartojimas grąžina užsakymą net jei langas jau uždarytas.
+        // Idempotency first: a retry returns the order even if the window is already closed.
         const existing = await this.findByClientRequestId(input, session);
         if (existing) return existing;
 
-        // Laikas imamas kiekvieno bandymo metu (transakcija gali būti kartojama).
+        // The time is taken at each attempt (the transaction may be retried).
         const now = new Date();
 
         const saleWindow = await this.saleWindowModel
@@ -244,9 +244,9 @@ export class OrdersService {
   }
 
   /**
-   * Jau sukurtas užsakymas su tuo pačiu clientRequestId. Grąžinamas tik tam pačiam langui ir
-   * tam pačiam pirkėjui (el. paštas): ID nėra slaptas raktas, todėl svetimam užklausos
-   * pakartojimui užsakymo (ir accessToken) neatiduodam.
+   * An already created order with the same clientRequestId. Returned only for the same window and
+   * the same customer (email): the ID is not a secret key, so for someone else's request
+   * retry we do not hand out the order (and the accessToken).
    */
   private async findByClientRequestId(
     input: CreateOrderInput,
@@ -273,7 +273,7 @@ export class OrdersService {
     };
   }
 
-  /** Pirkėjo užsakymo peržiūra pagal slaptą nuorodą (su lango pavadinimu). */
+  /** The customer's order view by the secret link (with the window title). */
   async findByAccessToken(accessToken: string): Promise<OrderAccessDto> {
     const notFound = new NotFoundException('Užsakymas nerastas');
     if (!ACCESS_TOKEN_PATTERN.test(accessToken)) throw notFound;
@@ -288,8 +288,8 @@ export class OrdersService {
   }
 
   /**
-   * Atsiėmimo diena iš lango: viena diena nustatoma automatiškai, kelių atveju pirkėjas turi
-   * pasirinkti vieną iš jų. Seni langai be dienų: be datos (pirkėjo pateikta diena netinka).
+   * Pickup day from the window: a single day is set automatically, with several the customer must
+   * pick one of them. Old windows without days: no date (a day submitted by the customer is not valid).
    */
   private resolvePickupDate(
     saleWindow: SaleWindow,
@@ -348,9 +348,9 @@ export class OrdersService {
   }
 
   /**
-   * Dovanų pakavimas: lange įjungtas ir prekė jį leidžia. Kainos kopija imama iš to paties
-   * transakcijos momentinio lango vaizdo; lygiagretus admino lango PUT rašo tą patį dokumentą,
-   * todėl viena transakcija gauna WriteConflict ir kartojama su naujausiais duomenimis.
+   * Gift wrapping: enabled in the window and the item allows it. The price copy is taken from the same
+   * transaction snapshot of the window; a concurrent admin window PUT writes the same document,
+   * so one transaction gets a WriteConflict and is retried with the latest data.
    */
   private assertGiftWrapAvailable(saleWindow: SaleWindow, lines: OrderLine[]): void {
     const enabled = giftWrapOf(saleWindow).enabled;
@@ -368,7 +368,7 @@ export class OrdersService {
     );
   }
 
-  /** Aiški klaida pirkėjui, kurių prekių nebeužtenka (pagal transakcijos momentinį vaizdą). */
+  /** A clear error for the customer saying which items are no longer in stock (per the transaction snapshot). */
   private assertStock(lines: OrderLine[]): void {
     const short = lines
       .filter((l) => l.windowItem.quantityAvailable < l.quantity)
@@ -392,7 +392,7 @@ export class OrdersService {
     }
   }
 
-  /** `giftWrapPriceCents`: lango pakavimo kaina užsakymo metu (kopija į eilutes). */
+  /** `giftWrapPriceCents`: the window's wrapping price at the time of the order (copied to the lines). */
   private async buildItemSnapshots(
     lines: OrderLine[],
     giftWrapPriceCents: number,
@@ -428,7 +428,7 @@ export class OrdersService {
         variantId: variant._id,
         productName: product.name,
         variantName: variant.name,
-        unitPriceCents: line.windowItem.priceCents, // lango kaina, ne bazinė
+        unitPriceCents: line.windowItem.priceCents, // window price, not the base price
         quantity: line.quantity,
         lineTotalCents: line.windowItem.priceCents * line.quantity,
         giftWrapQuantity: line.giftWrapQuantity,
@@ -439,8 +439,8 @@ export class OrdersService {
   }
 
   /**
-   * Vienas atominis updateOne: langas vis dar atidarytas ir kiekvienos prekės
-   * quantityAvailable >= kiekis. Jei bent viena sąlyga netenkinama, nieko nekeičiama.
+   * A single atomic updateOne: the window is still open and every item's
+   * quantityAvailable >= quantity. If at least one condition is not met, nothing changes.
    */
   private async reserveStock(
     saleWindowId: Types.ObjectId,
@@ -477,8 +477,8 @@ export class OrdersService {
       .exec();
 
     if (result.modifiedCount !== 1) {
-      // Neturėtų nutikti po assertStock, bet tai paskutinė apsauga nuo perpardavimo.
-      // Kad klientas žinotų, ką pakeisti, perskaitom dabartinius kiekius.
+      // Should not happen after assertStock, but this is the last protection against overselling.
+      // So the client knows what to change, we read the current quantities.
       const fresh = await this.saleWindowModel
         .findById(saleWindowId, { items: 1 })
         .session(session)

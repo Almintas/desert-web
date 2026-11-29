@@ -5,12 +5,12 @@ import type { Env } from '../config/env';
 import { WEB_REVALIDATE_CLIENT, type WebRevalidateClient } from './web-revalidation.client';
 
 /**
- * Po admin pakeitimų praneša web svetainei, kad išvalytų talpyklą (langai, prekės,
- * nustatymai), ir pirkėjai naujus duomenis matytų iškart, o ne po 15–60 s.
+ * After admin changes tells the web site to clear its cache (windows, items,
+ * settings), so customers see the new data immediately rather than after 15–60 s.
  *
- * Niekada nemeta klaidos: be WEB_URL ar INTERNAL_API_SECRET nieko nedaro, o web klaida ar
- * neatsakymas (ilgiausiai WEB_REVALIDATE_TIMEOUT_MS) tik įrašomas į logą. Svetainė tada
- * atsinaujina pati, kai baigiasi talpinimo laikas.
+ * Never throws: without WEB_URL or INTERNAL_API_SECRET it does nothing, and a web error or
+ * no response (at most WEB_REVALIDATE_TIMEOUT_MS) is only logged. The site then
+ * refreshes on its own when the cache time runs out.
  */
 @Injectable()
 export class WebRevalidationService {

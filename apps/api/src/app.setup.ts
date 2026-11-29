@@ -4,10 +4,10 @@ import { clientIpMiddleware } from './common/client-ip';
 import type { Env } from './config/env';
 
 /**
- * Bendri aplikacijos nustatymai (main.ts ir testai).
- * `trust proxy 1`: req.ip yra paskutinis X-Forwarded-For šuolis (vystymui ir testams).
- * Railway produkcijoje kliento IP imamas iš X-Real-IP (TRUST_X_REAL_IP, žr. client-ip.ts).
- * Kiekviena užklausa gauna req.clientIp: pagal jį ribojami prisijungimai ir užsakymai.
+ * Shared application settings (main.ts and tests).
+ * `trust proxy 1`: req.ip is the last X-Forwarded-For hop (for development and tests).
+ * In Railway production the client IP is taken from X-Real-IP (TRUST_X_REAL_IP, see client-ip.ts).
+ * Every request gets req.clientIp: logins and orders are rate-limited by it.
  */
 export function configureApp(app: NestExpressApplication): void {
   app.set('trust proxy', 1);

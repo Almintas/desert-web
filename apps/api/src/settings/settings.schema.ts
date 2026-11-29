@@ -1,7 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import type { HydratedDocument } from 'mongoose';
 
-/** Vienintelio nustatymų dokumento ID. */
+/** ID of the single settings document. */
 export const GLOBAL_SETTINGS_ID = 'global';
 
 @Schema({ _id: false })
@@ -20,9 +20,9 @@ export const SpecialOrderSettingsFieldsSchema = SchemaFactory.createForClass(
 );
 
 /**
- * Parduotuvės informacija. Laukai be numatytųjų reikšmių: kol jų nėra (dokumentas dar
- * neišsaugotas), skaitant naudojamos DEFAULT_SHOP_INFO (žr. SettingsService). Tuščia eilutė
- * yra tikra reikšmė („nerodoma“).
+ * Shop info. Fields without defaults: while they are missing (the document has not been
+ * saved yet), DEFAULT_SHOP_INFO is used when reading (see SettingsService). An empty string
+ * is a real value ("not shown").
  */
 @Schema({ _id: false })
 export class ShopSellerFields {
@@ -59,7 +59,7 @@ export class ShopFields {
 }
 export const ShopFieldsSchema = SchemaFactory.createForClass(ShopFields);
 
-/** Atsiėmimo vieta ir laikas (laisvas tekstas). Kol nėra: defaultPickupInfo (SettingsService). */
+/** Pickup location and time (free text). While missing: defaultPickupInfo (SettingsService). */
 @Schema({ _id: false })
 export class PickupFields {
   @Prop() location?: string;
@@ -68,8 +68,8 @@ export class PickupFields {
 export const PickupFieldsSchema = SchemaFactory.createForClass(PickupFields);
 
 /**
- * Parduotuvės nustatymai: vienas dokumentas `_id: 'global'`. Kuriamas tingiai (pirmą kartą
- * adminui atidarius ar išsaugojus nustatymus); kol jo nėra, galioja numatytosios reikšmės.
+ * Shop settings: a single document `_id: 'global'`. Created lazily (the first time
+ * the admin opens or saves the settings); while it does not exist, the default values apply.
  */
 @Schema({ collection: 'settings', timestamps: true, versionKey: false })
 export class Settings {
@@ -79,11 +79,11 @@ export class Settings {
   @Prop({ type: SpecialOrderSettingsFieldsSchema, default: () => ({}) })
   specialOrders!: SpecialOrderSettingsFields;
 
-  /** Nėra, kol owner parduotuvės informacijos neišsaugojo (galioja DEFAULT_SHOP_INFO). */
+  /** Missing until the owner saves the shop info (DEFAULT_SHOP_INFO applies). */
   @Prop({ type: ShopFieldsSchema })
   shop?: ShopFields;
 
-  /** Nėra, kol owner atsiėmimo informacijos neišsaugojo (galioja defaultPickupInfo). */
+  /** Missing until the owner saves the pickup info (defaultPickupInfo applies). */
   @Prop({ type: PickupFieldsSchema })
   pickup?: PickupFields;
 

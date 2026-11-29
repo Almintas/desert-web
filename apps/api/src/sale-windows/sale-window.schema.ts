@@ -3,8 +3,8 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { type HydratedDocument, Schema as MongooseSchema, Types } from 'mongoose';
 
 /**
- * Atsiėmimo vieta ir laikas bendri visiems langams (nustatymuose). Seni dokumentai dar gali
- * turėti pickupLocation / pickupFrom / pickupTo: jie nebeskaitomi ir nerašomi.
+ * The pickup location and time are shared by all windows (in settings). Old documents may still
+ * have pickupLocation / pickupFrom / pickupTo: they are no longer read or written.
  */
 @Schema({ _id: false })
 export class SaleWindowFulfillment {
@@ -30,17 +30,17 @@ export class SaleWindowItem {
   @Prop({ required: true, min: 0 })
   quantityTotal!: number;
 
-  /** Mažinama atomiškai užsakant (sąlyga quantityAvailable >= kiekis). Niekada < 0. */
+  /** Decreased atomically when ordering (condition quantityAvailable >= quantity). Never < 0. */
   @Prop({ required: true, min: 0 })
   quantityAvailable!: number;
 
-  /** Seni langai šio lauko neturi: tada leidžiama (žr. giftWrapAllowedOf). */
+  /** Old windows do not have this field: then it is allowed (see giftWrapAllowedOf). */
   @Prop({ default: true })
   giftWrapAllowed?: boolean;
 }
 export const SaleWindowItemSchema = SchemaFactory.createForClass(SaleWindowItem);
 
-/** Dovanų pakavimas lange. Kaina centais už vienetą; užsakymai saugo jos kopiją. */
+/** Gift wrapping in the window. Price in cents per unit; orders keep a copy of it. */
 @Schema({ _id: false })
 export class SaleWindowGiftWrap {
   @Prop({ default: false })
@@ -51,15 +51,15 @@ export class SaleWindowGiftWrap {
 }
 export const SaleWindowGiftWrapSchema = SchemaFactory.createForClass(SaleWindowGiftWrap);
 
-/** Seni langai be `giftWrap` skaitomi kaip išjungti. */
+/** Old windows without `giftWrap` are read as disabled. */
 export function giftWrapOf(w: Pick<SaleWindow, 'giftWrap'>): SaleWindowGiftWrap {
   return { enabled: w.giftWrap?.enabled ?? false, priceCents: w.giftWrap?.priceCents ?? 0 };
 }
 
-/** Seni langai be `pickupDates`: tuščias sąrašas. */
+/** Old windows without `pickupDates`: an empty list. */
 export const pickupDatesOf = (w: Pick<SaleWindow, 'pickupDates'>): string[] => w.pickupDates ?? [];
 
-/** Seni langai neturi `giftWrapAllowed`: numatyta reikšmė true. */
+/** Old windows do not have `giftWrapAllowed`: the default value is true. */
 export const giftWrapAllowedOf = (item: Pick<SaleWindowItem, 'giftWrapAllowed'>): boolean =>
   item.giftWrapAllowed !== false;
 
@@ -85,13 +85,13 @@ export class SaleWindow {
   @Prop({ type: [SaleWindowItemSchema], default: [] })
   items!: SaleWindowItem[];
 
-  /** Seni langai šio lauko neturi (žr. giftWrapOf). */
+  /** Old windows do not have this field (see giftWrapOf). */
   @Prop({ type: SaleWindowGiftWrapSchema })
   giftWrap?: SaleWindowGiftWrap;
 
   /**
-   * Atsiėmimo dienos „YYYY-MM-DD“ (Vilniaus kalendorius), surikiuotos. Seni langai šio lauko
-   * neturi (žr. pickupDatesOf). Vieta ir laikas bendri: settings.pickup.
+   * Pickup days "YYYY-MM-DD" (Vilnius calendar), sorted. Old windows do not have this field
+   * (see pickupDatesOf). The location and time are shared: settings.pickup.
    */
   @Prop({ type: [String], default: undefined })
   pickupDates?: string[];

@@ -2,8 +2,8 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import type { HydratedDocument, Types } from 'mongoose';
 
 /**
- * Cloudinary nuotrauka. Kiekviena turi savo _id, kad maršrutuose nereikėtų publicId
- * (jame yra pasvirųjų brūkšnių). Pirmoji masyve yra pagrindinė.
+ * A Cloudinary image. Each has its own _id, so that routes do not need the publicId
+ * (it contains slashes). The first one in the array is the main one.
  */
 @Schema()
 export class ProductImage {
@@ -15,7 +15,7 @@ export class ProductImage {
   @Prop({ required: true })
   version!: number;
 
-  /** Cloudinary secure_url (be transformacijų; pristatymui žr. cloudinaryImageUrl iš shared). */
+  /** Cloudinary secure_url (without transformations; for delivery see cloudinaryImageUrl from shared). */
   @Prop({ required: true })
   url!: string;
 
@@ -90,11 +90,11 @@ export class Product {
   isActive!: boolean;
 
   /**
-   * Tik konfliktui sukelti, ne duomenims. Kiekviena lango kūrimo / redagavimo transakcija
-   * padidina šį lauką visiems lange nurodytiems produktams. Taip lango transakcija ir
-   * produkto PUT transakcija (admin-products) rašo tą patį dokumentą, ir MongoDB vieną iš
-   * jų nutraukia su WriteConflict (be to būtų „write skew“: kiekviena skaito tai, ką
-   * rašo kita, bet nė viena nerašo to, ką skaito kita). Žr. AdminSaleWindowsService.
+   * Only for causing a conflict, not for data. Every window create / edit transaction
+   * increments this field for all products listed in the window. This way the window transaction and
+   * the product PUT transaction (admin-products) write the same document, and MongoDB aborts one of
+   * them with a WriteConflict (otherwise there would be "write skew": each reads what the other
+   * writes, but neither writes what the other reads). See AdminSaleWindowsService.
    */
   @Prop({ default: 0 })
   saleWindowLinkVersion!: number;
@@ -107,8 +107,8 @@ export type ProductDocument = HydratedDocument<Product>;
 export const ProductSchema = SchemaFactory.createForClass(Product);
 
 ProductSchema.index({ isActive: 1, category: 1 });
-// Ta pati Cloudinary nuotrauka negali priklausyti dviem produktams (šalinant vieną būtų
-// ištrinta ir kito nuotrauka). Viename dokumente dublikatus atmeta pridėjimo sąlyga.
+// The same Cloudinary image cannot belong to two products (removing one would also
+// delete the other's image). Within one document duplicates are rejected by the add condition.
 ProductSchema.index(
   { 'images.publicId': 1 },
   { unique: true, partialFilterExpression: { 'images.publicId': { $exists: true } } },

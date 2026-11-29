@@ -4,8 +4,8 @@ import { RateLimitGuard } from './rate-limit.guard';
 import { RATE_LIMIT_NAMES, type RateLimitName } from './rate-limits';
 
 /**
- * Taiko nurodytus ribojimus maršrutui (visi kiti praleidžiami). Guard'as veikia prieš body
- * validaciją ir handlerį, todėl skaičiuojamas kiekvienas bandymas, ir nesėkmingas.
+ * Applies the given limits to the route (all others are skipped). The guard runs before body
+ * validation and the handler, so every attempt counts, failed ones too.
  */
 export function RateLimit(...names: RateLimitName[]) {
   const skipped = RATE_LIMIT_NAMES.filter((n) => !names.includes(n));

@@ -3,8 +3,8 @@ import { normalizeEmail, normalizePhone } from '@desert-web/shared';
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
- * Telefono pradžia be šalies kodo: tik skaitmenys (galima su tarpais / brūkšneliais), kurie
- * prasideda 8, 370 arba +370. Pvz., "8612" → "612", "+370 612" → "612". Kitaip null.
+ * Phone prefix without the country code: digits only (spaces / hyphens allowed) that
+ * start with 8, 370 or +370. E.g. "8612" → "612", "+370 612" → "612". Otherwise null.
  */
 export function localPhonePrefix(q: string): string | null {
   const compact = q.replace(/[\s\-()]/g, '');
@@ -13,10 +13,10 @@ export function localPhonePrefix(q: string): string | null {
 }
 
 /**
- * Admin paieškos sąlygos ($or): dokumento numeris (`numberField`, pvz., orderNumber),
- * pirkėjo vardas, el. paštas (normalizuotas) arba telefonas (normalizuotas). Dokumentai turi
- * `customer.name`, `customer.emailNormalized` ir `customer.phoneNormalized` (užsakymai ir
- * specialūs užsakymai).
+ * Admin search conditions ($or): the document number (`numberField`, e.g. orderNumber),
+ * customer name, email (normalized) or phone (normalized). The documents have
+ * `customer.name`, `customer.emailNormalized` and `customer.phoneNormalized` (orders and
+ * special orders).
  */
 export function customerSearchConditions(q: string, numberField: string): Record<string, RegExp>[] {
   const contains = (s: string) => new RegExp(escapeRegex(s), 'i');
@@ -31,7 +31,7 @@ export function customerSearchConditions(q: string, numberField: string): Record
       { 'customer.phoneNormalized': contains(normalizePhone(q)) },
       { 'customer.phoneNormalized': contains(digits) },
     );
-    // Lietuviškas numeris dalimis: "8612" ar "+370612" randa "+37061234567" (be 8 / 370).
+    // A Lithuanian number in parts: "8612" or "+370612" finds "+37061234567" (without 8 / 370).
     const local = localPhonePrefix(q);
     if (local) {
       conditions.push({ 'customer.phoneNormalized': new RegExp(`^\\+370${local}`) });

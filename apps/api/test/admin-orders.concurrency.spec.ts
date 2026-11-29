@@ -14,7 +14,7 @@ import {
   windowBody,
 } from './helpers';
 
-describe('Admin užsakymų atšaukimas: lygiagretumas', () => {
+describe('Admin order cancellation: concurrency', () => {
   let ctx: TestContext;
   let token: string;
   let product: ProductFixture;
@@ -49,7 +49,7 @@ describe('Admin užsakymų atšaukimas: lygiagretumas', () => {
     return ids;
   }
 
-  /** Po kiekvienų lenktynių: available === total - neatšaukti kiekiai, 0..total. */
+  /** After each race: available === total - non-cancelled quantities, 0..total. */
   async function expectStockConsistent(windowId: string) {
     const w = await ctx.saleWindowModel.findById(windowId).lean().exec();
     const item0 = w!.items[0]!;
@@ -83,10 +83,10 @@ describe('Admin užsakymų atšaukimas: lygiagretumas', () => {
 
   beforeEach(reset);
 
-  it('atšaukimai lenktyniaujant su naujais užsakymais tai pačiai prekei', async () => {
+  it('cancellations racing with new orders for the same item', async () => {
     for (let round = 0; round < 5; round++) {
       if (round > 0) await reset();
-      // Viskas išparduota: nauji užsakymai pavyksta tik iš atšauktų grąžintų kiekių.
+      // Everything is sold out: new orders succeed only from quantities returned by cancellations.
       const w = await openWindow(5);
       const existing = await placeOrders(w.id, 5);
 
@@ -114,22 +114,22 @@ describe('Admin užsakymų atšaukimas: lygiagretumas', () => {
     }
   });
 
-  it('atšaukimas lenktyniaujant su lango PUT, mažinančiu kiekį iki parduoto', async () => {
+  it('cancellation racing with a window PUT that lowers the quantity to the sold amount', async () => {
     for (let round = 0; round < 5; round++) {
       if (round > 0) await reset();
       const w = await openWindow(10);
-      const ids = await placeOrders(w.id, 4); // parduota 4
+      const ids = await placeOrders(w.id, 4); // 4 sold
       const current = (await auth(http().get(`/admin/sale-windows/${w.id}`))).body;
       const body = bodyFrom(current);
-      body.items[0]!.quantityTotal = 4; // lygiai parduota
+      body.items[0]!.quantityTotal = 4; // exactly the sold amount
 
       const [putRes, cancelRes] = await Promise.all([
         auth(http().put(`/admin/sale-windows/${w.id}`).send(body)),
         cancel(ids[0]!),
       ]);
 
-      // Abi tvarkos teisingos: PUT pirmas (4 -> likutis 0, tada +1) arba atšaukimas pirmas
-      // (parduota 3, PUT 4 >= 3 -> likutis 1). Bet kuriuo atveju likutis 1.
+      // Both orders are correct: PUT first (4 -> remaining 0, then +1) or the cancellation first
+      // (3 sold, PUT 4 >= 3 -> remaining 1). Either way the remaining stock is 1.
       expect([putRes.status, cancelRes.status]).toEqual([200, 200]);
       const { item: stored } = await expectStockConsistent(w.id);
       expect(stored).toMatchObject({ quantityTotal: 4, quantityAvailable: 1 });

@@ -1,6 +1,6 @@
 import type { SpecialOrderErrorCode } from '@desert-web/shared';
 
-/** Klaida su `code` (SPECIAL_ORDER_ERROR_CODES) ir papildomais laukais. */
+/** An error with a `code` (SPECIAL_ORDER_ERROR_CODES) and extra fields. */
 export function specialOrderError(
   Exception: new (body: object) => Error,
   code: SpecialOrderErrorCode,

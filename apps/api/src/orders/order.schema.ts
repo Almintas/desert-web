@@ -17,20 +17,20 @@ export class OrderCustomer {
   @Prop({ required: true, trim: true })
   email!: string;
 
-  /** lowercase + trim, naudojama limitui „vienam pirkėjui“. */
+  /** lowercase + trim, used for the "per customer" limit. */
   @Prop({ required: true })
   emailNormalized!: string;
 
   @Prop({ required: true, trim: true })
   phone!: string;
 
-  /** E.164 (+3706...), naudojama limitui „vienam pirkėjui“. */
+  /** E.164 (+3706...), used for the "per customer" limit. */
   @Prop({ required: true })
   phoneNormalized!: string;
 }
 export const OrderCustomerSchema = SchemaFactory.createForClass(OrderCustomer);
 
-/** Produkto pavadinimo ir kainos kopija užsakymo metu. */
+/** A copy of the product name and price at the time of the order. */
 @Schema({ _id: false })
 export class OrderItem {
   @Prop({ type: MongooseSchema.Types.ObjectId, required: true, ref: 'Product' })
@@ -51,15 +51,15 @@ export class OrderItem {
   @Prop({ required: true, min: 1 })
   quantity!: number;
 
-  /** Tik prekės (unitPriceCents × quantity), be dovanų pakavimo. */
+  /** Items only (unitPriceCents × quantity), without gift wrapping. */
   @Prop({ required: true, min: 0 })
   lineTotalCents!: number;
 
-  /** Kiek vienetų supakuoti kaip dovaną. Seni užsakymai šių laukų neturi (= 0). */
+  /** How many units to gift-wrap. Old orders do not have these fields (= 0). */
   @Prop({ min: 0 })
   giftWrapQuantity?: number;
 
-  /** Lango pakavimo kaina už vienetą užsakymo metu (0, kai nepakuojama). */
+  /** The window's wrapping price per unit at the time of the order (0 when not wrapped). */
   @Prop({ min: 0 })
   giftWrapUnitPriceCents?: number;
 
@@ -86,7 +86,7 @@ export class OrderPayment {
   @Prop({ type: String, enum: [...PAYMENT_STATUSES], default: 'unpaid' })
   status!: PaymentStatus;
 
-  /** PaymentMethod ('on_pickup'). Seni užsakymai šio lauko neturi. */
+  /** PaymentMethod ('on_pickup'). Old orders do not have this field. */
   @Prop()
   method?: string;
 
@@ -98,7 +98,7 @@ export class OrderPayment {
 }
 export const OrderPaymentSchema = SchemaFactory.createForClass(OrderPayment);
 
-/** Būsenos pakeitimas. adminId nėra, kai pakeitė sistema (pvz., pirkėjas sukūrė užsakymą). */
+/** A status change. There is no adminId when changed by the system (e.g. the customer created the order). */
 @Schema({ _id: false })
 export class OrderStatusHistoryEntry {
   @Prop({ type: String, enum: [...ORDER_STATUSES], required: true })
@@ -142,11 +142,11 @@ export class Order {
   @Prop({ type: [OrderItemSchema], required: true })
   items!: OrderItem[];
 
-  /** Prekių suma. Seni užsakymai jos neturi (= totalCents, žr. orders.mapper). */
+  /** Items total. Old orders do not have it (= totalCents, see orders.mapper). */
   @Prop({ min: 0 })
   itemsTotalCents?: number;
 
-  /** Dovanų pakavimo suma. Seni užsakymai jos neturi (= 0). */
+  /** Gift wrapping total. Old orders do not have it (= 0). */
   @Prop({ min: 0 })
   giftWrapTotalCents?: number;
 
@@ -161,8 +161,8 @@ export class Order {
   fulfillment!: OrderFulfillment;
 
   /**
-   * Atsiėmimo diena „YYYY-MM-DD“ (kopija iš lango pickupDates užsakymo metu). Seni užsakymai ir
-   * langai be dienų jos neturi.
+   * Pickup day "YYYY-MM-DD" (copied from the window's pickupDates at the time of the order). Old orders and
+   * windows without days do not have it.
    */
   @Prop()
   pickupDate?: string;
@@ -170,7 +170,7 @@ export class Order {
   @Prop({ type: String, enum: [...ORDER_STATUSES], default: 'pending' })
   status!: OrderStatus;
 
-  /** Seni užsakymai šio lauko neturi (žr. admin-orders.mapper). */
+  /** Old orders do not have this field (see admin-orders.mapper). */
   @Prop({ type: [OrderStatusHistoryEntrySchema], default: undefined })
   statusHistory?: OrderStatusHistoryEntry[];
 
@@ -180,13 +180,13 @@ export class Order {
   @Prop({ type: OrderPaymentSchema })
   payment?: OrderPayment;
 
-  /** Slapta pirkėjo nuoroda į užsakymą (be paskyros). Niekada nerodom admino sąrašuose viešai. */
+  /** The customer's secret link to the order (no account). Never shown publicly in admin lists. */
   @Prop({ required: true })
   accessToken!: string;
 
   /**
-   * Kliento sugeneruotas UUID (POST /orders idempotencija). Seni užsakymai jo neturi,
-   * todėl unikalus indeksas dalinis (tik kur laukas yra eilutė).
+   * Client-generated UUID (POST /orders idempotency). Old orders do not have it,
+   * so the unique index is partial (only where the field is a string).
    */
   @Prop()
   clientRequestId?: string;

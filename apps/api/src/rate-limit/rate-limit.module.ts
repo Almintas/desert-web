@@ -7,11 +7,11 @@ import { RateLimitGuard, rateLimitTracker } from './rate-limit.guard';
 import { RATE_LIMIT_NAMES, rateLimitsFromConfig } from './rate-limits';
 
 /**
- * Visi API ribojimai (atmintyje: API veikia viena instancija Railway). Taikomi tik ten, kur
- * yra @RateLimit(...): login, POST /orders ir /special-orders, GET /orders/access/:token ir
- * /special-orders/access/:token. Skaitiklio raktas apima maršrutą (ThrottlerGuard.generateKey:
- * controller + handler), todėl specialūs užsakymai naudoja tas pačias ribas kaip užsakymai, bet
- * savo skaitiklius.
+ * All API rate limits (in memory: the API runs as a single instance on Railway). Applied only where
+ * there is @RateLimit(...): login, POST /orders and /special-orders, GET /orders/access/:token and
+ * /special-orders/access/:token. The counter key includes the route (ThrottlerGuard.generateKey:
+ * controller + handler), so special orders use the same limits as orders, but
+ * their own counters.
  */
 @Global()
 @Module({

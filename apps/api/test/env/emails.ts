@@ -1,6 +1,6 @@
 /**
- * Importuojamas PIRMAS spec faile: visi laiškai įjungti (Resend raktas, pardavėjo adresas,
- * laiškai pirkėjams). Siuntėjas testuose visada InMemoryEmailSender (žr. helpers.ts).
+ * Imported FIRST in a spec file: all emails enabled (Resend key, seller address,
+ * customer emails). The sender in tests is always InMemoryEmailSender (see helpers.ts).
  */
 import { SHOP_NAME } from '@desert-web/shared';
 

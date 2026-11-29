@@ -34,7 +34,7 @@ import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { RevalidatesWeb } from '../web-revalidation/revalidates-web';
 import { AdminOrdersService } from './admin-orders.service';
 
-/** Užsakymų valdymas. Leidžiama ir owner, ir staff rolėms. */
+/** Order management. Allowed for both owner and staff roles. */
 @Controller('admin/orders')
 @UseGuards(AdminAuthGuard)
 export class AdminOrdersController {
@@ -47,7 +47,7 @@ export class AdminOrdersController {
     return this.orders.list(query);
   }
 
-  /** Atsiėmimo sąrašas (prieš `:id`, kad „pickup-list“ nebūtų laikomas ID). */
+  /** Pickup list (before `:id`, so that "pickup-list" is not treated as an ID). */
   @Get('pickup-list')
   pickupList(
     @Query(new ZodValidationPipe(adminPickupListQuerySchema)) query: AdminPickupListQuery,
@@ -68,7 +68,7 @@ export class AdminOrdersController {
     @CurrentAdmin() admin: AdminDto,
   ): Promise<AdminOrderDto> {
     if (body.status === 'cancelled') {
-      // Atšaukimas grąžina kiekius ir saugo priežastį, todėl tik per /cancel.
+      // Cancelling returns the quantities and stores the reason, so only via /cancel.
       throw new ConflictException({
         code: 'INVALID_STATUS_TRANSITION' satisfies OrderErrorCode,
         message: 'Užsakymą atšaukti galima tik veiksmu „Atšaukti užsakymą“',
@@ -78,8 +78,8 @@ export class AdminOrdersController {
   }
 
   /**
-   * Masinis patvirtinimas / paruošimas. Kiekvienas užsakymas atskirai per changeStatus (istorija
-   * ir laiškai kaip po vieną), ne „viskas arba nieko“. Teisės tokios pat kaip `:id/status`.
+   * Bulk confirm / prepare. Each order separately via changeStatus (history
+   * and emails as one at a time), not "all or nothing". Same permissions as `:id/status`.
    */
   @Post('bulk-status')
   @HttpCode(HttpStatus.OK)
@@ -90,7 +90,7 @@ export class AdminOrdersController {
     return this.orders.bulkChangeStatus(body.ids, body.status, admin);
   }
 
-  /** Atšaukus grąžinami kiekiai: svetainė turi matyti naujus likučius. */
+  /** Cancelling returns quantities: the site must see the new stock. */
   @Post(':id/cancel')
   @HttpCode(HttpStatus.OK)
   @RevalidatesWeb('sale-windows')

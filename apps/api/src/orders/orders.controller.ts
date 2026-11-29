@@ -22,25 +22,25 @@ import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { RateLimit } from '../rate-limit/rate-limit.decorator';
 import { OrdersService } from './orders.service';
 
-/** Vieši (pirkėjų) endpointai. Admin valdymas yra admin-orders modulyje. */
+/** Public (customer) endpoints. Admin management is in the admin-orders module. */
 @Controller('orders')
 export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
 
   /**
-   * Užsakymas atidarytame pardavimo lange. Atsakymas: CreateOrderResponse, 201 naujam
-   * užsakymui ir 200, jei užsakymas su tuo pačiu clientRequestId jau sukurtas.
+   * An order in an open sale window. Response: CreateOrderResponse, 201 for a new
+   * order and 200 if an order with the same clientRequestId has already been created.
    *
-   * Kviečiamas iš web Next.js serverio (Server Action). Tikras pirkėjo IP yra
-   * `req.clientIp` (žr. client-ip.ts), kai užklausa turi teisingą INTERNAL_API_SECRET.
+   * Called from the web Next.js server (Server Action). The real customer IP is
+   * `req.clientIp` (see client-ip.ts) when the request has the correct INTERNAL_API_SECRET.
    *
-   * Eilė: ribojimas pagal IP (skaičiuojamas kiekvienas bandymas) → produkcijoje tik su
-   * INTERNAL_API_SECRET (403 FORBIDDEN_CLIENT) → body validacija → idempotencija →
-   * Turnstile → transakcija su kiekių rezervacija.
+   * Order: rate limit by IP (every attempt counts) → in production only with
+   * INTERNAL_API_SECRET (403 FORBIDDEN_CLIENT) → body validation → idempotency →
+   * Turnstile → transaction with quantity reservation.
    */
   @Post()
-  // Guard'ai vykdomi ta tvarka, kuria pridedami (dekoratoriai taikomi iš apačios), todėl
-  // InternalClientGuard yra virš RateLimit: pirmiau ribojimas, tada paslapties patikra.
+  // Guards run in the order they are added (decorators are applied from the bottom), so
+  // InternalClientGuard is above RateLimit: rate limiting first, then the secret check.
   @UseGuards(InternalClientGuard)
   @RateLimit('order-create-short', 'order-create-daily')
   async create(
@@ -55,7 +55,7 @@ export class OrdersController {
     return response;
   }
 
-  /** Pirkėjo užsakymo peržiūra pagal slaptą nuorodą iš patvirtinimo puslapio. */
+  /** The customer's order view by the secret link from the confirmation page. */
   @Get('access/:accessToken')
   @RateLimit('order-access')
   findByAccessToken(@Param('accessToken') accessToken: string): Promise<OrderAccessDto> {

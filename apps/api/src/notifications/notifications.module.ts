@@ -11,15 +11,15 @@ import { SpecialOrderNotificationsService } from './special-order-notifications.
 
 @Module({
   imports: [
-    SettingsModule, // pardavėjo duomenys ir atsiėmimas laiškams
+    SettingsModule, // seller details and pickup for emails
   ],
   providers: [
     EmailOutbox,
     OrderNotificationsService,
     SpecialOrderNotificationsService,
     {
-      // Be RESEND_API_KEY siuntėjo nėra (null): laiškai nesiunčiami. Testai pakeičia
-      // šį providerį InMemoryEmailSender.
+      // Without RESEND_API_KEY there is no sender (null): no emails are sent. Tests replace
+      // this provider with InMemoryEmailSender.
       provide: EMAIL_SENDER,
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>): EmailSender | null => {

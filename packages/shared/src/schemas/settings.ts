@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { type PickupInfo, SOCIAL_DOMAINS, type ShopInfo, type SocialNetwork } from '../shop';
 
-/** Ribos, kurias tikrina ir API, ir admin forma. */
+/** Limits checked by both the API and the admin form. */
 export const SPECIAL_ORDER_LEAD_TIME_DAYS = { min: 0, max: 60 } as const;
 export const SPECIAL_ORDER_MAX_DAYS_AHEAD = { min: 1, max: 365 } as const;
 
@@ -13,16 +13,16 @@ const days = (limits: { min: number; max: number }) =>
     .max(limits.max, `Ne daugiau kaip ${limits.max}`);
 
 /**
- * Specialių užsakymų nustatymai. Pageidaujama data turi būti tarp
- * šiandien + leadTimeDays ir šiandien + maxDaysAhead (Vilniaus laiku, imtinai).
+ * Special order settings. The desired date must be between
+ * today + leadTimeDays and today + maxDaysAhead (Vilnius time, inclusive).
  */
 export const specialOrderSettingsInputSchema = z
   .object({
-    /** Ar pirkėjai gali pateikti užklausas (numatyta: išjungta). */
+    /** Whether customers can submit requests (default: disabled). */
     enabled: z.boolean(),
-    /** Mažiausiai kiek dienų iš anksto (0: galima ir šiandienai). */
+    /** Minimum number of days in advance (0: today is allowed too). */
     leadTimeDays: days(SPECIAL_ORDER_LEAD_TIME_DAYS),
-    /** Daugiausiai kiek dienų į priekį. */
+    /** Maximum number of days ahead. */
     maxDaysAhead: days(SPECIAL_ORDER_MAX_DAYS_AHEAD),
   })
   .refine((s) => s.maxDaysAhead >= s.leadTimeDays, {
@@ -37,9 +37,9 @@ export const DEFAULT_SPECIAL_ORDER_SETTINGS: SpecialOrderSettings = {
   maxDaysAhead: 90,
 };
 
-// --- Parduotuvės informacija ---
+// --- Shop info ---
 
-/** Ilgiausios reikšmės (ir admin formos maxLength). */
+/** Maximum lengths (also the admin form's maxLength). */
 export const SHOP_INFO_MAX_LENGTHS = {
   name: 120,
   businessId: 40,
@@ -59,13 +59,13 @@ const emailSchema = text(SHOP_INFO_MAX_LENGTHS.email, 'El. paštas').refine(
   'Netinkamas el. pašto adresas',
 );
 
-/** Telefonas laisvai: tik skaitmenys, tarpai ir „+“ pradžioje, 6–15 skaitmenų. */
+/** Phone as free text: only digits, spaces and a leading "+", 6–15 digits. */
 const phoneSchema = text(SHOP_INFO_MAX_LENGTHS.phone, 'Telefonas').refine(
   (v) => v === '' || (/^\+?[\d ]+$/.test(v) && /^\d{6,15}$/.test(v.replace(/\D/g, ''))),
   'Telefonas: tik skaitmenys, tarpai ir „+“ (pvz., +370 600 12345)',
 );
 
-/** Ar `value` yra https adresas tinklo domene (su www arba be). */
+/** Whether `value` is an https address on the network's domain (with or without www). */
 export function isSocialUrl(network: SocialNetwork, value: string): boolean {
   let url: URL;
   try {
@@ -84,8 +84,8 @@ export function isSocialUrl(network: SocialNetwork, value: string): boolean {
 }
 
 /**
- * Ar `value` yra profilio adresas (tinklo domene ir su keliu po domeno, pvz.,
- * instagram.com/vincentomacarons). Vien platformos pradžios puslapis profiliu nelaikomas.
+ * Whether `value` is a profile address (on the network's domain and with a path after the domain, e.g.
+ * instagram.com/vincentomacarons). The platform's home page alone is not considered a profile.
  */
 export function isSocialProfileUrl(network: SocialNetwork, value: string): boolean {
   if (!isSocialUrl(network, value)) return false;
@@ -98,7 +98,7 @@ const socialUrl = (network: SocialNetwork) =>
     `Įvesk https://${SOCIAL_DOMAINS[network]}/… adresą arba palik tuščią`,
   );
 
-/** Parduotuvės informacija (admin įvestis ir vieša reikšmė). Tuščia eilutė: nerodoma. */
+/** Shop info (admin input and public value). Empty string: not shown. */
 export const shopInfoInputSchema = z.object({
   seller: z.object({
     name: text(SHOP_INFO_MAX_LENGTHS.name, 'Pardavėjas'),
@@ -126,9 +126,9 @@ const socialProfileUrl = (network: SocialNetwork) =>
   );
 
 /**
- * Admin įvestis (PUT /admin/settings): socialiniai tinklai tik profilio adresais. Viešam
- * skaitymui lieka švelnesnė shopInfoInputSchema, kad seniau išsaugoti pradžios puslapiai
- * nesugadintų parduotuvės informacijos (svetainė jų tiesiog nerodo).
+ * Admin input (PUT /admin/settings): social networks only as profile addresses. Public
+ * reading keeps the looser shopInfoInputSchema, so home pages saved earlier
+ * do not break the shop info (the site simply does not show them).
  */
 export const shopInfoAdminInputSchema = shopInfoInputSchema.extend({
   social: z.object({
@@ -138,11 +138,11 @@ export const shopInfoAdminInputSchema = shopInfoInputSchema.extend({
   }),
 });
 
-// --- Atsiėmimas ---
+// --- Pickup ---
 
 export const PICKUP_INFO_MAX_LENGTHS = { location: 200, hours: 100 } as const;
 
-/** Atsiėmimo vieta ir laikas (laisvas tekstas, abu privalomi). */
+/** Pickup location and time (free text, both required). */
 export const pickupInfoInputSchema = z.object({
   location: text(PICKUP_INFO_MAX_LENGTHS.location, 'Atsiėmimo vieta').min(
     1,
@@ -152,29 +152,29 @@ export const pickupInfoInputSchema = z.object({
 });
 export type PickupInfoInput = z.infer<typeof pickupInfoInputSchema>;
 
-/** Parduotuvės informacija su atsiėmimu iš nustatymų (svetainei ir laiškams). */
+/** Shop info with pickup from settings (for the site and emails). */
 export interface ShopInfoWithPickup extends ShopInfo {
   pickup: PickupInfo;
 }
 
 /**
- * GET /shop-info (viešas, be autentifikacijos): tik tai, kas rodoma svetainėje. Kol
- * nustatymai neišsaugoti, numatytosios reikšmės (DEFAULT_SHOP_INFO, defaultPickupInfo).
+ * GET /shop-info (public, no authentication): only what the site shows. Until the
+ * settings are saved, the default values (DEFAULT_SHOP_INFO, defaultPickupInfo).
  */
 export interface ShopInfoDto extends ShopInfoWithPickup {
   /**
-   * Ar pirkėjams siunčiami laiškai (RESEND_API_KEY ir CUSTOMER_EMAILS_ENABLED=true). Nustatoma
-   * tik iš API aplinkos, admin nustatymuose nekeičiama. Svetainė pagal tai nežada (ar neneigia)
-   * laiškų; nežinant (senas API, API nepasiekiamas) laikoma false.
+   * Whether customers receive emails (RESEND_API_KEY and CUSTOMER_EMAILS_ENABLED=true). Set
+   * only from the API environment, not changeable in admin settings. The site does not promise (or deny)
+   * emails based on it; when unknown (old API, API unreachable) it is treated as false.
    */
   customerEmails: boolean;
 }
 
-// --- Visas nustatymų dokumentas ---
+// --- The whole settings document ---
 
 /**
- * PUT /admin/settings (tik owner). Atnaujinamos tik atsiųstos dalys (specialOrders, shop,
- * pickup), kiekviena visa; bent viena privaloma.
+ * PUT /admin/settings (owner only). Only the sent parts are updated (specialOrders, shop,
+ * pickup), each one in full; at least one is required.
  */
 export const adminSettingsInputSchema = z
   .object({
@@ -187,12 +187,12 @@ export const adminSettingsInputSchema = z
   });
 export type AdminSettingsInput = z.infer<typeof adminSettingsInputSchema>;
 
-/** GET / PUT /admin/settings atsakymas. */
+/** GET / PUT /admin/settings response. */
 export interface SettingsDto {
   specialOrders: SpecialOrderSettings;
   shop: ShopInfo;
-  /** Kol neišsaugota: defaultPickupInfo(shop.seller). */
+  /** Until saved: defaultPickupInfo(shop.seller). */
   pickup: PickupInfo;
-  /** null: nustatymai dar niekada nekeisti (numatytosios reikšmės). */
+  /** null: the settings have never been changed (default values). */
   updatedAt: string | null;
 }

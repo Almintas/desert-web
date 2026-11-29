@@ -18,9 +18,9 @@ const isStatusEmail = (status: SpecialOrderStatus): status is SpecialOrderStatus
   (SPECIAL_ORDER_STATUS_EMAILS as readonly string[]).includes(status);
 
 /**
- * Specialių užsakymų laiškai (kaip OrderNotificationsService): tik po sėkmingo įrašo, fone,
- * be klaidų kvietėjui. Naujai užklausai: pirkėjui ir pardavėjui (ORDER_NOTIFY_EMAIL);
- * perėjimams confirmed / rejected / cancelled: pirkėjui. completed laiško neturi.
+ * Special order emails (like OrderNotificationsService): only after a successful write, in the background,
+ * without errors for the caller. For a new request: to the customer and the seller (ORDER_NOTIFY_EMAIL);
+ * for the confirmed / rejected / cancelled transitions: to the customer. completed has no email.
  */
 @Injectable()
 export class SpecialOrderNotificationsService {
@@ -36,7 +36,7 @@ export class SpecialOrderNotificationsService {
     this.adminUrl = config.get('ADMIN_URL', { infer: true });
   }
 
-  /** Nauja užklausa (ne idempotentiškas pakartojimas). */
+  /** A new request (not an idempotent retry). */
   specialOrderCreated(specialOrder: SpecialOrder): void {
     const id = specialOrder._id.toString();
     this.dispatch(specialOrder, [
@@ -56,9 +56,9 @@ export class SpecialOrderNotificationsService {
   }
 
   /**
-   * Tikras būsenos perėjimas (sąlyginis atnaujinimas pavyko). Nepavykęs ar pakartotas
-   * perėjimas čia neateina, o Resend raktas `special-order-status/<id>/<status>` saugo nuo
-   * dvigubo siuntimo ir tinklo pakartojimų atveju.
+   * A real status transition (the conditional update succeeded). A failed or repeated
+   * transition does not get here, and the Resend key `special-order-status/<id>/<status>` protects against
+   * double sending in case of network retries too.
    */
   specialOrderStatusChanged(specialOrder: SpecialOrder, status: SpecialOrderStatus): void {
     if (!isStatusEmail(status)) return;

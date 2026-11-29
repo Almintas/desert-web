@@ -10,9 +10,9 @@ import type { Env } from '../config/env';
 import { hasInternalSecret } from './client-ip';
 
 /**
- * Produkcijoje maršrutas priimamas tik iš mūsų Next.js serverių (teisinga X-Internal-Secret):
- * API Railway pasiekiamas viešai, todėl be šito robotai galėtų kurti užsakymus apeidami web
- * (ir Turnstile valdiklį). Vystant ir testuose nieko netikrina, kaip iki šiol.
+ * In production the route is accepted only from our Next.js servers (a correct X-Internal-Secret):
+ * the API on Railway is publicly reachable, so without this bots could create orders bypassing web
+ * (and the Turnstile widget). In development and tests nothing is checked, as before.
  */
 @Injectable()
 export class InternalClientGuard implements CanActivate {

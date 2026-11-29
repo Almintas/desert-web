@@ -25,7 +25,7 @@ import {
   toAdminSpecialOrderListItemDto,
 } from '../special-orders/special-orders.mapper';
 
-/** Būsenos pakeitimas su tos būsenos duomenimis. */
+/** A status change with that status's data. */
 export type SpecialOrderStatusChange =
   | { to: 'confirmed'; confirmation: ConfirmSpecialOrderInput }
   | { to: 'rejected'; reason: string }
@@ -35,7 +35,7 @@ export type SpecialOrderStatusChange =
 const notFound = () =>
   specialOrderError(NotFoundException, 'SPECIAL_ORDER_NOT_FOUND', 'Užklausa nerasta');
 
-/** Būsena „užklausa jau …“ sakiniui. */
+/** Status word for the "užklausa jau …" sentence. */
 const STATUS_WORDS: Record<SpecialOrderStatus, string> = {
   requested: 'pateikta',
   confirmed: 'patvirtinta',
@@ -44,7 +44,7 @@ const STATUS_WORDS: Record<SpecialOrderStatus, string> = {
   cancelled: 'atšaukta',
 };
 
-/** Kodėl perėjimas `from -> to` negalimas (lietuviškas pranešimas). */
+/** Why the transition `from -> to` is not allowed (a Lithuanian message). */
 function transitionMessage(from: SpecialOrderStatus, to: SpecialOrderStatus): string {
   if (from === to) return `Užklausa jau ${STATUS_WORDS[from]}`;
   if (isFinalSpecialOrderStatus(from)) {
@@ -62,7 +62,7 @@ export class AdminSpecialOrdersService {
     private readonly notifications: SpecialOrderNotificationsService,
   ) {}
 
-  /** Artimiausios pageidaujamos datos pirmos. counts skaičiuojami be būsenos filtro. */
+  /** Nearest desired dates first. counts are computed without the status filter. */
   async list(query: AdminSpecialOrderListQuery): Promise<AdminSpecialOrderListResponse> {
     const base: FilterQuery<SpecialOrder> = {};
     if (query.desiredFrom || query.desiredTo) {
@@ -107,7 +107,7 @@ export class AdminSpecialOrdersService {
     };
   }
 
-  /** Navigacijos ženkleliui: kiek naujų (dar neperžiūrėtų) užklausų. */
+  /** For the navigation badge: how many new (not yet reviewed) requests. */
   async stats(): Promise<AdminSpecialOrderStatsDto> {
     return { requested: await this.specialOrderModel.countDocuments({ status: 'requested' }) };
   }
@@ -125,13 +125,13 @@ export class AdminSpecialOrdersService {
   }
 
   /**
-   * Vienintelė vieta, kur keičiama specialaus užsakymo būsena (confirm, reject, cancel,
-   * complete). Leidžiami perėjimai: SPECIAL_ORDER_TRANSITIONS (shared).
+   * The only place where a special order's status changes (confirm, reject, cancel,
+   * complete). Allowed transitions: SPECIAL_ORDER_TRANSITIONS (shared).
    *
-   * Vienas sąlyginis findOneAndUpdate: `status` vis dar viena iš būsenų, iš kurių galima
-   * pereiti į `to`. Dokumento atnaujinimas atominis, todėl jei du adminai vienu metu
-   * patvirtina ir atmeta, laimi tik vienas, o kitas gauna 409 INVALID_STATUS_TRANSITION.
-   * Tame pačiame įraše išsaugomi būsenos duomenys ir istorijos įrašas su adminId.
+   * A single conditional findOneAndUpdate: `status` is still one of the statuses that can
+   * move to `to`. The document update is atomic, so if two admins confirm and reject at the
+   * same time, only one wins and the other gets 409 INVALID_STATUS_TRANSITION.
+   * The status data and the history entry with adminId are saved in the same write.
    */
   async changeStatus(
     id: string,
@@ -172,12 +172,12 @@ export class AdminSpecialOrdersService {
       );
     }
 
-    // Tik po sėkmingo perėjimo: nepavykęs ar pakartotas (409) laiško nesiunčia.
+    // Only after a successful transition: a failed or repeated one (409) sends no email.
     this.notifications.specialOrderStatusChanged(updated, change.to);
     return this.toDto(updated);
   }
 
-  /** Laukai, kuriuos nustato konkretus perėjimas. */
+  /** Fields set by a specific transition. */
   private fieldsFor(
     change: SpecialOrderStatusChange,
     adminId: Types.ObjectId,
@@ -203,7 +203,7 @@ export class AdminSpecialOrdersService {
       case 'cancelled':
         return { cancellation: { reason: change.reason, cancelledAt: now, cancelledBy: adminId } };
       case 'completed':
-        // Apmokama atsiimant: įvykdyta užklausa reiškia, kad pirkėjas sumokėjo.
+        // Paid on pickup: a completed request means the customer has paid.
         return { 'payment.status': 'paid', 'payment.paidAt': now };
     }
   }

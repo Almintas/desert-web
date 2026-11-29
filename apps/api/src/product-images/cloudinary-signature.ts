@@ -1,10 +1,10 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 
 /**
- * Cloudinary atsakymo parašas (taip, kaip dokumentuoja Cloudinary ir skaičiuoja jų SDK
- * `verify_api_response_signature`): SHA-1 nuo `public_id=<id>&version=<v>` + API paslaptis,
- * hex. SDK funkcija paslaptį ima iš globalios konfigūracijos ir lygina ne pastovaus laiko
- * būdu, todėl skaičiuojam patys (testuose sutikrinta su SDK ir su žinomu vektoriumi).
+ * Cloudinary response signature (as Cloudinary documents it and as their SDK's
+ * `verify_api_response_signature` computes it): SHA-1 of `public_id=<id>&version=<v>` + the API secret,
+ * hex. The SDK function takes the secret from the global configuration and does not compare in
+ * constant time, so we compute it ourselves (verified in tests against the SDK and a known vector).
  */
 export function cloudinaryResponseSignature(
   publicId: string,
@@ -17,7 +17,7 @@ export function cloudinaryResponseSignature(
     .digest('hex');
 }
 
-/** Pastovaus laiko palyginimas. SHA-256 parašas (64 hex) priimamas, jei paskyra jį naudoja. */
+/** Constant-time comparison. A SHA-256 signature (64 hex) is accepted if the account uses it. */
 export function verifyCloudinaryResponseSignature(
   publicId: string,
   version: number,

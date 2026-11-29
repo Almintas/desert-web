@@ -1,21 +1,21 @@
 import type { OrderStatus } from './enums';
 
-/** Užsakymo eiga. Galima eiti tik pirmyn (ir peršokti būsenas), atgal negalima. */
+/** Order progress. Can only move forward (and skip statuses), never back. */
 export const ORDER_STATUS_FLOW = ['pending', 'confirmed', 'ready', 'completed'] as const;
 
-/** completed ir cancelled yra galutinės: iš jų niekur nebeinama. */
+/** completed and cancelled are final: nothing moves out of them. */
 export function isFinalOrderStatus(status: OrderStatus): boolean {
   return status === 'completed' || status === 'cancelled';
 }
 
-/** Į kokias eigos būsenas galima pereiti iš `status` (be atšaukimo). */
+/** Which progress statuses `status` can move to (excluding cancellation). */
 export function nextOrderStatuses(status: OrderStatus): OrderStatus[] {
   if (isFinalOrderStatus(status)) return [];
   const index = ORDER_STATUS_FLOW.indexOf(status as (typeof ORDER_STATUS_FLOW)[number]);
   return ORDER_STATUS_FLOW.slice(index + 1);
 }
 
-/** Iš kokių būsenų galima pereiti į `to` (atšaukti galima iš bet kurios negalutinės). */
+/** Which statuses can move to `to` (cancelling is allowed from any non-final status). */
 export function orderStatusesAllowingTransitionTo(to: OrderStatus): OrderStatus[] {
   if (to === 'cancelled') return ['pending', 'confirmed', 'ready'];
   const index = ORDER_STATUS_FLOW.indexOf(to as (typeof ORDER_STATUS_FLOW)[number]);

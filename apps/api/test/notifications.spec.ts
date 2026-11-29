@@ -15,12 +15,12 @@ import {
   uniqueCustomer,
 } from './helpers';
 
-const WEB_URL = 'https://desertai.example'; // env: su pabaigos „/“, kuris nukerpamas
+const WEB_URL = 'https://desertai.example'; // env: with a trailing "/", which is trimmed
 const ADMIN_URL = 'https://admin.desertai.example';
-const FROM = `${SHOP_NAME} <uzsakymai@desertai.example>`; // kaip env/emails.ts
+const FROM = `${SHOP_NAME} <uzsakymai@desertai.example>`; // as in env/emails.ts
 const SELLER_EMAIL = 'pardavejas@desertai.example';
 
-describe('Užsakymų laiškai (visi įjungti)', () => {
+describe('Order emails (all enabled)', () => {
   let ctx: TestContext;
   let token: string;
   let cake: ProductFixture;
@@ -31,7 +31,7 @@ describe('Užsakymų laiškai (visi įjungti)', () => {
     auth(http().post(`/admin/orders/${id}/status`).send({ status }));
   const cancel = (id: string, body: object = {}) =>
     auth(http().post(`/admin/orders/${id}/cancel`).send(body));
-  /** Fone siunčiami laiškai: palaukiam, kol visi apdoroti. */
+  /** Emails sent in the background: wait until all are processed. */
   const settled = async () => {
     await ctx.notifications.whenIdle();
     return ctx.emails.sent;
@@ -60,7 +60,7 @@ describe('Užsakymų laiškai (visi įjungti)', () => {
     };
   }
 
-  /** Užsakymas su jau išsiųstais „gautas“ laiškais (sąrašas išvalytas). */
+  /** An order whose "received" emails have already been sent (the list is cleared). */
   async function placeOrderQuietly() {
     const order = await placeOrder();
     await settled();
@@ -88,7 +88,7 @@ describe('Užsakymų laiškai (visi įjungti)', () => {
     await ctx?.app.close();
   });
 
-  describe('pardavėjo duomenys iš nustatymų', () => {
+  describe('seller details from settings', () => {
     const saveShop = (seller: Partial<typeof DEFAULT_SHOP_INFO.seller>) =>
       request(ctx.app.getHttpServer())
         .put('/admin/settings')
@@ -101,7 +101,7 @@ describe('Užsakymų laiškai (visi įjungti)', () => {
       await ctx.connection.db!.collection('settings').deleteMany({});
     });
 
-    it('Reply-To ir laiško poraštė: išsaugotas el. paštas, vardas ir telefonas', async () => {
+    it('Reply-To and the email footer: the saved email, name and phone', async () => {
       const saved = await saveShop({
         name: 'UAB Saldainis',
         email: 'kontaktai@saldainis.example',
@@ -120,7 +120,7 @@ describe('Užsakymų laiškai (visi įjungti)', () => {
       }
     });
 
-    it('atsiėmimas iš nustatymų: išsaugota vieta ir laikas', async () => {
+    it('pickup from settings: the saved location and time', async () => {
       const saved = await request(ctx.app.getHttpServer())
         .put('/admin/settings')
         .set('Authorization', `Bearer ${token}`)
@@ -136,7 +136,7 @@ describe('Užsakymų laiškai (visi įjungti)', () => {
       }
     });
 
-    it('išsaugotas tuščias el. paštas: be Reply-To, vardo vietoje parduotuvės pavadinimas', async () => {
+    it('a saved empty email: no Reply-To, the shop name instead of the name', async () => {
       expect((await saveShop({ name: '', email: '' })).status).toBe(200);
       const customer = uniqueCustomer();
       await placeOrder({ customer });
@@ -146,8 +146,8 @@ describe('Užsakymų laiškai (visi įjungti)', () => {
     });
   });
 
-  describe('naujas užsakymas', () => {
-    it('vienas laiškas pirkėjui ir vienas pardavėjui su teisingais duomenimis', async () => {
+  describe('new order', () => {
+    it('one email to the customer and one to the seller with the correct data', async () => {
       const customer = uniqueCustomer();
       const order = await placeOrder(
         { customer, fulfillment: { method: 'pickup', notes: 'Atvažiuosiu 15 val.' } },
@@ -159,7 +159,7 @@ describe('Užsakymų laiškai (visi įjungti)', () => {
       const toCustomer = sent.find((m) => m.to === customer.email)!;
       expect(toCustomer).toMatchObject({
         from: FROM,
-        // Nustatymai dar neišsaugoti: numatytasis pardavėjo el. paštas.
+        // Settings not saved yet: the default seller email.
         replyTo: DEFAULT_SHOP_INFO.seller.email,
         idempotencyKey: `order-created/${order.id}`,
       });
@@ -169,7 +169,7 @@ describe('Užsakymų laiškai (visi įjungti)', () => {
         expect(body).toContain('Medaus tortas 1 kg');
         expect(body).toContain('× 2');
         expect(body).toContain(formatEur(2500)); // 2 × 12,50 €
-        // Nustatymai neišsaugoti: numatytoji vieta (pardavėjo adresas) ir laikas.
+        // Settings not saved: the default location (the seller's address) and time.
         expect(body).toContain('Kovo 11-osios g. 33, Kaunas, 17:00–20:00');
         expect(body).toContain('atsiimant');
         expect(body).toContain('Atvažiuosiu 15 val.');
@@ -191,11 +191,11 @@ describe('Užsakymų laiškai (visi įjungti)', () => {
         expect(body).toContain(formatEur(2500));
         expect(body).toContain(`${ADMIN_URL}/orders/${order.id}`);
       }
-      // Pardavėjo laiške nėra slaptos pirkėjo nuorodos.
+      // The seller's email has no secret customer link.
       expect(toSeller.html).not.toContain(order.accessToken);
     });
 
-    it('lango atsiėmimo diena patenka į užsakymo laiškus', async () => {
+    it("the window's pickup day ends up in the order emails", async () => {
       const w = await createSaleWindow(ctx, {
         items: [{ productId: cake.productId, variantId: cake.variantIds[0]!, priceCents: 1250 }],
         deliveryAvailable: false,
@@ -215,7 +215,7 @@ describe('Užsakymų laiškai (visi įjungti)', () => {
       }
     });
 
-    it('idempotentiškas pakartojimas (tas pats clientRequestId) laiškų nesiunčia', async () => {
+    it('an idempotent retry (same clientRequestId) sends no emails', async () => {
       const order = await placeOrder();
       expect(await settled()).toHaveLength(2);
 
@@ -225,7 +225,7 @@ describe('Užsakymų laiškai (visi įjungti)', () => {
       expect(await settled()).toHaveLength(2);
     });
 
-    it('laiško klaida užsakymo nesugadina: 201, užsakymas DB, klaida loge', async () => {
+    it('an email error does not break the order: 201, the order in the DB, the error in the log', async () => {
       const logged = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
       ctx.emails.failWith = Object.assign(new Error('You can only send testing emails'), {
         code: 'validation_error',
@@ -246,12 +246,12 @@ describe('Užsakymų laiškai (visi įjungti)', () => {
       }
     });
 
-    it('HTTP atsakymas Resend nelaukia', async () => {
+    it('the HTTP response does not wait for Resend', async () => {
       let release!: () => void;
       const held = new Promise<void>((resolve) => (release = resolve));
       const send = jest.spyOn(ctx.emails, 'send').mockImplementation(() => held);
 
-      await placeOrder(); // 201 grįžo, nors laiškas negali būti išsiųstas, kol nepaleista
+      await placeOrder(); // 201 returned, although the email cannot be sent until released
       for (let i = 0; i < 200 && send.mock.calls.length === 0; i++) {
         await new Promise((r) => setTimeout(r, 10));
       }
@@ -260,7 +260,7 @@ describe('Užsakymų laiškai (visi įjungti)', () => {
       await settled();
     });
 
-    it("vartotojo įvestis HTML laiške escape'inama", async () => {
+    it('user input is escaped in the HTML email', async () => {
       const customer = { ...uniqueCustomer(), name: '<script>alert(1)</script>' };
       await placeOrder({
         customer,
@@ -273,14 +273,14 @@ describe('Užsakymų laiškai (visi įjungti)', () => {
         expect(m.html).not.toContain('<img src=x');
         expect(m.html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
         expect(m.html).toContain('&lt;img src=x onerror=alert(2)&gt; &amp; &quot;kabutės&quot;');
-        // Tekstinėje versijoje escape nereikia.
+        // The text version needs no escaping.
         expect(m.text).toContain('<script>alert(1)</script>');
       }
     });
   });
 
-  describe('būsenos keitimas', () => {
-    it('confirmed, ready ir cancelled: po vieną tinkamą laišką; completed: jokio', async () => {
+  describe('status change', () => {
+    it('confirmed, ready and cancelled: one matching email each; completed: none', async () => {
       const order = await placeOrderQuietly();
 
       expect((await setStatus(order.id, 'confirmed')).status).toBe(200);
@@ -304,14 +304,14 @@ describe('Užsakymų laiškai (visi įjungti)', () => {
       expect(await settled()).toHaveLength(0);
     });
 
-    it('pending laiško neturi', async () => {
+    it('pending has no email', async () => {
       const order = await placeOrderQuietly();
       const doc = await ctx.orderModel.findById(order.id).lean<Order>().exec();
       ctx.notifications.orderStatusChanged(doc!, 'pending');
       expect(await settled()).toHaveLength(0);
     });
 
-    it('atšaukimas: laiškas su priežastimi ir „nieko nenuskaičiavome“', async () => {
+    it('cancellation: an email with the reason and "nieko nenuskaičiavome"', async () => {
       const order = await placeOrderQuietly();
       const res = await cancel(order.id, { reason: 'Sugedo orkaitė <b>labai</b>' });
       expect(res.status).toBe(200);
@@ -326,7 +326,7 @@ describe('Užsakymų laiškai (visi įjungti)', () => {
       expect(m!.text).toContain('Nieko nenuskaičiavome');
     });
 
-    it('dvigubas atšaukimas (iš eilės): vienas laiškas', async () => {
+    it('double cancellation (in a row): one email', async () => {
       const order = await placeOrderQuietly();
       expect((await cancel(order.id)).status).toBe(200);
       expect((await cancel(order.id)).status).toBe(409);
@@ -335,14 +335,14 @@ describe('Užsakymų laiškai (visi įjungti)', () => {
       expect(sent[0]!.text).not.toContain('Priežastis');
     });
 
-    it('dvigubas atšaukimas (vienu metu): vienas laiškas', async () => {
+    it('double cancellation (at the same time): one email', async () => {
       const order = await placeOrderQuietly();
       const results = await Promise.all([cancel(order.id), cancel(order.id)]);
       expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
       expect(await settled()).toHaveLength(1);
     });
 
-    it('nepavykęs perėjimas (atgal) laiško nesiunčia', async () => {
+    it('a failed transition (backwards) sends no email', async () => {
       const order = await placeOrderQuietly();
       await setStatus(order.id, 'ready');
       await settled();
@@ -351,7 +351,7 @@ describe('Užsakymų laiškai (visi įjungti)', () => {
       expect(await settled()).toHaveLength(0);
     });
 
-    it('laiško klaida būsenos keitimo nesugadina', async () => {
+    it('an email error does not break the status change', async () => {
       jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
       const order = await placeOrderQuietly();
       ctx.emails.failWith = new Error('Resend down');

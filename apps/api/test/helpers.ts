@@ -46,20 +46,20 @@ export interface TestContext {
   saleWindowModel: Model<SaleWindow>;
   orderModel: Model<Order>;
   counterModel: Model<Counter>;
-  /** Laiškai niekada nesiunčiami į Resend: visi lieka čia (siunčiami tik su RESEND_API_KEY). */
+  /** Emails are never sent to Resend: they all stay here (sent only with RESEND_API_KEY). */
   emails: InMemoryEmailSender;
   notifications: OrderNotificationsService;
   /**
-   * Web talpyklos revalidacijos (testuose į web nesikreipiama). Pakeisti elgesį (pvz., mesti
-   * klaidą) galima per `webRevalidate.impl`.
+   * Web cache revalidations (tests do not call web). The behaviour can be changed (e.g. to throw
+   * an error) via `webRevalidate.impl`.
    */
   webRevalidate: { calls: WebRevalidateRequest[]; impl: WebRevalidateClient };
 }
 
 /**
- * Cloudflare siteverify pakaitalas testams (jokių tinklo užklausų). Elgiasi kaip Cloudflare
- * testiniai secret key (https://developers.cloudflare.com/turnstile/troubleshooting/testing/):
- * "1x…" priima tik XXXX.DUMMY.TOKEN.XXXX, "2x…" visada atmeta, "3x…" grąžina timeout-or-duplicate.
+ * Cloudflare siteverify stand-in for tests (no network requests). Behaves like the Cloudflare
+ * test secret keys (https://developers.cloudflare.com/turnstile/troubleshooting/testing/):
+ * "1x…" accepts only XXXX.DUMMY.TOKEN.XXXX, "2x…" always rejects, "3x…" returns timeout-or-duplicate.
  */
 export const fakeSiteverify: SiteverifyClient = async ({ secret, response }: SiteverifyRequest) => {
   if (secret.startsWith('1x') && response === TURNSTILE_TEST_KEYS.dummyToken) {
@@ -70,9 +70,9 @@ export const fakeSiteverify: SiteverifyClient = async ({ secret, response }: Sit
 };
 
 /**
- * Paleidžia tikrą AppModule (MONGODB_URI nustato global-setup.ts) su tais pačiais
- * nustatymais kaip main.ts. `extra` leidžia pridėti tik testams skirtus controllerius,
- * `siteverify` pakeičia Cloudflare klientą (numatyta: fakeSiteverify).
+ * Starts the real AppModule (MONGODB_URI is set by global-setup.ts) with the same
+ * settings as main.ts. `extra` allows adding test-only controllers,
+ * `siteverify` replaces the Cloudflare client (default: fakeSiteverify).
  */
 export async function createTestContext(
   extra: Pick<ModuleMetadata, 'imports' | 'controllers'> & { siteverify?: SiteverifyClient } = {},
@@ -98,8 +98,8 @@ export async function createTestContext(
   await app.init();
 
   const connection = app.get<Connection>(getConnectionToken());
-  // Kolekcijos ir indeksai (ypač unikalūs) turi egzistuoti prieš pirmą transakciją,
-  // kaip ir produkcijoje, kur indeksai kuriami sąmoningai prieš paleidimą.
+  // Collections and indexes (especially unique ones) must exist before the first transaction,
+  // as in production, where indexes are created deliberately before startup.
   await Promise.all(Object.values(connection.models).map((m) => m.init()));
 
   return {
@@ -115,7 +115,7 @@ export async function createTestContext(
   };
 }
 
-/** Išvalo dokumentus, bet palieka kolekcijas ir indeksus. */
+/** Clears the documents, but keeps the collections and indexes. */
 export async function clearDatabase(connection: Connection): Promise<void> {
   const collections = await connection.db!.collections();
   await Promise.all(collections.map((c) => c.deleteMany({})));
@@ -123,7 +123,7 @@ export async function clearDatabase(connection: Connection): Promise<void> {
 
 export interface ProductFixture {
   productId: Types.ObjectId;
-  /** Variantų ID ta pačia tvarka kaip `variants`. */
+  /** Variant IDs in the same order as `variants`. */
   variantIds: Types.ObjectId[];
 }
 
@@ -157,13 +157,13 @@ export interface WindowItemFixture {
   variantId: Types.ObjectId;
   priceCents?: number;
   quantity?: number;
-  /** Numatyta: neįrašoma (kaip seni langai), t. y. leidžiama. */
+  /** Default: not written (like old windows), i.e. allowed. */
   giftWrapAllowed?: boolean;
 }
 
 /**
- * Sukuria pardavimo langą. Laikai nurodomi minutėmis nuo Date.now():
- * pagal nutylėjimą langas atidarytas prieš 60 min. ir užsidaro po 60 min.
+ * Creates a sale window. Times are given in minutes from Date.now():
+ * by default the window opened 60 min ago and closes in 60 min.
  */
 export async function createSaleWindow(
   ctx: TestContext,
@@ -174,9 +174,9 @@ export async function createSaleWindow(
     closesInMinutes?: number;
     pickupAvailable?: boolean;
     deliveryAvailable?: boolean;
-    /** Numatyta: laukas neįrašomas (kaip seni langai), t. y. pakavimas išjungtas. */
+    /** Default: the field is not written (like old windows), i.e. wrapping is disabled. */
     giftWrap?: { enabled: boolean; priceCents: number };
-    /** Numatyta: laukas neįrašomas (kaip seni langai be atsiėmimo dienų). */
+    /** Default: the field is not written (like old windows without pickup days). */
     pickupDates?: string[];
   },
 ): Promise<SaleWindow> {
@@ -211,13 +211,13 @@ export async function getQuantityAvailable(
 ): Promise<number> {
   const w = await ctx.saleWindowModel.findById(saleWindowId).lean<SaleWindow>().exec();
   const item = w?.items.find((i) => i.variantId.equals(variantId));
-  if (!item) throw new Error('Prekė lange nerasta');
+  if (!item) throw new Error('Item not found in the window');
   return item.quantityAvailable;
 }
 
 let customerSeq = 0;
 
-/** Unikalus pirkėjas (skirtingas el. paštas ir telefonas). */
+/** A unique customer (different email and phone). */
 export function uniqueCustomer(): { name: string; email: string; phone: string } {
   customerSeq += 1;
   const n = String(customerSeq).padStart(5, '0');
@@ -230,9 +230,9 @@ export function orderBody(
   overrides: {
     customer?: { name: string; email: string; phone: string };
     fulfillment?: { method: 'pickup' | 'delivery'; address?: string; notes?: string };
-    /** Numatyta: naujas UUID (kiekvienas kvietimas yra atskiras pirkėjo bandymas). */
+    /** Default: a new UUID (each call is a separate customer attempt). */
     clientRequestId?: string;
-    /** Numatyta: Cloudflare testinis tokenas; null: be tokeno. */
+    /** Default: the Cloudflare test token; null: no token. */
     turnstileToken?: string | null;
   } = {},
 ) {
@@ -256,7 +256,7 @@ export function orderBody(
 
 let adminSeq = 0;
 
-/** Sukuria adminą ir prisijungia (kiekvienas kartas iš kito IP, kad netrukdytų ribojimas). */
+/** Creates an admin and logs in (each time from a different IP, so the rate limit does not interfere). */
 export async function loginAdmin(
   ctx: TestContext,
   role: 'owner' | 'staff' = 'owner',
@@ -269,11 +269,11 @@ export async function loginAdmin(
     .post('/admin/auth/login')
     .set('X-Forwarded-For', `10.9.${Math.floor(adminSeq / 250)}.${adminSeq % 250}`)
     .send({ email, password });
-  if (res.status !== 200) throw new Error(`Prisijungti nepavyko: ${res.status}`);
+  if (res.status !== 200) throw new Error(`Login failed: ${res.status}`);
   return res.body.token as string;
 }
 
-// --- Admin pardavimo langų užklausų body ---
+// --- Admin sale window request bodies ---
 
 export const iso = (hoursFromNow: number) =>
   new Date(Date.now() + hoursFromNow * HOUR).toISOString();
@@ -290,7 +290,7 @@ export function item(p: ProductFixture, variant = 0, overrides: Partial<ItemBody
   };
 }
 
-/** Atsiėmimo diena: kita diena po uždarymo (Vilniaus kalendorius). */
+/** Pickup day: the day after closing (Vilnius calendar). */
 export const dayAfterClose = (closesAt: string | Date): string =>
   addCalendarDays(shopToday(closesAt), 1);
 
@@ -307,14 +307,14 @@ export function windowBody(
       pickupAvailable: true,
       deliveryAvailable: false,
     },
-    // Numatyta viena diena po uždarymo, kad langą būtų galima paskelbti.
+    // By default one day after closing, so the window can be published.
     pickupDates: [dayAfterClose(closesAt as string | Date)],
     items,
     ...overrides,
   };
 }
 
-/** PUT body iš DTO (esamos prekės pagal variantId). */
+/** PUT body from a DTO (existing items by variantId). */
 export function bodyFrom(
   w: AdminSaleWindowDto,
   overrides: Partial<AdminSaleWindowInputBody> = {},
@@ -340,9 +340,9 @@ export function bodyFrom(
   };
 }
 
-// --- Specialūs užsakymai ---
+// --- Special orders ---
 
-/** Įjungia (ar pakeičia) specialių užsakymų nustatymus tiesiai DB (kaip PUT /admin/settings). */
+/** Enables (or changes) the special order settings directly in the DB (like PUT /admin/settings). */
 export async function setSpecialOrderSettings(
   ctx: TestContext,
   settings: Partial<SpecialOrderSettings> = {},
@@ -360,11 +360,11 @@ export function specialOrderBody(
   items: { variantId: Types.ObjectId | string; quantity: number }[],
   overrides: {
     customer?: { name: string; email: string; phone: string };
-    /** Numatyta: šiandien Vilniuje + 14 d. (tinka su numatytais 7 / 90). */
+    /** Default: today in Vilnius + 14 days (fits the default 7 / 90). */
     desiredDate?: string;
     customerNotes?: string;
     clientRequestId?: string;
-    /** Numatyta: Cloudflare testinis tokenas; null: be tokeno. */
+    /** Default: the Cloudflare test token; null: no token. */
     turnstileToken?: string | null;
   } = {},
 ) {

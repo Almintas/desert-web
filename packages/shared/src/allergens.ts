@@ -1,6 +1,6 @@
 /**
- * 14 pagrindinių alergenų pagal Reglamento (ES) Nr. 1169/2011 II priedą. Saugomi ir per API
- * perduodami kaip stabilūs kodai; pirkėjams rodomi lietuviški pavadinimai (allergenLabel).
+ * The 14 major allergens per Annex II of Regulation (EU) No 1169/2011. Stored and passed
+ * through the API as stable codes; customers see Lithuanian names (allergenLabel).
  */
 export const ALLERGENS = [
   'gluten',
@@ -20,7 +20,7 @@ export const ALLERGENS = [
 ] as const;
 export type AllergenCode = (typeof ALLERGENS)[number];
 
-/** Trumpi, pirkėjui suprantami pavadinimai (mažąja raide, rodomi sąraše per kablelį). */
+/** Short names customers understand (lowercase, shown in a comma-separated list). */
 export const ALLERGEN_LABELS: Record<AllergenCode, string> = {
   gluten: 'glitimas (kviečiai)',
   crustaceans: 'vėžiagyviai',
@@ -38,7 +38,7 @@ export const ALLERGEN_LABELS: Record<AllergenCode, string> = {
   molluscs: 'moliuskai',
 };
 
-/** Pilni oficialūs pavadinimai (patarimui ir admin formai). */
+/** Full official names (for the tooltip and the admin form). */
 export const ALLERGEN_OFFICIAL_NAMES: Record<AllergenCode, string> = {
   gluten:
     'Javai, kuriuose yra glitimo (kviečiai, rugiai, miežiai, avižos, spelta, kamutas ar jų hibridinės veislės) ir jų produktai',
@@ -57,7 +57,7 @@ export const ALLERGEN_OFFICIAL_NAMES: Record<AllergenCode, string> = {
   molluscs: 'Moliuskai ir jų produktai',
 };
 
-/** Admin formos tvarka: kepykloje dažniausi pirmi. */
+/** Admin form order: the most common in a bakery first. */
 export const ALLERGEN_FORM_ORDER: readonly AllergenCode[] = [
   'gluten',
   'eggs',
@@ -75,34 +75,34 @@ export const ALLERGEN_FORM_ORDER: readonly AllergenCode[] = [
   'molluscs',
 ];
 
-/** Kiek pirmųjų ALLERGEN_FORM_ORDER yra „dažniausi“ (admin formoje rodomi atskirai). */
+/** How many of the first ALLERGEN_FORM_ORDER entries are "most common" (shown separately in the admin form). */
 export const COMMON_ALLERGEN_COUNT = 7;
 
 export function isAllergenCode(value: string): value is AllergenCode {
   return (ALLERGENS as readonly string[]).includes(value);
 }
 
-/** Kodas -> pavadinimas; senas laisvas tekstas (ne kodas) rodomas toks, koks yra. */
+/** Code -> name; old free text (not a code) is shown as is. */
 export function allergenLabel(value: string): string {
   return isAllergenCode(value) ? ALLERGEN_LABELS[value] : value;
 }
 
-/** Oficialus pavadinimas patarimui; senam tekstui nėra. */
+/** Official name for the tooltip; none for old text. */
 export function allergenOfficialName(value: string): string | undefined {
   return isAllergenCode(value) ? ALLERGEN_OFFICIAL_NAMES[value] : undefined;
 }
 
-/** „kiaušiniai, pienas, riešutai“: pirkėjui rodomas sąrašas. */
+/** "kiaušiniai, pienas, riešutai": the list shown to customers. */
 export function allergenListText(values: readonly string[]): string {
   return values.map(allergenLabel).join(', ');
 }
 
-/** Kodai kanonine (ALLERGENS) tvarka, be pasikartojimų. */
+/** Codes in canonical (ALLERGENS) order, without duplicates. */
 export function sortAllergenCodes(codes: readonly AllergenCode[]): AllergenCode[] {
   return ALLERGENS.filter((code) => codes.includes(code));
 }
 
-/** Mažosios raidės, be diakritikų ir skyrybos kraštuose, vienas tarpas („Pieno  produktai.“ -> „pieno produktai“). */
+/** Lowercase, no diacritics or punctuation at the edges, single spaces ("Pieno  produktai." -> "pieno produktai"). */
 export function normalizeAllergenText(value: string): string {
   return value
     .normalize('NFD')
@@ -113,8 +113,8 @@ export function normalizeAllergenText(value: string): string {
 }
 
 /**
- * Sinonimai (jau normalizuoti, žr. normalizeAllergenText): lietuviški ir angliški seni
- * laisvo teksto įrašai -> kodas. Visas tekstas turi sutapti („žemės riešutai“ ≠ „riešutai“).
+ * Synonyms (already normalized, see normalizeAllergenText): old Lithuanian and English
+ * free-text entries -> code. The whole text must match ("žemės riešutai" ≠ "riešutai").
  */
 const SYNONYMS: Record<AllergenCode, readonly string[]> = {
   gluten: [
@@ -189,22 +189,22 @@ const CODE_BY_SYNONYM = new Map<string, AllergenCode>(
   ALLERGENS.flatMap((code) => [code, ...SYNONYMS[code]].map((s) => [s, code] as const)),
 );
 
-/** Senas laisvas tekstas („Pieno produktai“, „milk“) -> kodas; nežinomas: null. */
+/** Old free text ("Pieno produktai", "milk") -> code; unknown: null. */
 export function allergenCodeFromText(value: string): AllergenCode | null {
   return CODE_BY_SYNONYM.get(normalizeAllergenText(value)) ?? null;
 }
 
 export interface AllergenMigration {
-  /** Nauja reikšmė: kodai kanonine tvarka, po jų nežinomi seni įrašai (nepakeisti). */
+  /** New value: codes in canonical order, followed by unknown old entries (unchanged). */
   result: string[];
-  /** Kas paversta kodu: [senas tekstas, kodas]. */
+  /** What was converted to a code: [old text, code]. */
   mapped: [string, AllergenCode][];
-  /** Neatpažinti seni įrašai (paliekami kaip yra). */
+  /** Unrecognized old entries (kept as is). */
   unknown: string[];
   changed: boolean;
 }
 
-/** Vieno produkto alergenai -> kodai (allergens:migrate ir admin forma). */
+/** One product's allergens -> codes (allergens:migrate and the admin form). */
 export function migrateAllergens(values: readonly string[]): AllergenMigration {
   const codes: AllergenCode[] = [];
   const mapped: [string, AllergenCode][] = [];

@@ -4,9 +4,9 @@ import { EmailOutbox } from '../notifications/email-outbox';
 import { SettingsService } from './settings.service';
 
 /**
- * Vieša parduotuvės informacija ir atsiėmimas (poraštė, privatumo puslapis, užsakymo forma,
- * pagrindinis puslapis). Be autentifikacijos: grąžina tik viešus laukus, ne visus nustatymus.
- * `customerEmails` nustatoma iš aplinkos (EmailOutbox), ne iš nustatymų.
+ * Public shop info and pickup (footer, privacy page, order form,
+ * home page). No authentication: returns only the public fields, not all settings.
+ * `customerEmails` is set from the environment (EmailOutbox), not from settings.
  */
 @Controller('shop-info')
 export class ShopInfoController {

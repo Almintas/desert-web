@@ -20,7 +20,7 @@ import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { RevalidatesWeb } from '../web-revalidation/revalidates-web';
 import { AdminSaleWindowsService } from './admin-sale-windows.service';
 
-/** Pardavimo langų valdymas. Leidžiama ir owner, ir staff rolėms. */
+/** Sale window management. Allowed for both owner and staff roles. */
 @Controller('admin/sale-windows')
 @UseGuards(AdminAuthGuard)
 @RevalidatesWeb('sale-windows')

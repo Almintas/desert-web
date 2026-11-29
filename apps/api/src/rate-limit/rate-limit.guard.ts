@@ -15,12 +15,12 @@ import type { ClientIpRequest } from '../common/client-ip';
 import type { Env } from '../config/env';
 import { type RateLimit, type RateLimitName, rateLimitsFromConfig } from './rate-limits';
 
-/** Kuris ribojimas suveikė (nustatoma prieš throwThrottlingException tame pačiame request). */
+/** Which limit was hit (set before throwThrottlingException in the same request). */
 interface ThrottledRequest extends Request {
   rateLimitName?: string;
 }
 
-/** Ribojimo raktas: kliento IP su šaltiniu (perduotas web/admin serverio ar tiesioginis). */
+/** Rate limit key: the client IP with its source (passed by the web/admin server or direct). */
 export function rateLimitTracker(req: Request): string {
   const r = req as ClientIpRequest;
   const ip = r.clientIp ?? req.ip ?? 'unknown';
@@ -28,9 +28,9 @@ export function rateLimitTracker(req: Request): string {
 }
 
 /**
- * ThrottlerGuard su vienoda 429 forma: `{ statusCode, code: 'TOO_MANY_REQUESTS', message }` ir
- * standartine `Retry-After` antrašte (sekundėmis). Biblioteka pavadintiems ribojimams rašytų
- * `Retry-After-<vardas>`, todėl jos antraštės išjungtos (setHeaders: false).
+ * ThrottlerGuard with a uniform 429 shape: `{ statusCode, code: 'TOO_MANY_REQUESTS', message }` and
+ * the standard `Retry-After` header (in seconds). For named limits the library would write
+ * `Retry-After-<name>`, so its headers are disabled (setHeaders: false).
  */
 @Injectable()
 export class RateLimitGuard extends ThrottlerGuard {

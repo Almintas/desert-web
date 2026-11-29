@@ -5,10 +5,10 @@ import type { Env } from '../config/env';
 import { EMAIL_SENDER, type EmailMessage, type EmailSender } from './email-sender';
 import type { RenderedEmail } from './email-parts';
 
-/** Kiek ilgiausiai laukti neišsiųstų laiškų stabdant aplikaciją (Railway SIGTERM). */
+/** How long at most to wait for unsent emails when stopping the application (Railway SIGTERM). */
 const SHUTDOWN_WAIT_MS = 10_000;
 
-/** Ko reikia bet kuriam laiškui: kam jis siunčiamas ir kam atsakyti. */
+/** What every email needs: who it is sent to and who to reply to. */
 export interface EmailRecipientData {
   customer: { email: string };
   seller: SellerDetails;
@@ -18,14 +18,14 @@ export interface PlannedEmail<D> {
   template: string;
   audience: 'customer' | 'seller';
   render: (data: D) => RenderedEmail;
-  /** Resend idempotency key, pvz., `order-created/<id>`. */
+  /** Resend idempotency key, e.g. `order-created/<id>`. */
   idempotencyKey: string;
 }
 
 /**
- * Laiškų siuntimas fone (užsakymams ir specialiems užsakymams). Kviečiama tik PO sėkmingos
- * DB operacijos ir niekada nemeta klaidų: HTTP atsakymas Resend nelaukia, o nepavykęs
- * laiškas tik užrašomas į logą (įrašo ID, šablonas, Resend klaida).
+ * Sends emails in the background (for orders and special orders). Called only AFTER a successful
+ * DB operation and never throws: the HTTP response does not wait for Resend, and a failed
+ * email is only logged (record ID, template, Resend error).
  */
 @Injectable()
 export class EmailOutbox implements OnApplicationShutdown {
@@ -61,8 +61,8 @@ export class EmailOutbox implements OnApplicationShutdown {
   }
 
   /**
-   * Suplanuoja laiškus fone. `ref` atsiduria loguose („order <id>“, „special order <id>“),
-   * `load` užkrauna šablonų duomenis tik tada, kai yra ką siųsti.
+   * Schedules emails in the background. `ref` ends up in the logs ("order <id>", "special order <id>"),
+   * `load` loads the template data only when there is something to send.
    */
   dispatch<D extends EmailRecipientData>(
     ref: string,
@@ -71,7 +71,7 @@ export class EmailOutbox implements OnApplicationShutdown {
   ): void {
     const task = this.run(ref, planned, load)
       .catch((error: unknown) => {
-        // run() pats gaudo kiekvieno laiško klaidas; čia tik netikėtos (pvz., DB skaitymas).
+        // run() catches each email's errors itself; here only unexpected ones (e.g. a DB read).
         this.logger.error(`Emails failed (${ref}): ${describeError(error)}`);
       })
       .finally(() => this.pending.delete(task));
@@ -79,15 +79,15 @@ export class EmailOutbox implements OnApplicationShutdown {
   }
 
   /**
-   * Ar pirkėjų laiškai tikrai siunčiami: įjungti (CUSTOMER_EMAILS_ENABLED) ir yra siuntėjas
-   * (RESEND_API_KEY). Tos pačios sąlygos, pagal kurias run() ir deliver() siunčia laišką
-   * pirkėjui; viešai skelbiama per GET /shop-info (customerEmails).
+   * Whether customer emails are really sent: enabled (CUSTOMER_EMAILS_ENABLED) and there is a sender
+   * (RESEND_API_KEY). The same conditions under which run() and deliver() send an email to
+   * the customer; announced publicly via GET /shop-info (customerEmails).
    */
   customerEmailsSent(): boolean {
     return this.customerEmailsEnabled && this.activeSender() !== null;
   }
 
-  /** Testams ir sustabdymui: palaukia, kol bus apdoroti visi fone siunčiami laiškai. */
+  /** For tests and shutdown: waits until all emails being sent in the background are processed. */
   async whenIdle(): Promise<void> {
     while (this.pending.size > 0) await Promise.allSettled([...this.pending]);
   }
@@ -125,7 +125,7 @@ export class EmailOutbox implements OnApplicationShutdown {
       return true;
     });
     if (emails.length === 0) return;
-    // Be rakto laiškai nesiunčiami; vystant juos parodom loge, kitur tylim (įspėjimas paleidžiant).
+    // Without a key no emails are sent; in development we show them in the log, elsewhere we stay silent (warning at startup).
     if (!this.activeSender() && this.nodeEnv !== 'development') return;
 
     const data = await load();
@@ -134,7 +134,7 @@ export class EmailOutbox implements OnApplicationShutdown {
       const message: EmailMessage = {
         from: this.from,
         to: email.audience === 'customer' ? data.customer.email : this.sellerEmail!,
-        // Pardavėjo el. paštas iš nustatymų; kol jis tuščias, pirkėjui Reply-To nenustatomas.
+        // The seller's email from settings; while it is empty, no Reply-To is set for the customer.
         replyTo:
           email.audience === 'customer' ? data.seller.email || undefined : data.customer.email,
         subject: rendered.subject,
@@ -146,7 +146,7 @@ export class EmailOutbox implements OnApplicationShutdown {
     }
   }
 
-  /** Siuntėjas tik tada, kai nustatytas RESEND_API_KEY. */
+  /** A sender only when RESEND_API_KEY is set. */
   private activeSender(): EmailSender | null {
     return this.apiKeySet ? this.sender : null;
   }

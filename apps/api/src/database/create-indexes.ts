@@ -3,7 +3,7 @@ import type { Connection } from 'mongoose';
 export interface CreatedIndexesReport {
   model: string;
   collection: string;
-  /** Indeksai, kurių prieš tai nebuvo. */
+  /** Indexes that did not exist before. */
   created: string[];
 }
 
@@ -12,14 +12,14 @@ async function indexNames(connection: Connection, collection: string): Promise<S
     const indexes = await connection.db!.collection(collection).indexes();
     return new Set(indexes.map((i) => String(i.name)));
   } catch {
-    // Kolekcija dar neegzistuoja.
+    // The collection does not exist yet.
     return new Set();
   }
 }
 
 /**
- * Sukuria visus schemose aprašytus indeksus visiems connection modeliams.
- * Naudojamas createIndexes, NE syncIndexes: esami indeksai niekada netrinami.
+ * Creates all indexes defined in the schemas for all models of the connection.
+ * Uses createIndexes, NOT syncIndexes: existing indexes are never dropped.
  */
 export async function createAllIndexes(connection: Connection): Promise<CreatedIndexesReport[]> {
   const report: CreatedIndexesReport[] = [];

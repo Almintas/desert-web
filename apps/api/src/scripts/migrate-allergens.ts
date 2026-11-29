@@ -1,10 +1,10 @@
 /**
- * Seni laisvo teksto alergenai („Pieno produktai“, „milk“, „Riešutai“) -> ES 14 alergenų kodai
- * (ALLERGENS). Neatpažinti įrašai paliekami kaip yra (adminas juos pamatys produkto formoje).
- * Ne pre-deploy dalis: paleidžiama rankiniu būdu.
+ * Old free-text allergens ("Pieno produktai", "milk", "Riešutai") -> EU 14 allergen codes
+ * (ALLERGENS). Unrecognized entries are left as is (the admin will see them in the product form).
+ * Not part of pre-deploy: run manually.
  *
- *   pnpm --filter @desert-web/api allergens:migrate            # dry run: tik ataskaita
- *   pnpm --filter @desert-web/api allergens:migrate --apply    # įrašo pakeitimus
+ *   pnpm --filter @desert-web/api allergens:migrate            # dry run: report only
+ *   pnpm --filter @desert-web/api allergens:migrate --apply    # writes the changes
  */
 import { ALLERGEN_LABELS, migrateAllergens } from '@desert-web/shared';
 import mongoose from 'mongoose';
@@ -29,15 +29,15 @@ async function main() {
     const m = migrateAllergens(current);
     unknownTotal += m.unknown.length;
     if (!m.changed && m.unknown.length === 0) {
-      console.log(`ok       ${p.slug}: ${current.join(', ') || '(nėra)'}`);
+      console.log(`ok       ${p.slug}: ${current.join(', ') || '(none)'}`);
       continue;
     }
     const parts = [
       ...m.mapped.map(([from, code]) => `„${from}“ → ${code} (${ALLERGEN_LABELS[code]})`),
-      ...m.unknown.map((u) => `„${u}“ → NEATPAŽINTA, paliekama`),
+      ...m.unknown.map((u) => `„${u}“ → UNRECOGNIZED, kept`),
     ];
     console.log(
-      `${m.changed ? 'change' : 'unknown'}  ${p.slug}: ${parts.join('; ') || 'tvarka / dublikatai'}`,
+      `${m.changed ? 'change' : 'unknown'}  ${p.slug}: ${parts.join('; ') || 'order / duplicates'}`,
     );
     console.log(`         [${current.join(', ')}] → [${m.result.join(', ')}]`);
     if (m.changed) {

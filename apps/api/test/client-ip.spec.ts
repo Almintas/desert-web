@@ -3,7 +3,7 @@ import request from 'supertest';
 import type { ClientIpRequest } from '../src/common/client-ip';
 import { createTestContext, type TestContext } from './helpers';
 
-/** Tik testams: grąžina, kokį kliento IP nustatė middleware. */
+/** Tests only: returns the client IP the middleware set. */
 @Controller('test-client-ip')
 class ClientIpEchoController {
   @Get()
@@ -14,7 +14,7 @@ class ClientIpEchoController {
 
 const SECRET = process.env.INTERNAL_API_SECRET!;
 
-describe('req.clientIp (X-Client-IP tik su INTERNAL_API_SECRET)', () => {
+describe('req.clientIp (X-Client-IP only with INTERNAL_API_SECRET)', () => {
   let ctx: TestContext;
 
   beforeAll(async () => {
@@ -31,12 +31,12 @@ describe('req.clientIp (X-Client-IP tik su INTERNAL_API_SECRET)', () => {
     return req;
   };
 
-  it('be paslapties X-Client-IP ignoruojamas: naudojamas req.ip', async () => {
+  it('without the secret X-Client-IP is ignored: req.ip is used', async () => {
     const res = await echo({ 'X-Forwarded-For': '198.51.100.7', 'X-Client-IP': '203.0.113.9' });
     expect(res.body).toEqual({ ip: '198.51.100.7', source: 'direct' });
   });
 
-  it('su neteisinga paslaptimi X-Client-IP ignoruojamas', async () => {
+  it('with a wrong secret X-Client-IP is ignored', async () => {
     const res = await echo({
       'X-Forwarded-For': '198.51.100.7',
       'X-Client-IP': '203.0.113.9',
@@ -45,7 +45,7 @@ describe('req.clientIp (X-Client-IP tik su INTERNAL_API_SECRET)', () => {
     expect(res.body).toEqual({ ip: '198.51.100.7', source: 'direct' });
   });
 
-  it('su teisinga paslaptimi naudojamas X-Client-IP', async () => {
+  it('with the correct secret X-Client-IP is used', async () => {
     const res = await echo({
       'X-Forwarded-For': '198.51.100.7',
       'X-Client-IP': '203.0.113.9',
@@ -54,7 +54,7 @@ describe('req.clientIp (X-Client-IP tik su INTERNAL_API_SECRET)', () => {
     expect(res.body).toEqual({ ip: '203.0.113.9', source: 'forwarded' });
   });
 
-  it('netinkamas IP net su paslaptimi ignoruojamas', async () => {
+  it('an invalid IP is ignored even with the secret', async () => {
     const res = await echo({
       'X-Forwarded-For': '198.51.100.7',
       'X-Client-IP': 'ne-ip',

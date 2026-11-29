@@ -2,8 +2,8 @@ import { formatPickupInfo, type PickupInfo } from './shop';
 import { isCalendarDate } from './time';
 
 /**
- * Atsiėmimo dienų tekstai pirkėjams, adminui ir laiškams. Dienos yra kalendorinės datos
- * „YYYY-MM-DD“ (Vilniaus kalendorius), todėl formatuojamos be laiko zonų.
+ * Pickup day texts for customers, the admin and emails. Days are calendar dates
+ * "YYYY-MM-DD" (Vilnius calendar), so they are formatted without time zones.
  */
 
 const MONTHS_GENITIVE = [
@@ -36,7 +36,7 @@ const MONTHS_SHORT = [
   'gruod.',
 ] as const;
 
-/** Galininkas („atsiimkite antradienį“). Indeksas = Date.getUTCDay(). */
+/** Accusative case ("atsiimkite antradienį"). Index = Date.getUTCDay(). */
 const WEEKDAYS_ACCUSATIVE = [
   'sekmadienį',
   'pirmadienį',
@@ -47,11 +47,11 @@ const WEEKDAYS_ACCUSATIVE = [
   'šeštadienį',
 ] as const;
 
-/** Nelaužomas tarpas tarp skaičiaus ir „d.“. */
+/** Non-breaking space between the number and "d.". */
 const D = ' d.';
 
 function parts(date: string): { month: number; day: number; weekday: number } {
-  if (!isCalendarDate(date)) throw new Error(`Netinkama data: ${date}`);
+  if (!isCalendarDate(date)) throw new Error(`Invalid date: ${date}`);
   const [y, m, d] = date.split('-').map(Number) as [number, number, number];
   return { month: m - 1, day: d, weekday: new Date(Date.UTC(y, m - 1, d, 12)).getUTCDay() };
 }
@@ -72,7 +72,7 @@ export function formatPickupDate(date: string): string {
   return `${formatPickupDay(date)}, ${pickupWeekday(date)}`;
 }
 
-/** Trumpai (skirtukams): „gruod. 23 d.“ */
+/** Short (for tabs): "gruod. 23 d." */
 export function formatPickupDayShort(date: string): string {
   const p = parts(date);
   return `${MONTHS_SHORT[p.month]} ${p.day}${D}`;
@@ -86,12 +86,12 @@ const joinOr = (items: string[]) =>
   items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} arba ${items.at(-1)}`;
 
 /**
- * Kelios dienos vienu tekstu (be savaitės dienų):
- * - viena: „gruodžio 23 d.“;
- * - tas pats mėnuo: „gruodžio 23 arba 24 d.“, „gruodžio 20, 22 arba 24 d.“;
- * - 3 ir daugiau iš eilės tą patį mėnesį: „gruodžio 22–24 d.“;
- * - skirtingi mėnesiai: „gruodžio 31 d. arba sausio 2 d.“.
- * `short`: trumpi mėnesių pavadinimai („gruod. 23 arba 24 d.“).
+ * Several days as one text (without weekdays):
+ * - one: "gruodžio 23 d.";
+ * - same month: "gruodžio 23 arba 24 d.", "gruodžio 20, 22 arba 24 d.";
+ * - 3 or more consecutive days in the same month: "gruodžio 22–24 d.";
+ * - different months: "gruodžio 31 d. arba sausio 2 d.".
+ * `short`: short month names ("gruod. 23 arba 24 d.").
  */
 export function formatPickupDates(dates: readonly string[], short = false): string {
   const sorted = [...new Set(dates)].sort();
@@ -113,8 +113,8 @@ export function formatPickupDates(dates: readonly string[], short = false): stri
 }
 
 /**
- * Viena atsiėmimo eilutė: „gruodžio 23 d. (antradienį), 17:00–20:00, Kovo 11-osios g. 33,
- * Kaunas“. Be dienos (seni langai ir užsakymai): kaip anksčiau, tik vieta ir laikas.
+ * A single pickup line: "gruodžio 23 d. (antradienį), 17:00–20:00, Kovo 11-osios g. 33,
+ * Kaunas". Without a day (old windows and orders): as before, only the location and time.
  */
 export function formatPickupLine(date: string | null | undefined, pickup: PickupInfo): string {
   if (!date) return formatPickupInfo(pickup);
@@ -122,8 +122,8 @@ export function formatPickupLine(date: string | null | undefined, pickup: Pickup
 }
 
 /**
- * Artimiausia atsiėmimo diena nuo `today` (imtinai), kitaip paskutinė: atsiėmimo sąrašo
- * numatytoji diena.
+ * The nearest pickup day from `today` (inclusive), otherwise the last one: the default day
+ * of the pickup list.
  */
 export function defaultPickupDate(dates: readonly string[], today: string): string | null {
   const sorted = [...dates].sort();
@@ -131,8 +131,8 @@ export function defaultPickupDate(dates: readonly string[], today: string): stri
 }
 
 /**
- * Atsiėmimas pagal lango dienas: viena diena kaip formatPickupLine; kelios: „gruodžio 23 arba
- * 24 d., 17:00–20:00, Kovo 11-osios g. 33, Kaunas“; be dienų (seni langai): vieta ir laikas.
+ * Pickup by the window's days: a single day like formatPickupLine; several: "gruodžio 23 arba
+ * 24 d., 17:00–20:00, Kovo 11-osios g. 33, Kaunas"; no days (old windows): location and time.
  */
 export function formatPickupSummary(dates: readonly string[], pickup: PickupInfo): string {
   if (dates.length === 0) return formatPickupInfo(pickup);

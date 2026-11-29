@@ -11,10 +11,10 @@ import {
 } from './helpers';
 
 /**
- * Ribos iš env/rate-limits.ts: POST /orders 3 per 2 s ir 5 per parą, GET /orders/access 4 per
- * minutę (produkcijoje 5 / 10 min., 20 / parą ir 60 / min., žr. env.spec.ts).
+ * Limits from env/rate-limits.ts: POST /orders 3 per 2 s and 5 per day, GET /orders/access 4 per
+ * minute (in production 5 / 10 min, 20 / day and 60 / min, see env.spec.ts).
  */
-describe('Užsakymų ribojimas pagal IP', () => {
+describe('Order rate limiting by IP', () => {
   let ctx: TestContext;
   let ipSeq = 0;
   let ip: string;
@@ -63,7 +63,7 @@ describe('Užsakymų ribojimas pagal IP', () => {
   }
 
   describe('POST /orders', () => {
-    it('skaičiuojamas kiekvienas bandymas (ir nesėkmingas): ketvirtas per langą 429 su Retry-After', async () => {
+    it('every attempt counts (failed ones too): the fourth in the window gets 429 with Retry-After', async () => {
       const body = await validBody();
       expect((await postOrder(body())).status).toBe(201);
       expect((await postOrder({ netinkamas: true })).status).toBe(400);
@@ -73,18 +73,18 @@ describe('Užsakymų ribojimas pagal IP', () => {
       expectTooMany(blocked, 2);
       expect(await ctx.orderModel.countDocuments()).toBe(1);
 
-      // Kitas IP neužblokuotas.
+      // Another IP is not blocked.
       expect((await postOrder(body(), '10.21.0.1')).status).toBe(201);
     });
 
-    it('trumpas langas praėjęs: vėl leidžiama, kol pasiekiama paros riba (5), tada 429 ilgam', async () => {
+    it('short window passed: allowed again until the daily limit (5) is reached, then 429 for long', async () => {
       const body = await validBody();
       for (let i = 0; i < 3; i++) expect((await postOrder(body())).status).toBe(201);
       expectTooMany(await postOrder(body()), 2);
 
       await sleep(2_100);
-      // Trumpas langas atsinaujino. Paros skaitiklis 3: trumpo ribotuvo atmesta (429) užklausa
-      // iki paros ribotuvo nebeateina, todėl leidžiami dar 2, o trečia viršija paros ribą.
+      // The short window has reset. Daily counter at 3: a request rejected by the short limiter (429)
+      // never reaches the daily limiter, so 2 more are allowed, and the third exceeds the daily limit.
       const statuses = [];
       for (let i = 0; i < 3; i++) statuses.push((await postOrder(body())).status);
       expect(statuses).toEqual([201, 201, 429]);
@@ -95,7 +95,7 @@ describe('Užsakymų ribojimas pagal IP', () => {
       expect(retryAfter).toBeGreaterThan(60);
     });
 
-    it('per web serverį (paslaptis + X-Client-IP) ribojama pagal pirkėjo IP, ne serverio', async () => {
+    it('via the web server (secret + X-Client-IP) rate-limited by the customer IP, not the server', async () => {
       const body = await validBody();
       const viaWeb = (clientIp: string) =>
         postOrder(body(), '10.30.0.1')
@@ -108,14 +108,14 @@ describe('Užsakymų ribojimas pagal IP', () => {
   });
 
   describe('GET /orders/access/:token', () => {
-    it('penktas bandymas per minutę: 429 su Retry-After (skaičiuojami ir 404)', async () => {
+    it('fifth attempt within a minute: 429 with Retry-After (404s count too)', async () => {
       const token = 'A'.repeat(32);
       for (let i = 0; i < 4; i++) expect((await access(token)).status).toBe(404);
       expectTooMany(await access(token), 60);
       expect((await access(token, '10.22.0.1')).status).toBe(404);
     });
 
-    it('užsakymo kūrimo ir peržiūros ribos atskiros', async () => {
+    it('order creation and viewing limits are separate', async () => {
       const body = await validBody();
       const created = await postOrder(body());
       expect(created.status).toBe(201);

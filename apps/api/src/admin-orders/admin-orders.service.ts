@@ -47,7 +47,7 @@ function orderError(
 
 const notFound = () => orderError(NotFoundException, 'ORDER_NOT_FOUND', 'Užsakymas nerastas');
 
-/** Kodėl perėjimas `from -> to` negalimas (lietuviškas pranešimas). */
+/** Why the transition `from -> to` is not allowed (a Lithuanian message). */
 function transitionMessage(from: OrderStatus, to: OrderStatus): string {
   if (from === 'cancelled') return 'Užsakymas jau atšauktas: jo būsenos keisti nebegalima';
   if (from === 'completed') return 'Užsakymas jau įvykdytas: jo būsenos keisti nebegalima';
@@ -68,7 +68,7 @@ export class AdminOrdersService {
     private readonly notifications: OrderNotificationsService,
   ) {}
 
-  /** Naujausi pirmi. counts skaičiuojami be būsenos filtro (skirtukams). */
+  /** Newest first. counts are computed without the status filter (for tabs). */
   async list(query: AdminOrderListQuery): Promise<AdminOrderListResponse> {
     const base: FilterQuery<Order> = {};
     if (query.saleWindowId) base.saleWindowId = new Types.ObjectId(query.saleWindowId);
@@ -111,8 +111,8 @@ export class AdminOrdersService {
   }
 
   /**
-   * Atsiėmimo sąrašui: neatšaukti lango užsakymai (pasirinktai atsiėmimo dienai arba visi),
-   * surikiuoti pagal pirkėjo vardą.
+   * For the pickup list: non-cancelled orders of the window (for the selected pickup day or all),
+   * sorted by customer name.
    */
   async pickupList(saleWindowId: string, pickupDate?: string): Promise<AdminPickupOrderDto[]> {
     const window = await this.saleWindowModel.exists({ _id: saleWindowId }).exec();
@@ -153,23 +153,23 @@ export class AdminOrdersService {
   }
 
   /**
-   * Vienintelė vieta, kur keičiama užsakymo būsena (ir eigoje, ir atšaukiant). Po sėkmingos
-   * transakcijos čia siunčiamas laiškas pirkėjui (confirmed, ready, cancelled; žr.
-   * OrderNotificationsService). Nepavykęs perėjimas (409) laiško nesiunčia, todėl dvigubas
-   * atšaukimas reiškia vieną laišką.
+   * The only place where an order's status changes (both in progress and when cancelling). After a successful
+   * transaction an email is sent to the customer here (confirmed, ready, cancelled; see
+   * OrderNotificationsService). A failed transition (409) sends no email, so a double
+   * cancellation means one email.
    *
-   * Eiga tik pirmyn: pending -> confirmed -> ready -> completed (galima peršokti).
-   * completed ir cancelled yra galutinės. Atšaukti galima iš bet kurios negalutinės.
+   * Forward only: pending -> confirmed -> ready -> completed (skipping is allowed).
+   * completed and cancelled are final. Cancelling is allowed from any non-final status.
    *
-   * Viena transakcija:
-   * 1. Sąlyginis findOneAndUpdate (`status` vis dar viena iš leidžiamų). Jei du adminai
-   *    atšaukia vienu metu, antrasis po pakartojimo sąlygos nebeatitinka ir gauna 409,
-   *    todėl kiekiai grąžinami tik kartą.
-   *    Pereinant į completed tame pačiame įraše pažymima payment.status = 'paid' ir paidAt.
-   * 2. Atšaukiant: $inc kiekvienos prekės quantityAvailable lange (arrayFilters pagal
-   *    variantId), net jei langas jau uždarytas ar pasibaigęs. Tai rašo lango dokumentą,
-   *    kaip ir POST /orders bei lango PUT, todėl lygiagrečios transakcijos konfliktuoja
-   *    (WriteConflict) ir kartojamos, o ne praranda pakeitimus.
+   * One transaction:
+   * 1. Conditional findOneAndUpdate (`status` is still one of the allowed ones). If two admins
+   *    cancel at the same time, the second one no longer matches the condition after a retry and gets 409,
+   *    so the quantities are returned only once.
+   *    When moving to completed, payment.status = 'paid' and paidAt are set in the same write.
+   * 2. When cancelling: $inc of each item's quantityAvailable in the window (arrayFilters by
+   *    variantId), even if the window is already closed or over. This writes the window document,
+   *    like POST /orders and the window PUT, so concurrent transactions conflict
+   *    (WriteConflict) and are retried instead of losing changes.
    */
   async changeStatus(
     id: string,
@@ -197,7 +197,7 @@ export class AdminOrdersService {
                     },
                   }
                 : {}),
-              // Apmokama atsiimant: įvykdytas užsakymas reiškia, kad pirkėjas sumokėjo.
+              // Paid on pickup: a completed order means the customer has paid.
               ...(to === 'completed' ? { 'payment.status': 'paid', 'payment.paidAt': now } : {}),
             },
             $push: { statusHistory: { status: to, at: now, adminId } },
@@ -226,16 +226,16 @@ export class AdminOrdersService {
       return order;
     });
 
-    // Tik po commit'o ir fone: laiško klaida perėjimo neatšaukia ir atsakymo nelaiko.
+    // Only after the commit and in the background: an email error does not undo the transition or hold the response.
     this.notifications.orderStatusChanged(updated, to);
     return this.toDto(updated);
   }
 
   /**
-   * Masinis būsenos keitimas: kiekvienas užsakymas paeiliui per changeStatus (todėl istorija,
-   * apmokėjimas ir laiškai lygiai tokie patys kaip keičiant po vieną). Ne „viskas arba nieko“:
-   * vieno klaida kitų nestabdo. Jau esantis tos būsenos užsakymas laikomas sėkme (`unchanged`)
-   * ir laiško antrą kartą negauna (changeStatus jį atmeta prieš siunčiant).
+   * Bulk status change: each order in turn via changeStatus (so the history,
+   * payment and emails are exactly the same as when changing one at a time). Not "all or nothing":
+   * one error does not stop the others. An order that already has that status counts as a success (`unchanged`)
+   * and does not get the email a second time (changeStatus rejects it before sending).
    */
   async bulkChangeStatus(
     ids: string[],
@@ -310,7 +310,7 @@ export class AdminOrdersService {
     }
   }
 
-  /** Grąžina atšaukto užsakymo kiekius į langą (vienas atominis $inc su arrayFilters). */
+  /** Returns a cancelled order's quantities to the window (a single atomic $inc with arrayFilters). */
   private async returnStock(order: Order, session: ClientSession): Promise<void> {
     const byVariant = new Map<string, { variantId: Types.ObjectId; quantity: number }>();
     for (const item of order.items) {

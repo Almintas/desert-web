@@ -7,7 +7,7 @@ import {
 import type { AdminRequest } from './admin-request';
 import { AdminAuthService } from './admin-auth.service';
 
-/** Reikalauja `Authorization: Bearer <token>` su galiojančia admino sesija. */
+/** Requires `Authorization: Bearer <token>` with a valid admin session. */
 @Injectable()
 export class AdminAuthGuard implements CanActivate {
   constructor(private readonly auth: AdminAuthService) {}

@@ -24,10 +24,10 @@ const imageDoc = (publicId: string) => ({
 });
 
 /**
- * Visas images:cleanup srautas: tikras CloudinaryService (Cloudinary SDK pakeistas, jokių
- * tinklo užklausų) ir tikra DB su aktyviais ir archyvuotais produktais.
+ * The whole images:cleanup flow: a real CloudinaryService (the Cloudinary SDK is replaced, no
+ * network requests) and a real DB with active and archived products.
  */
-describe('images:cleanup su DB ir CloudinaryService', () => {
+describe('images:cleanup with the DB and CloudinaryService', () => {
   let ctx: TestContext;
   let service: CloudinaryService;
   let resources: jest.SpyInstance;
@@ -45,7 +45,7 @@ describe('images:cleanup su DB ir CloudinaryService', () => {
   beforeEach(async () => {
     await clearDatabase(ctx.connection);
     jest.restoreAllMocks();
-    // Du puslapiai, kad būtų patikrintas next_cursor perdavimas į SDK.
+    // Two pages, so that passing next_cursor to the SDK is checked.
     resources = jest
       .spyOn(cloudinary.api, 'resources')
       .mockImplementation(async (options?: { [key: string]: unknown }) =>
@@ -95,7 +95,7 @@ describe('images:cleanup su DB ir CloudinaryService', () => {
       log: () => undefined,
     });
 
-  it('mongoImageReferences grąžina ir aktyvių, ir archyvuotų produktų nuotraukas', async () => {
+  it('mongoImageReferences returns images of both active and archived products', async () => {
     await seedProducts();
     const refs = mongoImageReferences(ctx.productModel);
     expect([...(await refs.allReferenced())].sort()).toEqual(
@@ -107,7 +107,7 @@ describe('images:cleanup su DB ir CloudinaryService', () => {
     );
   });
 
-  it('dry run: randa tik tikrą našlaitį ir nieko netrina', async () => {
+  it('dry run: finds only the real orphan and deletes nothing', async () => {
     await seedProducts();
     const report = await run(false);
 
@@ -115,7 +115,7 @@ describe('images:cleanup su DB ir CloudinaryService', () => {
     expect(report.selection).toMatchObject({ referenced: 2, tooNew: 1, outsideFolder: 0 });
     expect(deleteResources).not.toHaveBeenCalled();
 
-    // Tik katalogo prefiksas (su „/“), tik image/upload, prisijungimo duomenys kiekvienam kvietimui.
+    // Only the folder prefix (with "/"), only image/upload, credentials for every call.
     expect(resources).toHaveBeenCalledTimes(2);
     expect(resources).toHaveBeenNthCalledWith(1, {
       resource_type: 'image',
@@ -127,7 +127,7 @@ describe('images:cleanup su DB ir CloudinaryService', () => {
     expect(resources).toHaveBeenNthCalledWith(2, expect.objectContaining({ next_cursor: 'p2' }));
   });
 
-  it('--apply: ištrina tik našlaitį, archyvuoto produkto nuotrauka lieka', async () => {
+  it('--apply: deletes only the orphan, the archived product image stays', async () => {
     await seedProducts();
     const report = await run(true);
 

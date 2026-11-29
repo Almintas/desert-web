@@ -6,10 +6,10 @@ import type {
 import type { Types } from 'mongoose';
 import type { SpecialOrder } from './special-order.schema';
 
-/** Admino ID → el. paštas (istorijai). Ištrintų adminų čia nėra. */
+/** Admin ID → email (for the history). Deleted admins are not here. */
 export type AdminEmails = Map<string, string>;
 
-/** Pirkėjo vaizdas: be būsenų istorijos, adminų ID, clientRequestId ir accessToken. */
+/** The customer's view: without the status history, admin IDs, clientRequestId and accessToken. */
 export function toSpecialOrderDto(o: SpecialOrder): SpecialOrderDto {
   const c = o.confirmation;
   return {
@@ -100,7 +100,7 @@ export function toAdminSpecialOrderListItemDto(o: SpecialOrder): AdminSpecialOrd
   };
 }
 
-/** Adminų ID iš būsenų istorijos (el. paštams rasti). */
+/** Admin IDs from the status history (to look up emails). */
 export function adminIdsOf(o: SpecialOrder): Types.ObjectId[] {
   return (o.statusHistory ?? []).flatMap((h) => (h.adminId ? [h.adminId] : []));
 }

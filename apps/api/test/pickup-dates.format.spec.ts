@@ -10,13 +10,13 @@ import {
 const NBSP_D = ' d.';
 const t = (s: string) => s.replace(/ d\./g, NBSP_D);
 
-describe('atsiėmimo dienų tekstai', () => {
-  it('viena diena su savaitės diena (galininkas)', () => {
+describe('pickup day texts', () => {
+  it('one day with the weekday (accusative)', () => {
     expect(formatPickupDate('2026-12-22')).toBe(t('gruodžio 22 d., antradienį'));
     expect(formatPickupDayShort('2026-12-22')).toBe(t('gruod. 22 d.'));
   });
 
-  it('kelios dienos', () => {
+  it('several days', () => {
     expect(formatPickupDates(['2026-12-23'])).toBe(t('gruodžio 23 d.'));
     expect(formatPickupDates(['2026-12-24', '2026-12-23'])).toBe(t('gruodžio 23 arba 24 d.'));
     expect(formatPickupDates(['2026-12-22', '2026-12-23', '2026-12-24'])).toBe(
@@ -32,7 +32,7 @@ describe('atsiėmimo dienų tekstai', () => {
     expect(formatPickupDates([])).toBe('');
   });
 
-  it('atsiėmimo eilutė su diena ir be jos', () => {
+  it('pickup line with and without a day', () => {
     const pickup = { location: 'Kovo 11-osios g. 33, Kaunas', hours: '17:00–20:00' };
     expect(formatPickupLine('2026-12-23', pickup)).toBe(
       t('gruodžio 23 d. (trečiadienį), 17:00–20:00, Kovo 11-osios g. 33, Kaunas'),
@@ -47,7 +47,7 @@ describe('atsiėmimo dienų tekstai', () => {
     expect(formatPickupSummary([], pickup)).toBe('Kovo 11-osios g. 33, Kaunas, 17:00–20:00');
   });
 
-  it('numatytoji atsiėmimo sąrašo diena: artimiausia nuo šiandien, kitaip paskutinė', () => {
+  it('default pickup list day: the nearest from today, otherwise the last one', () => {
     expect(defaultPickupDate(['2026-12-22', '2026-12-24'], '2026-12-23')).toBe('2026-12-24');
     expect(defaultPickupDate(['2026-12-22', '2026-12-24'], '2026-12-30')).toBe('2026-12-24');
     expect(defaultPickupDate([], '2026-12-30')).toBeNull();

@@ -10,7 +10,7 @@ import {
   OrderPaymentSchema,
 } from '../orders/order.schema';
 
-/** Produkto pavadinimo ir bazinės kainos kopija užklausos metu. */
+/** A copy of the product name and base price at the time of the request. */
 @Schema({ _id: false })
 export class SpecialOrderItem {
   @Prop({ type: MongooseSchema.Types.ObjectId, required: true, ref: 'Product' })
@@ -28,7 +28,7 @@ export class SpecialOrderItem {
   @Prop({ required: true, min: 1 })
   quantity!: number;
 
-  /** Bazinė varianto priceCents užklausos metu (galutinę kainą nustato adminas). */
+  /** The variant's base priceCents at the time of the request (the admin sets the final price). */
   @Prop({ required: true, min: 0 })
   estimatedUnitPriceCents!: number;
 
@@ -37,7 +37,7 @@ export class SpecialOrderItem {
 }
 export const SpecialOrderItemSchema = SchemaFactory.createForClass(SpecialOrderItem);
 
-/** adminId nėra, kai būseną nustatė sistema (pirkėjo pateikta užklausa). */
+/** There is no adminId when the status was set by the system (a request submitted by the customer). */
 @Schema({ _id: false })
 export class SpecialOrderStatusHistoryEntry {
   @Prop({ type: String, enum: [...SPECIAL_ORDER_STATUSES], required: true })
@@ -55,14 +55,14 @@ export const SpecialOrderStatusHistoryEntrySchema = SchemaFactory.createForClass
 
 @Schema({ _id: false })
 export class SpecialOrderConfirmation {
-  /** Galutinė suma centais (gali skirtis nuo estimatedTotalCents). */
+  /** Final total in cents (may differ from estimatedTotalCents). */
   @Prop({ required: true, min: 0 })
   totalCents!: number;
 
   @Prop({ trim: true })
   adminMessage?: string;
 
-  /** Atsiėmimo laiko intervalas (UTC; adminas įveda Vilniaus laiku). */
+  /** Pickup time range (UTC; the admin enters it in Vilnius time). */
   @Prop({ required: true })
   pickupFrom!: Date;
 
@@ -96,14 +96,14 @@ export const SpecialOrderCancellationSchema =
   SchemaFactory.createForClass(SpecialOrderCancellation);
 
 /**
- * Speciali užklausa dideliam kiekiui. Pardavimo langų kiekių neliečia. Būsenos:
+ * A special request for a large quantity. Does not touch sale window quantities. Statuses:
  * requested -> confirmed -> completed; requested -> rejected; requested | confirmed -> cancelled.
  */
 @Schema({ collection: 'specialOrders', timestamps: true })
 export class SpecialOrder {
   _id!: Types.ObjectId;
 
-  /** "SP-2026-0007" (skaitiklis special-order-<metai>). */
+  /** "SP-2026-0007" (counter special-order-<year>). */
   @Prop({ required: true })
   requestNumber!: string;
 
@@ -111,9 +111,9 @@ export class SpecialOrder {
   customer!: OrderCustomer;
 
   /**
-   * Pageidaujama data „YYYY-MM-DD“ (Vilniaus kalendorius). Eilutė, ne Date: kalendorinė diena
-   * nėra laiko momentas, todėl ji negali pasislinkti dėl UTC poslinkio ar vasaros laiko, o
-   * leksikografinis palyginimas sutampa su chronologiniu (filtrai ir rikiavimas).
+   * Desired date "YYYY-MM-DD" (Vilnius calendar). A string, not a Date: a calendar day
+   * is not an instant, so it cannot shift because of the UTC offset or daylight saving time, and
+   * lexicographic comparison matches chronological order (filters and sorting).
    */
   @Prop({ required: true, match: /^\d{4}-\d{2}-\d{2}$/ })
   desiredDate!: string;
@@ -130,7 +130,7 @@ export class SpecialOrder {
   @Prop({ trim: true })
   customerNotes?: string;
 
-  /** Visada { method: 'pickup' } (pristatymas lieka modelyje, bet nesiūlomas). */
+  /** Always { method: 'pickup' } (delivery stays in the model but is not offered). */
   @Prop({ type: OrderFulfillmentSchema, required: true })
   fulfillment!: OrderFulfillment;
 
@@ -149,15 +149,15 @@ export class SpecialOrder {
   @Prop({ type: SpecialOrderCancellationSchema })
   cancellation?: SpecialOrderCancellation;
 
-  /** Pradžioje unpaid / on_pickup; completed pažymi paid ir paidAt. */
+  /** Initially unpaid / on_pickup; completed sets paid and paidAt. */
   @Prop({ type: OrderPaymentSchema })
   payment?: OrderPayment;
 
-  /** Slapta pirkėjo nuoroda (be paskyros). */
+  /** The customer's secret link (no account). */
   @Prop({ required: true })
   accessToken!: string;
 
-  /** Kliento UUID (POST /special-orders idempotencija). */
+  /** Client UUID (POST /special-orders idempotency). */
   @Prop()
   clientRequestId?: string;
 

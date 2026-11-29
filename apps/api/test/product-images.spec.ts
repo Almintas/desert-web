@@ -22,7 +22,7 @@ import {
 
 let uploadSeq = 0;
 
-/** Cloudinary įkėlimo atsakymas, pasirašytas testine paslaptimi (kaip tai daro Cloudinary). */
+/** A Cloudinary upload response signed with the test secret (as Cloudinary does it). */
 function uploadResponse(
   overrides: { publicId?: string; secret?: string; cloudName?: string; format?: string } = {},
 ) {
@@ -46,7 +46,7 @@ function uploadResponse(
   };
 }
 
-describe('Produktų nuotraukos (Cloudinary)', () => {
+describe('Product images (Cloudinary)', () => {
   let ctx: TestContext;
   let token: string;
   let product: ProductFixture;
@@ -88,7 +88,7 @@ describe('Produktų nuotraukos (Cloudinary)', () => {
     await clearDatabase(ctx.connection);
     token = await loginAdmin(ctx);
     product = await createProduct(ctx, { name: 'Medaus tortas' });
-    // Jokių tikrų Cloudinary kvietimų.
+    // No real Cloudinary calls.
     destroy = jest.spyOn(cloudinary.uploader, 'destroy').mockResolvedValue({ result: 'ok' });
   });
 
@@ -96,14 +96,14 @@ describe('Produktų nuotraukos (Cloudinary)', () => {
     jest.restoreAllMocks();
   });
 
-  describe('autentifikacija', () => {
+  describe('authentication', () => {
     const id = new Types.ObjectId().toString();
     it.each([
       ['POST', '/admin/uploads/product-image-signature'],
       ['POST', `/admin/products/${id}/images`],
       ['PUT', `/admin/products/${id}/images/order`],
       ['DELETE', `/admin/products/${id}/images/${id}`],
-    ])('%s %s be tokeno: 401', async (method, path) => {
+    ])('%s %s without a token: 401', async (method, path) => {
       const req =
         method === 'POST'
           ? http().post(path).send({})
@@ -116,7 +116,7 @@ describe('Produktų nuotraukos (Cloudinary)', () => {
 
   describe('POST /admin/uploads/product-image-signature', () => {
     it.each(['owner', 'staff'] as const)(
-      '%s: pasirašyti parametrai, kuriuos patikrintų Cloudinary',
+      '%s: signed parameters that Cloudinary would verify',
       async (role) => {
         token = await loginAdmin(ctx, role);
         const before = Math.floor(Date.now() / 1000);
@@ -153,7 +153,7 @@ describe('Produktų nuotraukos (Cloudinary)', () => {
   });
 
   describe('POST /admin/products/:id/images', () => {
-    it('priima teisingai pasirašytą atsakymą: 201 su produktu', async () => {
+    it('accepts a correctly signed response: 201 with the product', async () => {
       const upload = uploadResponse({ format: 'heic' });
       const res = await attach(upload);
 
@@ -178,23 +178,23 @@ describe('Produktų nuotraukos (Cloudinary)', () => {
       expect(stored[0]!._id.toString()).toBe(dto.images[0]!.id);
     });
 
-    it('naujos nuotraukos pridedamos gale (pirmoji lieka pagrindinė)', async () => {
+    it('new images are appended at the end (the first stays the main one)', async () => {
       const first = await attachOk();
       const second = await attachOk();
       expect(second.images.map((i) => i.id)).toEqual([first.images[0]!.id, second.images[1]!.id]);
     });
 
-    it('archyvuotam produktui taip pat galima', async () => {
+    it('also allowed for an archived product', async () => {
       await ctx.productModel.updateOne({ _id: product.productId }, { isActive: false });
       expect((await attach(uploadResponse())).status).toBe(201);
     });
 
     it.each([
-      ['kita paslaptis', { secret: 'netikra-paslaptis' }],
-      ['pakeistas publicId', {}],
-    ])('neteisingas parašas (%s): 400 INVALID_UPLOAD_SIGNATURE', async (name, overrides) => {
+      ['another secret', { secret: 'netikra-paslaptis' }],
+      ['changed publicId', {}],
+    ])('invalid signature (%s): 400 INVALID_UPLOAD_SIGNATURE', async (name, overrides) => {
       const upload = uploadResponse(overrides);
-      if (name === 'pakeistas publicId') {
+      if (name === 'changed publicId') {
         upload.publicId = `${TEST_CLOUDINARY.folder}/kitas`;
         upload.secureUrl = upload.secureUrl.replace(/foto-\d+/, 'kitas');
       }
@@ -209,34 +209,31 @@ describe('Produktų nuotraukos (Cloudinary)', () => {
       'kitas-katalogas/foto',
       'desert-web/test/products-kiti/foto',
       'desert-web/test/products/../kitas/foto',
-    ])(
-      'svetimas katalogas (%s), net teisingai pasirašytas: 400 FOREIGN_IMAGE',
-      async (publicId) => {
-        const res = await attach(uploadResponse({ publicId }));
-        expect(res.status).toBe(400);
-        expect(res.body.code).toBe('FOREIGN_IMAGE');
-      },
-    );
+    ])('foreign folder (%s), even if correctly signed: 400 FOREIGN_IMAGE', async (publicId) => {
+      const res = await attach(uploadResponse({ publicId }));
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe('FOREIGN_IMAGE');
+    });
 
-    it('svetimos paskyros URL: 400 FOREIGN_IMAGE', async () => {
+    it("another account's URL: 400 FOREIGN_IMAGE", async () => {
       const res = await attach(uploadResponse({ cloudName: 'kita-paskyra' }));
       expect(res.status).toBe(400);
       expect(res.body.code).toBe('FOREIGN_IMAGE');
     });
 
     it.each([
-      ['kitas hostas', (u: string) => u.replace('res.cloudinary.com', 'evil.example.com')],
-      ['kita versija', (u: string) => u.replace(/\/v\d+\//, '/v1/')],
-      ['su transformacija', (u: string) => u.replace('/upload/', '/upload/e_blur/')],
-      ['kitas plėtinys', (u: string) => u.replace(/\.jpg$/, '.png')],
-    ])('URL neatitinka atsakymo (%s): 400 FOREIGN_IMAGE', async (_name, mutate) => {
+      ['another host', (u: string) => u.replace('res.cloudinary.com', 'evil.example.com')],
+      ['another version', (u: string) => u.replace(/\/v\d+\//, '/v1/')],
+      ['with a transformation', (u: string) => u.replace('/upload/', '/upload/e_blur/')],
+      ['another extension', (u: string) => u.replace(/\.jpg$/, '.png')],
+    ])('URL does not match the response (%s): 400 FOREIGN_IMAGE', async (_name, mutate) => {
       const upload = uploadResponse();
       const res = await attach({ ...upload, secureUrl: mutate(upload.secureUrl) });
       expect(res.status).toBe(400);
       expect(res.body.code).toBe('FOREIGN_IMAGE');
     });
 
-    it('ta pati nuotrauka antrą kartą: 409 DUPLICATE_IMAGE', async () => {
+    it('the same image a second time: 409 DUPLICATE_IMAGE', async () => {
       const upload = uploadResponse();
       expect((await attach(upload)).status).toBe(201);
       const res = await attach(upload);
@@ -245,7 +242,7 @@ describe('Produktų nuotraukos (Cloudinary)', () => {
       expect(await storedImages()).toHaveLength(1);
     });
 
-    it('ta pati nuotrauka kitam produktui: 409 DUPLICATE_IMAGE', async () => {
+    it('the same image for another product: 409 DUPLICATE_IMAGE', async () => {
       const other = await createProduct(ctx, { name: 'Kitas' });
       const upload = uploadResponse();
       expect((await attach(upload)).status).toBe(201);
@@ -254,13 +251,13 @@ describe('Produktų nuotraukos (Cloudinary)', () => {
       expect(res.body.code).toBe('DUPLICATE_IMAGE');
     });
 
-    it('nežinomas produktas: 404 PRODUCT_NOT_FOUND', async () => {
+    it('unknown product: 404 PRODUCT_NOT_FOUND', async () => {
       const res = await attach(uploadResponse(), new Types.ObjectId());
       expect(res.status).toBe(404);
       expect(res.body.code).toBe('PRODUCT_NOT_FOUND');
     });
 
-    it('netinkamas body: 400 su issues', async () => {
+    it('invalid body: 400 with issues', async () => {
       const res = await attach({ ...uploadResponse(), format: 'gif', version: 'x' });
       expect(res.status).toBe(400);
       expect(res.body.issues.map((i: { path: string }) => i.path).sort()).toEqual([
@@ -269,7 +266,7 @@ describe('Produktų nuotraukos (Cloudinary)', () => {
       ]);
     });
 
-    it('daugiausia 8: devinta atmetama su 409 IMAGE_LIMIT_REACHED', async () => {
+    it('at most 8: the ninth is rejected with 409 IMAGE_LIMIT_REACHED', async () => {
       await attachOk(8);
       const res = await attach(uploadResponse());
       expect(res.status).toBe(409);
@@ -277,7 +274,7 @@ describe('Produktų nuotraukos (Cloudinary)', () => {
       expect(await storedImages()).toHaveLength(8);
     });
 
-    it('turint 7, du lygiagretūs pridėjimai: laimi lygiai vienas', async () => {
+    it('with 7, two concurrent additions: exactly one wins', async () => {
       for (let round = 0; round < 5; round += 1) {
         await ctx.productModel.updateOne({ _id: product.productId }, { $set: { images: [] } });
         await attachOk(7);
@@ -292,12 +289,12 @@ describe('Produktų nuotraukos (Cloudinary)', () => {
   });
 
   describe('DELETE /admin/products/:id/images/:imageId', () => {
-    it('pašalina ir tik po commit ištrina iš Cloudinary', async () => {
+    it('removes it and deletes it from Cloudinary only after the commit', async () => {
       const dto = await attachOk(3);
       const [first, second, third] = dto.images;
       let committedWhenDestroyed: boolean | undefined;
       destroy.mockImplementation(async () => {
-        // Skaitom ne transakcijoje: jei commit dar neįvyko, nuotrauka dar matoma.
+        // We read outside the transaction: if the commit has not happened yet, the image is still visible.
         const stored = await storedImages();
         committedWhenDestroyed = !stored.some((i) => i._id.toString() === second!.id);
         return { result: 'ok' };
@@ -320,9 +317,9 @@ describe('Produktų nuotraukos (Cloudinary)', () => {
       expect(committedWhenDestroyed).toBe(true);
     });
 
-    it('Cloudinary klaida: vis tiek 200, nuotrauka pašalinta iš DB', async () => {
+    it('Cloudinary error: still 200, the image is removed from the DB', async () => {
       const dto = await attachOk(2);
-      destroy.mockRejectedValue(new Error('Cloudinary nepasiekiamas'));
+      destroy.mockRejectedValue(new Error('Cloudinary unreachable'));
 
       const res = await remove(dto.images[0]!.id);
 
@@ -332,7 +329,7 @@ describe('Produktų nuotraukos (Cloudinary)', () => {
       expect(destroy).toHaveBeenCalledTimes(1);
     });
 
-    it('nežinoma nuotrauka: 404 IMAGE_NOT_FOUND, Cloudinary nekviečiamas', async () => {
+    it('unknown image: 404 IMAGE_NOT_FOUND, Cloudinary is not called', async () => {
       await attachOk();
       const res = await remove(new Types.ObjectId().toString());
       expect(res.status).toBe(404);
@@ -340,7 +337,7 @@ describe('Produktų nuotraukos (Cloudinary)', () => {
       expect(destroy).not.toHaveBeenCalled();
     });
 
-    it('nuotrauka priklauso kitam produktui: 404 IMAGE_NOT_FOUND', async () => {
+    it('the image belongs to another product: 404 IMAGE_NOT_FOUND', async () => {
       const other = await createProduct(ctx, { name: 'Kitas' });
       const res = await attach(uploadResponse(), other.productId);
       const foreignId = (res.body as AdminProductDto).images[0]!.id;
@@ -349,7 +346,7 @@ describe('Produktų nuotraukos (Cloudinary)', () => {
       expect(await storedImages(other.productId)).toHaveLength(1);
     });
 
-    it('po šalinimo vėl galima pridėti iki 8', async () => {
+    it('after removing, up to 8 can be added again', async () => {
       const dto = await attachOk(8);
       expect((await remove(dto.images[3]!.id)).status).toBe(200);
       expect((await attach(uploadResponse())).status).toBe(201);
@@ -357,7 +354,7 @@ describe('Produktų nuotraukos (Cloudinary)', () => {
   });
 
   describe('PUT /admin/products/:id/images/order', () => {
-    it('pakeičia tvarką (pirmoji tampa pagrindine)', async () => {
+    it('changes the order (the first becomes the main one)', async () => {
       const dto = await attachOk(3);
       const ids = dto.images.map((i) => i.id);
       const res = await reorder([ids[2]!, ids[0]!, ids[1]!]);
@@ -371,11 +368,11 @@ describe('Produktų nuotraukos (Cloudinary)', () => {
     });
 
     it.each([
-      ['trūksta vienos', (ids: string[]) => ids.slice(1)],
-      ['viena svetima', (ids: string[]) => [...ids.slice(1), new Types.ObjectId().toString()]],
-      ['papildoma', (ids: string[]) => [...ids, new Types.ObjectId().toString()]],
-      ['tuščias', () => []],
-    ])('ne tas rinkinys (%s): 409 IMAGE_SET_MISMATCH', async (_name, mutate) => {
+      ['one missing', (ids: string[]) => ids.slice(1)],
+      ['one foreign', (ids: string[]) => [...ids.slice(1), new Types.ObjectId().toString()]],
+      ['an extra one', (ids: string[]) => [...ids, new Types.ObjectId().toString()]],
+      ['empty', () => []],
+    ])('wrong set (%s): 409 IMAGE_SET_MISMATCH', async (_name, mutate) => {
       const dto = await attachOk(3);
       const ids = dto.images.map((i) => i.id);
       const res = await reorder(mutate(ids));
@@ -384,15 +381,15 @@ describe('Produktų nuotraukos (Cloudinary)', () => {
       expect((await storedImages()).map((i) => i._id.toString())).toEqual(ids);
     });
 
-    it('pasikartojantis ID: 400', async () => {
+    it('duplicate ID: 400', async () => {
       const dto = await attachOk(2);
       const id = dto.images[0]!.id;
       expect((await reorder([id, id])).status).toBe(400);
     });
   });
 
-  describe('vieši DTO', () => {
-    it('GET /products/:slug ir /sale-windows/current: url, width, height, alt; pagrindinė pirma', async () => {
+  describe('public DTOs', () => {
+    it('GET /products/:slug and /sale-windows/current: url, width, height, alt; main one first', async () => {
       const dto = await attachOk(2);
       const ids = dto.images.map((i) => i.id);
       expect((await reorder([ids[1]!, ids[0]!])).status).toBe(200);
@@ -416,7 +413,7 @@ describe('Produktų nuotraukos (Cloudinary)', () => {
       const item = (current.body as CurrentSaleWindowResponse).open!.items[0]!;
       expect(item.images).toEqual(expected);
       expect(item.imageUrl).toBe(expected[0]!.url);
-      // Viešuose atsakymuose nėra vidinių Cloudinary laukų.
+      // Public responses have no internal Cloudinary fields.
       expect(JSON.stringify(one.body)).not.toContain('publicId');
     });
   });

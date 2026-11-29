@@ -18,7 +18,7 @@ export class SaleWindowsService {
     @InjectModel(Product.name) private readonly productModel: Model<Product>,
   ) {}
 
-  /** Visi atidaryti langai ir artimiausias būsimas langas. */
+  /** All open windows and the nearest upcoming window. */
   async getCurrent(now: Date = new Date()): Promise<CurrentSaleWindowResponse> {
     const [open, upcoming] = await Promise.all([
       this.saleWindowModel
@@ -53,7 +53,7 @@ export class SaleWindowsService {
     for (const item of window.items) {
       const product = productsById.get(item.productId.toString());
       const variant = product?.variants.find((v) => v._id.equals(item.variantId));
-      if (!product || !variant) continue; // produktas ištrintas: nerodom
+      if (!product || !variant) continue; // product deleted: not shown
 
       items.push({
         productId: product._id.toString(),
@@ -83,7 +83,7 @@ export class SaleWindowsService {
         pickupAvailable: f?.pickupAvailable ?? false,
         deliveryAvailable: f?.deliveryAvailable ?? false,
       },
-      // Kaina viešai rodoma tik kai pakavimas įjungtas.
+      // The price is shown publicly only when wrapping is enabled.
       giftWrap: giftWrap.enabled ? { priceCents: giftWrap.priceCents } : null,
       pickupDates: pickupDatesOf(window),
       items,

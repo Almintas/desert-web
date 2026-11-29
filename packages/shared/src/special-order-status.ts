@@ -1,9 +1,9 @@
 import type { SpecialOrderStatus } from './enums';
 
 /**
- * Specialaus užsakymo būsenų perėjimai:
+ * Special order status transitions:
  * requested -> confirmed -> completed; requested -> rejected; requested | confirmed -> cancelled.
- * completed, rejected ir cancelled yra galutinės.
+ * completed, rejected and cancelled are final.
  */
 export const SPECIAL_ORDER_TRANSITIONS: Readonly<
   Record<SpecialOrderStatus, readonly SpecialOrderStatus[]>
@@ -15,7 +15,7 @@ export const SPECIAL_ORDER_TRANSITIONS: Readonly<
   cancelled: [],
 };
 
-/** Aktyvios (dar laukiančios veiksmų) būsenos: numatytasis admin sąrašo filtras. */
+/** Active statuses (still awaiting action): the default admin list filter. */
 export const ACTIVE_SPECIAL_ORDER_STATUSES = [
   'requested',
   'confirmed',
@@ -32,7 +32,7 @@ export function canTransitionSpecialOrder(
   return SPECIAL_ORDER_TRANSITIONS[from].includes(to);
 }
 
-/** Iš kokių būsenų galima pereiti į `to` (sąlyga sąlyginiam DB atnaujinimui). */
+/** Which statuses can move to `to` (the condition for a conditional DB update). */
 export function specialOrderStatusesAllowingTransitionTo(
   to: SpecialOrderStatus,
 ): SpecialOrderStatus[] {

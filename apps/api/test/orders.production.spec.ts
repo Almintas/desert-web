@@ -20,8 +20,8 @@ class ClientIpEchoController {
   }
 }
 
-/** API su NODE_ENV=production (žr. env/production.ts). */
-describe('Produkcija: POST /orders tik iš web serverio (INTERNAL_API_SECRET)', () => {
+/** The API with NODE_ENV=production (see env/production.ts). */
+describe('Production: POST /orders only from the web server (INTERNAL_API_SECRET)', () => {
   let ctx: TestContext;
   const SECRET = process.env.INTERNAL_API_SECRET!;
   const http = () => request(ctx.app.getHttpServer());
@@ -47,7 +47,7 @@ describe('Produkcija: POST /orders tik iš web serverio (INTERNAL_API_SECRET)', 
     return { window, variantId, body: orderBody(window._id, [{ variantId, quantity: 2 }]) };
   }
 
-  it('be paslapties: 403 FORBIDDEN_CLIENT, užsakymas nesukuriamas', async () => {
+  it('without the secret: 403 FORBIDDEN_CLIENT, the order is not created', async () => {
     const s = await setup();
     const res = await http().post('/orders').send(s.body);
     expect([res.status, res.body.code]).toEqual([403, 'FORBIDDEN_CLIENT']);
@@ -55,7 +55,7 @@ describe('Produkcija: POST /orders tik iš web serverio (INTERNAL_API_SECRET)', 
     expect(await getQuantityAvailable(ctx, s.window._id, s.variantId)).toBe(10);
   });
 
-  it('su neteisinga paslaptimi: 403 FORBIDDEN_CLIENT (net su X-Client-IP)', async () => {
+  it('with a wrong secret: 403 FORBIDDEN_CLIENT (even with X-Client-IP)', async () => {
     const s = await setup();
     const res = await http()
       .post('/orders')
@@ -65,13 +65,13 @@ describe('Produkcija: POST /orders tik iš web serverio (INTERNAL_API_SECRET)', 
     expect([res.status, res.body.code]).toEqual([403, 'FORBIDDEN_CLIENT']);
   });
 
-  it('su teisinga paslaptimi: 201 (ir be X-Client-IP)', async () => {
+  it('with the correct secret: 201 (also without X-Client-IP)', async () => {
     const s = await setup();
     const res = await http().post('/orders').set('X-Internal-Secret', SECRET).send(s.body);
     expect(res.status).toBe(201);
   });
 
-  it('užklausos be paslapties irgi skaičiuojamos ribojime (ribojimas prieš paslapties patikrą)', async () => {
+  it('requests without the secret also count towards the rate limit (rate limit before the secret check)', async () => {
     const s = await setup();
     const direct = () => http().post('/orders').set('X-Real-IP', '198.51.100.77').send(s.body);
     for (let i = 0; i < 20; i++) expect((await direct()).status).toBe(403);
@@ -80,12 +80,12 @@ describe('Produkcija: POST /orders tik iš web serverio (INTERNAL_API_SECRET)', 
     expect(Number(blocked.headers['retry-after'])).toBeGreaterThan(0);
   });
 
-  it('kiti vieši maršrutai paslapties nereikalauja', async () => {
+  it('other public routes do not require the secret', async () => {
     expect((await http().get('/sale-windows/current')).status).toBe(200);
     expect((await http().get(`/orders/access/${'A'.repeat(32)}`)).status).toBe(404);
   });
 
-  it('kliento IP produkcijoje: X-Real-IP (Railway), ne X-Forwarded-For', async () => {
+  it('client IP in production: X-Real-IP (Railway), not X-Forwarded-For', async () => {
     const res = await http()
       .get('/test-client-ip')
       .set('X-Forwarded-For', '203.0.113.200, 100.64.0.7')

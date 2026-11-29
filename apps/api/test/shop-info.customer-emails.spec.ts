@@ -2,9 +2,9 @@ import request from 'supertest';
 import type { TestContext } from './helpers';
 
 /**
- * GET /shop-info `customerEmails`: true tik su RESEND_API_KEY ir CUSTOMER_EMAILS_ENABLED=true
- * (tos pačios sąlygos, pagal kurias EmailOutbox siunčia laiškus pirkėjams). Kiekvienas atvejis
- * su savo aplinka: ConfigModule process.env skaito importuojant AppModule (žr.
+ * GET /shop-info `customerEmails`: true only with RESEND_API_KEY and CUSTOMER_EMAILS_ENABLED=true
+ * (the same conditions under which EmailOutbox sends customer emails). Each case
+ * with its own environment: ConfigModule reads process.env when AppModule is imported (see
  * notifications.disabled.spec.ts).
  */
 async function contextWith(env: Record<string, string | undefined>): Promise<TestContext> {
@@ -15,7 +15,7 @@ async function contextWith(env: Record<string, string | undefined>): Promise<Tes
   }
   let ctx!: Promise<TestContext>;
   jest.isolateModules(() => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- isolateModules veikia tik su sinchronišku require
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- isolateModules works only with a synchronous require
     const helpers = require('./helpers') as typeof import('./helpers');
     ctx = helpers.createTestContext();
   });
@@ -28,22 +28,14 @@ async function contextWith(env: Record<string, string | undefined>): Promise<Tes
 
 const KEY = 're_test_not_a_real_key';
 
-describe('GET /shop-info: customerEmails pagal aplinką', () => {
+describe('GET /shop-info: customerEmails by environment', () => {
   it.each([
-    ['raktas ir įjungta', { RESEND_API_KEY: KEY, CUSTOMER_EMAILS_ENABLED: 'true' }, true],
-    ['raktas, bet išjungta', { RESEND_API_KEY: KEY, CUSTOMER_EMAILS_ENABLED: 'false' }, false],
+    ['key and enabled', { RESEND_API_KEY: KEY, CUSTOMER_EMAILS_ENABLED: 'true' }, true],
+    ['key, but disabled', { RESEND_API_KEY: KEY, CUSTOMER_EMAILS_ENABLED: 'false' }, false],
+    ['key, flag not set', { RESEND_API_KEY: KEY, CUSTOMER_EMAILS_ENABLED: undefined }, false],
+    ['enabled, but no key', { RESEND_API_KEY: undefined, CUSTOMER_EMAILS_ENABLED: 'true' }, false],
     [
-      'raktas, flag nenustatytas',
-      { RESEND_API_KEY: KEY, CUSTOMER_EMAILS_ENABLED: undefined },
-      false,
-    ],
-    [
-      'įjungta, bet be rakto',
-      { RESEND_API_KEY: undefined, CUSTOMER_EMAILS_ENABLED: 'true' },
-      false,
-    ],
-    [
-      'nei rakto, nei flag',
+      'neither key nor flag',
       { RESEND_API_KEY: undefined, CUSTOMER_EMAILS_ENABLED: undefined },
       false,
     ],

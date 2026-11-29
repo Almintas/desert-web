@@ -28,7 +28,7 @@ import { CurrentAdmin } from '../admin-auth/current-admin.decorator';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { AdminSpecialOrdersService } from './admin-special-orders.service';
 
-/** Specialių užsakymų valdymas. Leidžiama ir owner, ir staff rolėms (kaip užsakymai). */
+/** Special order management. Allowed for both owner and staff roles (like orders). */
 @Controller('admin/special-orders')
 @UseGuards(AdminAuthGuard)
 export class AdminSpecialOrdersController {
@@ -42,7 +42,7 @@ export class AdminSpecialOrdersController {
     return this.specialOrders.list(query);
   }
 
-  /** Prieš `:id`, kad „stats“ nebūtų laikomas ID. */
+  /** Before `:id`, so that "stats" is not treated as an ID. */
   @Get('stats')
   stats(): Promise<AdminSpecialOrderStatsDto> {
     return this.specialOrders.stats();

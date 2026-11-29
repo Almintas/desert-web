@@ -1,6 +1,6 @@
 import type { EmailMessage, EmailSender } from './email-sender';
 
-/** Testams: laiškai tik įrašomi į `sent`. `failWith` imituoja Resend klaidą. */
+/** For tests: emails are only recorded in `sent`. `failWith` simulates a Resend error. */
 export class InMemoryEmailSender implements EmailSender {
   readonly sent: EmailMessage[] = [];
   failWith: Error | null = null;

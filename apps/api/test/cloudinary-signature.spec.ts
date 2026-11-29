@@ -10,7 +10,7 @@ import { CloudinaryService } from '../src/product-images/cloudinary.service';
 const SECRET = 'test-secret-0123456789';
 const PUBLIC_ID = 'desert-web/test/products/abc123';
 const VERSION = 1700000000;
-/** Žinomas vektorius: printf 'public_id=<id>&version=<v><secret>' | openssl sha1 */
+/** A known vector: printf 'public_id=<id>&version=<v><secret>' | openssl sha1 */
 const KNOWN_RESPONSE_SIGNATURE = '2dcc176db7fbb3396ce4af7f9980a09446b6afb7';
 
 function serviceWith(env: Record<string, string>): CloudinaryService {
@@ -18,16 +18,16 @@ function serviceWith(env: Record<string, string>): CloudinaryService {
   return new CloudinaryService(new ConfigService(config));
 }
 
-describe('Cloudinary atsakymo parašas', () => {
+describe('Cloudinary response signature', () => {
   afterEach(() => {
-    cloudinary.config(true); // atstato globalią SDK konfigūraciją
+    cloudinary.config(true); // resets the global SDK configuration
   });
 
-  it('atitinka žinomą vektorių', () => {
+  it('matches the known vector', () => {
     expect(cloudinaryResponseSignature(PUBLIC_ID, VERSION, SECRET)).toBe(KNOWN_RESPONSE_SIGNATURE);
   });
 
-  it('sutampa su oficialaus SDK verify_api_response_signature', () => {
+  it('matches the official SDK verify_api_response_signature', () => {
     cloudinary.config({ api_secret: SECRET });
     const utils = cloudinary.utils as unknown as {
       verify_api_response_signature(id: string, v: number, s: string): boolean;
@@ -37,7 +37,7 @@ describe('Cloudinary atsakymo parašas', () => {
     expect(utils.verify_api_response_signature(PUBLIC_ID, VERSION + 1, ours)).toBe(false);
   });
 
-  it('tikrinimas: teisingas priimamas, pakeistas bet kuris laukas atmetamas', () => {
+  it('verification: the correct one is accepted, changing any field is rejected', () => {
     const sig = KNOWN_RESPONSE_SIGNATURE;
     expect(verifyCloudinaryResponseSignature(PUBLIC_ID, VERSION, sig, SECRET)).toBe(true);
     expect(verifyCloudinaryResponseSignature(PUBLIC_ID, VERSION, sig.toUpperCase(), SECRET)).toBe(
@@ -53,7 +53,7 @@ describe('Cloudinary atsakymo parašas', () => {
     );
   });
 
-  it('SHA-256 parašas (paskyroms su signature_algorithm=sha256)', () => {
+  it('SHA-256 signature (for accounts with signature_algorithm=sha256)', () => {
     const sha256 = cloudinaryResponseSignature(PUBLIC_ID, VERSION, SECRET, 'sha256');
     expect(sha256).toHaveLength(64);
     expect(verifyCloudinaryResponseSignature(PUBLIC_ID, VERSION, sha256, SECRET)).toBe(true);
@@ -61,7 +61,7 @@ describe('Cloudinary atsakymo parašas', () => {
 });
 
 describe('CloudinaryService.signUpload', () => {
-  it('pasirašo folder, timestamp, allowed_formats ir c_limit transformaciją', () => {
+  it('signs folder, timestamp, allowed_formats and the c_limit transformation', () => {
     const service = serviceWith({
       CLOUDINARY_CLOUD_NAME: 'desert-cloud',
       CLOUDINARY_API_KEY: '123456789012345',
@@ -81,7 +81,7 @@ describe('CloudinaryService.signUpload', () => {
       // printf 'allowed_formats=…&folder=…&timestamp=…&transformation=…<secret>' | openssl sha1
       signature: '6dbc4a8bae48186b2b1380b01dce3a0c55b8aa1f',
     });
-    // Tas pats per SDK (taip pasirašytų ir Cloudinary serveris).
+    // The same via the SDK (this is how the Cloudinary server would sign it too).
     expect(
       cloudinary.utils.api_sign_request(
         {
@@ -95,11 +95,11 @@ describe('CloudinaryService.signUpload', () => {
     ).toBe(signed.signature);
   });
 
-  it('be nustatymų: 503 IMAGES_NOT_CONFIGURED', () => {
+  it('without settings: 503 IMAGES_NOT_CONFIGURED', () => {
     const service = serviceWith({});
     try {
       service.signUpload();
-      throw new Error('turėjo mesti');
+      throw new Error('should have thrown');
     } catch (error) {
       const e = error as { getStatus(): number; getResponse(): { code: string } };
       expect(e.getStatus()).toBe(503);

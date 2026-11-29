@@ -1,9 +1,9 @@
 /**
- * Sukuria DB indeksus pagal Mongoose schemas. Produkcijoje autoIndex išjungtas, todėl
- * paleisk prieš pirmą paleidimą ir po kiekvieno schemų pakeitimo (pvz., Railway
- * Pre-deploy Command). Esamų indeksų netrina.
+ * Creates the DB indexes from the Mongoose schemas. In production autoIndex is disabled, so
+ * run it before the first start and after every schema change (e.g. the Railway
+ * Pre-deploy Command). Does not drop existing indexes.
  *
- * Paleidimas: pnpm turbo run build --filter=@desert-web/api && pnpm --filter @desert-web/api db:indexes
+ * Run: pnpm turbo run build --filter=@desert-web/api && pnpm --filter @desert-web/api db:indexes
  */
 import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
@@ -15,7 +15,7 @@ import { createAllIndexes } from '../database/create-indexes';
 
 async function main() {
   const logger = new Logger('db:indexes');
-  // Nest paleidimo logų nereikia; po paleidimo įjungiam ir `log` lygį savo pranešimams.
+  // No Nest startup logs needed; after startup we enable the `log` level for our own messages.
   const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error', 'warn'] });
   app.useLogger(['log', 'error', 'warn']);
   try {

@@ -19,7 +19,7 @@ export type FulfillmentMethod = (typeof FULFILLMENT_METHODS)[number];
 export const PAYMENT_STATUSES = ['unpaid', 'paid', 'refunded'] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
-/** Kol kas tik apmokėjimas atsiimant (internetinių mokėjimų nėra). */
+/** For now only payment on pickup (no online payments). */
 export const PAYMENT_METHODS = ['on_pickup'] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 

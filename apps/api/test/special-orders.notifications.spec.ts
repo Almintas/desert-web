@@ -21,18 +21,18 @@ import {
   uniqueCustomer,
 } from './helpers';
 
-const WEB_URL = 'https://desertai.example'; // env: su pabaigos „/“, kuris nukerpamas
+const WEB_URL = 'https://desertai.example'; // env: with a trailing "/", which is trimmed
 const ADMIN_URL = 'https://admin.desertai.example';
-const FROM = `${SHOP_NAME} <uzsakymai@desertai.example>`; // kaip env/emails.ts
+const FROM = `${SHOP_NAME} <uzsakymai@desertai.example>`; // as in env/emails.ts
 const SELLER_EMAIL = 'pardavejas@desertai.example';
 
 const HOUR = 3_600_000;
 const iso = (hoursFromNow: number) => new Date(Date.now() + hoursFromNow * HOUR).toISOString();
 
-/** Tekstinė versija be nematomų žodžio jungčių (kaip textDoc). */
+/** Text version without invisible word joiners (like textDoc). */
 const plain = (s: string) => s.replace(/⁠/g, '');
 
-describe('Specialių užsakymų laiškai', () => {
+describe('Special order emails', () => {
   let ctx: TestContext;
   let token: string;
   let macarons: ProductFixture;
@@ -73,7 +73,7 @@ describe('Specialių užsakymų laiškai', () => {
     return { ...res.body.specialOrder, accessToken: res.body.accessToken, body };
   }
 
-  /** Užklausa su jau išsiųstais „gauta“ laiškais (sąrašas išvalytas). */
+  /** A request whose "received" emails have already been sent (the list is cleared). */
   async function createRequestQuietly() {
     const created = await createRequest();
     await settled();
@@ -103,8 +103,8 @@ describe('Specialių užsakymų laiškai', () => {
     await ctx?.app.close();
   });
 
-  describe('nauja užklausa', () => {
-    it('laiškas pirkėjui (orientacinė suma, data, nuoroda) ir pardavėjui (kontaktai, admin nuoroda)', async () => {
+  describe('new request', () => {
+    it('an email to the customer (estimated total, date, link) and the seller (contacts, admin link)', async () => {
       const customer = uniqueCustomer();
       const created = await createRequest(
         { customer, customerNotes: 'Krikštynoms, rožinės spalvos' },
@@ -149,11 +149,11 @@ describe('Specialių užsakymų laiškai', () => {
         expect(body).toContain('Krikštynoms, rožinės spalvos');
         expect(body).toContain(`${ADMIN_URL}/special-orders/${created.id}`);
       }
-      // Pardavėjo laiške nėra slaptos pirkėjo nuorodos.
+      // The seller's email has no secret customer link.
       expect(toSeller.html).not.toContain(created.accessToken);
     });
 
-    it('idempotentiškas pakartojimas (tas pats clientRequestId) laiškų nesiunčia', async () => {
+    it('an idempotent retry (same clientRequestId) sends no emails', async () => {
       const created = await createRequest();
       expect(await settled()).toHaveLength(2);
       const replay = await http().post('/special-orders').send(created.body);
@@ -162,7 +162,7 @@ describe('Specialių užsakymų laiškai', () => {
       expect(await settled()).toHaveLength(2);
     });
 
-    it('atmesta užklausa (per mažas kiekis) laiškų nesiunčia', async () => {
+    it('a rejected request (quantity too small) sends no emails', async () => {
       const res = await http()
         .post('/special-orders')
         .send(specialOrderBody([{ variantId: macarons.variantIds[0]!, quantity: 3 }]));
@@ -170,7 +170,7 @@ describe('Specialių užsakymų laiškai', () => {
       expect(await settled()).toHaveLength(0);
     });
 
-    it('laiško klaida užklausos nesugadina: 201, klaida loge', async () => {
+    it('an email error does not break the request: 201, the error in the log', async () => {
       const logged = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
       ctx.emails.failWith = new Error('Resend down');
       const created = await createRequest();
@@ -183,7 +183,7 @@ describe('Specialių užsakymų laiškai', () => {
       }
     });
 
-    it("vartotojo įvestis HTML laiške escape'inama", async () => {
+    it('user input is escaped in the HTML email', async () => {
       const customer = { ...uniqueCustomer(), name: '<script>alert(1)</script>' };
       await createRequest({ customer, customerNotes: '<img src=x onerror=alert(2)>' });
       const sent = await settled();
@@ -196,8 +196,8 @@ describe('Specialių užsakymų laiškai', () => {
     });
   });
 
-  describe('būsenos keitimas', () => {
-    it('confirmed: galutinė suma, atsiėmimas (Vilniaus laiku), vieta, žinutė, apmokėjimas atsiimant', async () => {
+  describe('status change', () => {
+    it('confirmed: final total, pickup (Vilnius time), location, message, payment on pickup', async () => {
       const created = await createRequestQuietly();
       const body = confirmBody();
       expect((await act(created.id, 'confirm', body)).status).toBe(200);
@@ -214,7 +214,7 @@ describe('Specialių užsakymų laiškai', () => {
       const range = plain(formatPickupRange(body.pickupFrom, body.pickupTo));
       for (const text of [m!.html, m!.text].map(plain)) {
         expect(text).toContain(formatEur(26_000));
-        // Galutinė suma skiriasi nuo orientacinės: rodomos abi.
+        // The final total differs from the estimate: both are shown.
         expect(text).toContain(formatEur(15_000));
         expect(text).toContain(range);
         expect(text).toContain('Gedimino pr. 1, Vilnius');
@@ -224,7 +224,7 @@ describe('Specialių užsakymų laiškai', () => {
       }
     });
 
-    it('confirmed su ta pačia suma: orientacinė suma atskirai nerodoma', async () => {
+    it('confirmed with the same total: the estimated total is not shown separately', async () => {
       const created = await createRequestQuietly();
       const res = await act(created.id, 'confirm', confirmBody({ totalCents: 15_000 }));
       expect(res.status).toBe(200);
@@ -233,7 +233,7 @@ describe('Specialių užsakymų laiškai', () => {
       expect(m!.text).not.toContain('Orientacinė suma');
     });
 
-    it('rejected: priežastis ir nuoroda', async () => {
+    it('rejected: reason and link', async () => {
       const created = await createRequestQuietly();
       const res = await act(created.id, 'reject', { reason: 'Tą dieną jau <b>užimta</b>' });
       expect(res.status).toBe(200);
@@ -248,7 +248,7 @@ describe('Specialių užsakymų laiškai', () => {
       expect(m!.text).toContain(`${WEB_URL}/specialus-uzsakymas\n`);
     });
 
-    it('cancelled su priežastimi ir be jos', async () => {
+    it('cancelled with and without a reason', async () => {
       const a = await createRequestQuietly();
       expect((await act(a.id, 'cancel', { reason: 'Pirkėjas persigalvojo' })).status).toBe(200);
       let sent = await settled();
@@ -267,11 +267,11 @@ describe('Specialių užsakymų laiškai', () => {
       sent = await settled();
       expect(sent).toHaveLength(1);
       expect(sent[0]!.text).not.toContain('Priežastis');
-      // Patvirtinta užklausa: atšaukimo laiške galutinė suma.
+      // A confirmed request: the final total in the cancellation email.
       expect(sent[0]!.text).toContain('Galutinė suma: 260,00');
     });
 
-    it('completed: laiško nėra', async () => {
+    it('completed: no email', async () => {
       const created = await createRequestQuietly();
       expect((await act(created.id, 'confirm', confirmBody())).status).toBe(200);
       await settled();
@@ -280,7 +280,7 @@ describe('Specialių užsakymų laiškai', () => {
       expect(await settled()).toHaveLength(0);
     });
 
-    it('pakartotas perėjimas (409) antro laiško nesiunčia', async () => {
+    it('a repeated transition (409) does not send a second email', async () => {
       const created = await createRequestQuietly();
       expect((await act(created.id, 'confirm', confirmBody())).status).toBe(200);
       expect((await act(created.id, 'confirm', confirmBody())).status).toBe(409);
@@ -292,7 +292,7 @@ describe('Specialių užsakymų laiškai', () => {
       expect(await settled()).toHaveLength(1);
     });
 
-    it('lygiagretūs perėjimai (patvirtinti ir atmesti vienu metu): vienas laiškas', async () => {
+    it('concurrent transitions (confirm and reject at the same time): one email', async () => {
       const created = await createRequestQuietly();
       const results = await Promise.all([
         act(created.id, 'confirm', confirmBody()),
@@ -302,7 +302,7 @@ describe('Specialių užsakymų laiškai', () => {
       expect(await settled()).toHaveLength(1);
     });
 
-    it('laiško klaida perėjimo nesugadina', async () => {
+    it('an email error does not break the transition', async () => {
       jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
       const created = await createRequestQuietly();
       ctx.emails.failWith = new Error('Resend down');

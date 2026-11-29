@@ -11,7 +11,7 @@ import type { OrderErrorCode } from '@desert-web/shared';
 import type { Env } from '../config/env';
 import { SITEVERIFY_CLIENT, type SiteverifyClient } from './siteverify';
 
-/** Tokeno klaidos: pirkėjas turi gauti naują tokeną (perkrauti valdiklį). */
+/** Token errors: the customer must get a new token (reload the widget). */
 const TOKEN_ERRORS = new Set([
   'missing-input-response',
   'invalid-input-response',
@@ -26,15 +26,15 @@ export const TURNSTILE_UNAVAILABLE_MESSAGE =
   'Šiuo metu nepavyksta patikrinti užklausos. Bandykite dar kartą po minutės.';
 
 export interface TurnstileVerifyOptions {
-  /** Pirkėjo IP (req.clientIp). */
+  /** Customer IP (req.clientIp). */
   remoteIp?: string;
-  /** clientRequestId: to paties užsakymo pakartojimas nelaikomas tokeno pakartotiniu naudojimu. */
+  /** clientRequestId: a retry of the same order is not treated as reusing the token. */
   idempotencyKey?: string;
 }
 
 /**
- * Cloudflare Turnstile tokeno tikrinimas (siteverify). Fail closed: jei Cloudflare
- * nepasiekiamas, užsakymas nepriimamas (503 TURNSTILE_UNAVAILABLE), o klaida užrašoma į logą.
+ * Cloudflare Turnstile token verification (siteverify). Fail closed: if Cloudflare
+ * is unreachable, the order is not accepted (503 TURNSTILE_UNAVAILABLE), and the error is logged.
  */
 @Injectable()
 export class TurnstileService {
@@ -45,11 +45,11 @@ export class TurnstileService {
     config: ConfigService<Env, true>,
     @Inject(SITEVERIFY_CLIENT) private readonly siteverify: SiteverifyClient,
   ) {
-    // Produkcijoje raktas privalomas (env.ts), todėl testinis čia būna tik vystant ir testuose.
+    // In production the key is required (env.ts), so the test key appears here only in development and tests.
     this.secret = config.get('TURNSTILE_SECRET_KEY', { infer: true });
   }
 
-  /** Meta 403 TURNSTILE_FAILED arba 503 TURNSTILE_UNAVAILABLE; kitaip tokenas galioja. */
+  /** Throws 403 TURNSTILE_FAILED or 503 TURNSTILE_UNAVAILABLE; otherwise the token is valid. */
   async verify(token: string | undefined, options: TurnstileVerifyOptions = {}): Promise<void> {
     if (!token) {
       throw new ForbiddenException(error('TURNSTILE_FAILED', TURNSTILE_FAILED_MESSAGE));
@@ -75,8 +75,8 @@ export class TurnstileService {
     if (codes.length > 0 && codes.every((c) => TOKEN_ERRORS.has(c))) {
       throw new ForbiddenException(error('TURNSTILE_FAILED', TURNSTILE_FAILED_MESSAGE));
     }
-    // Neteisingas secret, bad-request, internal-error: ne pirkėjo kaltė ir nauju tokenu
-    // nepasitaisys. Fail closed kaip ir nepasiekiamo Cloudflare atveju.
+    // Wrong secret, bad-request, internal-error: not the customer's fault, and a new token
+    // will not fix it. Fail closed, as when Cloudflare is unreachable.
     this.logger.error(`Cloudflare siteverify error: ${codes.join(', ') || 'no code'}`);
     throw new ServiceUnavailableException(
       error('TURNSTILE_UNAVAILABLE', TURNSTILE_UNAVAILABLE_MESSAGE),
