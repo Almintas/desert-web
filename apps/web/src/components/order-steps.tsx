@@ -7,6 +7,7 @@ import {
   type PublicSaleWindowDto,
 } from '@desert-web/shared';
 import { formatDateTime, formatOnDateTime } from '@/lib/format';
+import { KeepTogether } from '@/components/keep-together';
 
 /**
  * Trumpas „kaip tai veikia“: trys žingsniai su pasirinkto lango duomenimis ir atsiėmimu iš
@@ -58,7 +59,11 @@ function PickupStep({ dates, pickup }: { dates: string[]; pickup: PickupInfo }) 
   if (dates.length === 0) {
     return (
       <>
-        Atsiėmimas: <strong>{formatPickupInfo(pickup)}</strong>. Sumokėsite vietoje
+        Atsiėmimas:{' '}
+        <strong>
+          <KeepTogether text={formatPickupInfo(pickup)} parts={[pickup.hours]} />
+        </strong>
+        . Sumokėsite vietoje
       </>
     );
   }

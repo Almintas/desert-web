@@ -1,4 +1,5 @@
 import { formatPickupLine, type PickupInfo as Pickup } from '@desert-web/shared';
+import { KeepTogether } from '@/components/keep-together';
 
 /**
  * „Atsiėmimas: {diena}, {laikas}, {vieta}“. Vieta ir laikas iš nustatymų (bendri visiems
@@ -9,7 +10,9 @@ export function PickupInfo({ pickup, date = null }: { pickup: Pickup; date?: str
     <dl className="pickup-info">
       <div>
         <dt>Atsiėmimas</dt>
-        <dd>{formatPickupLine(date, pickup)}</dd>
+        <dd>
+          <KeepTogether text={formatPickupLine(date, pickup)} parts={[pickup.hours]} />
+        </dd>
       </div>
     </dl>
   );

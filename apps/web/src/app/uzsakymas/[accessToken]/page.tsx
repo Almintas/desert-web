@@ -84,7 +84,9 @@ export default async function OrderPage({ params }: { params: Promise<{ accessTo
     <article className="order-page">
       <header className="order-header">
         <p className="eyebrow">{cancelled ? 'Užsakymas atšauktas' : 'Ačiū! Užsakymą gavome'}</p>
-        <h1>Užsakymas {order.orderNumber}</h1>
+        <h1>
+          Užsakymas <span className="nowrap">{order.orderNumber}</span>
+        </h1>
         <p className="muted">
           {order.saleWindow.title ? `${order.saleWindow.title} · ` : ''}pateiktas{' '}
           {formatDateTime(order.createdAt)}

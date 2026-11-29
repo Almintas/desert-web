@@ -39,6 +39,7 @@ import { placeOrderAction } from './actions';
 import type { CheckoutField, CheckoutState } from './checkout-state';
 import { GiftWrapControl } from './gift-wrap-control';
 import { SelectedProduct } from './selected-product';
+import { KeepTogether } from '@/components/keep-together';
 
 const INITIAL: CheckoutState = { status: 'idle' };
 
@@ -518,7 +519,10 @@ function CheckoutFacts({
     <ul className="checkout-facts">
       <li>
         <strong>Atsiėmimas:</strong>{' '}
-        {formatPickupSummary(selectedDate ? [selectedDate] : dates, pickup)}
+        <KeepTogether
+          text={formatPickupSummary(selectedDate ? [selectedDate] : dates, pickup)}
+          parts={[pickup.hours]}
+        />
       </li>
       <li>{PAYMENT_TEXT}</li>
       <li>Užsakymai priimami iki {formatDateTime(saleWindow.closesAt)}</li>
