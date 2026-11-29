@@ -8,6 +8,7 @@ import {
 } from '@desert-web/shared';
 import {
   SHOP_ERROR_MESSAGE,
+  SPECIAL_TIMEOUT_MESSAGE,
   TOO_MANY_REQUESTS_MESSAGE,
   TURNSTILE_FAILED_MESSAGE,
   TURNSTILE_UNAVAILABLE_MESSAGE,
@@ -338,6 +339,11 @@ export function stateFromApiError(error: ApiFailure): {
       return { state: { status: 'error', message: TURNSTILE_FAILED_MESSAGE } };
     case 'TURNSTILE_UNAVAILABLE':
       return { state: { status: 'error', message: TURNSTILE_UNAVAILABLE_MESSAGE } };
+    case 'API_TIMEOUT':
+      return {
+        state: { status: 'error', message: SPECIAL_TIMEOUT_MESSAGE },
+        log: `POST /special-orders: ${error.message}`,
+      };
     case 'FORBIDDEN_CLIENT':
       return {
         state: { status: 'error', message: SHOP_ERROR_MESSAGE },

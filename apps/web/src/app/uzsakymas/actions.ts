@@ -6,17 +6,19 @@ import {
   ORDER_ITEM_ERROR_CODES,
   type OrderItemProblemDto,
 } from '@desert-web/shared';
-import { ApiError, apiFetch } from '@/lib/api';
+import { updateTag } from 'next/cache';
+import { API_TIMEOUT_CODE, ApiError, apiFetch } from '@/lib/api';
 import { forwardedClientHeaders } from '@/lib/client-headers';
 import { ordersDisabledReason, webEnv } from '@/lib/env';
 import {
   NETWORK_ERROR_MESSAGE,
   SHOP_ERROR_MESSAGE,
+  TIMEOUT_MESSAGE,
   TOO_MANY_REQUESTS_MESSAGE,
   TURNSTILE_FAILED_MESSAGE,
   TURNSTILE_UNAVAILABLE_MESSAGE,
 } from '@/lib/order-errors';
-import { loadCurrentWindows } from '@/lib/window';
+import { loadCurrentWindows, SALE_WINDOWS_TAG } from '@/lib/window';
 import type { CheckoutField, CheckoutState } from './checkout-state';
 
 const FIELD_BY_PATH: Record<string, CheckoutField> = {
@@ -178,6 +180,10 @@ export async function placeOrderAction(
         window: saleWindow,
       };
     }
+    if (code === API_TIMEOUT_CODE) {
+      console.error('[web] POST /orders:', error.message);
+      return { status: 'error', message: TIMEOUT_MESSAGE };
+    }
     if (code === 'IDEMPOTENCY_CONFLICT') {
       return { status: 'error', message: error.message, resetRequestId: true };
     }
@@ -222,5 +228,7 @@ export async function placeOrderAction(
     };
   }
 
+  // Likučiai pasikeitė: pagrindinis puslapis (talpinamas) iškart rodo naujus.
+  updateTag(SALE_WINDOWS_TAG);
   return { status: 'success', accessToken: created.accessToken, windowId };
 }

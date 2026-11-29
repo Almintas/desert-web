@@ -9,6 +9,7 @@ export * from './turnstile';
 export * from './shop';
 export * from './pickup-dates';
 export * from './plural';
+export * from './web-cache';
 export * from './sale-window';
 export * from './order-status';
 export * from './special-order-status';

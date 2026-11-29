@@ -6,7 +6,7 @@ import { webEnv } from '@/lib/env';
 import { PRODUCT_PARAM } from '@/lib/links';
 import { getShopInfo } from '@/lib/shop-info';
 import { loadCurrentWindows, pickOpenWindow, WINDOW_PARAM, windowHref } from '@/lib/window';
-import { CheckoutForm } from './checkout-form';
+import { CheckoutForm } from '../checkout-form';
 
 export const dynamic = 'force-dynamic';
 

@@ -29,7 +29,7 @@ describe('loadShopInfo', () => {
     expect(await loadShopInfo(fetchImpl, 'http://api.test')).toEqual(SAVED_DTO);
     expect(fetchImpl).toHaveBeenCalledWith(
       'http://api.test/shop-info',
-      expect.objectContaining({ next: { revalidate: 60 } }),
+      expect.objectContaining({ next: { revalidate: 60, tags: ['shop-info'] } }),
     );
   });
 

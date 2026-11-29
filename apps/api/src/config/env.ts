@@ -29,6 +29,15 @@ export function emailAddressOf(from: string): string | null {
 export const isResendTestSender = (from: string): boolean =>
   (emailAddressOf(from) ?? '').toLowerCase().endsWith('@resend.dev');
 
+/**
+ * http://localhost ar 127.0.0.1: tik vietinis paleidimas produkcijos režimu (e2e), tikrame
+ * diegime tokio adreso nebūna, todėl https reikalavimas jam netaikomas.
+ */
+function isLoopbackUrl(value: string): boolean {
+  const { protocol, hostname } = new URL(value);
+  return protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(hostname);
+}
+
 const absoluteUrl = (name: string) =>
   optionalString
     .refine((v) => {
@@ -226,7 +235,7 @@ export const envSchema = z
             message: `${key} is required in production when ${usedBy} are enabled (link in the email).`,
           });
         }
-        if (value !== undefined && !value.startsWith('https://')) {
+        if (value !== undefined && !value.startsWith('https://') && !isLoopbackUrl(value)) {
           ctx.addIssue({
             code: 'custom',
             path: [key],

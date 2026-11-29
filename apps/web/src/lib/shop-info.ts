@@ -1,4 +1,5 @@
 import {
+  type WebCacheTag,
   DEFAULT_PICKUP_INFO,
   DEFAULT_SHOP_INFO,
   defaultPickupInfo,
@@ -11,6 +12,8 @@ import { webEnv } from './env';
 
 /** Kiek sekundžių talpinama parduotuvės informacija (admin pakeitimai matomi per ~minutę). */
 export const SHOP_INFO_REVALIDATE_SECONDS = 60;
+/** Talpyklos žymė: išvaloma po admin nustatymų pakeitimų (žr. app/api/revalidate). */
+export const SHOP_INFO_TAG = 'shop-info' satisfies WebCacheTag;
 const SHOP_INFO_TIMEOUT_MS = 3_000;
 
 /**
@@ -25,7 +28,7 @@ export const FALLBACK_SHOP_INFO: ShopInfoDto = {
 
 type Fetch = (
   input: string,
-  init?: RequestInit & { next?: { revalidate?: number } },
+  init?: RequestInit & { next?: { revalidate?: number; tags?: string[] } },
 ) => Promise<Response>;
 
 /**
@@ -44,7 +47,7 @@ export async function loadShopInfo(
     // gali nebūti, tada irgi numatytosios reikšmės.
     const res = await fetchImpl(`${apiUrl ?? webEnv().apiUrl}/shop-info`, {
       headers: { Accept: 'application/json' },
-      next: { revalidate: SHOP_INFO_REVALIDATE_SECONDS },
+      next: { revalidate: SHOP_INFO_REVALIDATE_SECONDS, tags: [SHOP_INFO_TAG] },
       signal: AbortSignal.timeout(SHOP_INFO_TIMEOUT_MS),
     });
     if (!res.ok) return FALLBACK_SHOP_INFO;

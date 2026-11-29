@@ -32,7 +32,7 @@ describe('loadSpecialOrderConfig', () => {
     expect(await loadSpecialOrderConfig({}, fetchImpl, 'http://api.test')).toEqual(CONFIG);
     expect(fetchImpl).toHaveBeenCalledWith(
       'http://api.test/special-orders/config',
-      expect.objectContaining({ next: { revalidate: 60 } }),
+      expect.objectContaining({ next: { revalidate: 60, tags: ['special-order-config'] } }),
     );
   });
 

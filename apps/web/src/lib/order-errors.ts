@@ -15,6 +15,17 @@ export const TURNSTILE_UNAVAILABLE_MESSAGE =
 /** Web ir API INTERNAL_API_SECRET nesutampa arba API 5xx: ne pirkėjo klaida. */
 export const SHOP_ERROR_MESSAGE = 'Parduotuvėje įvyko klaida. Bandykite dar kartą po minutės.';
 
+/**
+ * API neatsakė laiku. Užsakymas galėjo būti priimtas, bet pakartojus su tuo pačiu
+ * clientRequestId API grąžina tą patį užsakymą, todėl kartoti saugu.
+ */
+export const TIMEOUT_MESSAGE =
+  'Parduotuvė neatsakė laiku. Bandykite dar kartą – tas pats užsakymas dukart nebus pateiktas.';
+
+/** Kaip TIMEOUT_MESSAGE, specialaus užsakymo užklausai. */
+export const SPECIAL_TIMEOUT_MESSAGE =
+  'Parduotuvė neatsakė laiku. Bandykite dar kartą – ta pati užklausa dukart nebus pateikta.';
+
 /** Tinklo klaida kreipiantis į API. */
 export const NETWORK_ERROR_MESSAGE =
   'Nepavyko susisiekti su parduotuve. Patikrinkite ryšį ir bandykite dar kartą.';

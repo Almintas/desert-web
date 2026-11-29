@@ -12,6 +12,7 @@ import { HeaderCart } from '@/components/header-cart';
 import { SocialLinks } from '@/components/social-links';
 import { Wordmark } from '@/components/wordmark';
 import { SHOP_DESCRIPTION } from '@/lib/shop';
+import { siteUrl } from '@/lib/site-url';
 import { getShopInfo } from '@/lib/shop-info';
 import {
   getCachedSpecialOrderConfig,
@@ -21,17 +22,6 @@ import {
 import { loadCachedCurrentWindows } from '@/lib/window';
 import { bodyFont, displayFont, headingFont } from './fonts';
 import './globals.css';
-
-/**
- * Bazinis adresas absoliutiems OG / ikonų URL: SITE_URL (pvz., https://desertai.lt), o jo
- * nenustačius Vercel produkcijos domenas (VERCEL_PROJECT_PRODUCTION_URL, be https://).
- */
-function siteUrl(): URL | undefined {
-  const explicit = process.env.SITE_URL?.trim();
-  if (explicit) return new URL(explicit);
-  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
-  return vercel ? new URL(`https://${vercel}`) : undefined;
-}
 
 export const metadata: Metadata = {
   metadataBase: siteUrl(),

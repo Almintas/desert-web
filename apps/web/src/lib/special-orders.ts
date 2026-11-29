@@ -1,9 +1,11 @@
-import { isCalendarDate, type SpecialOrderConfigDto } from '@desert-web/shared';
+import { isCalendarDate, type SpecialOrderConfigDto, type WebCacheTag } from '@desert-web/shared';
 import { cache } from 'react';
 import { webEnv } from './env';
 
 /** Kiek sekundžių talpinama konfigūracija antraštei ir pagrindiniam puslapiui (kaip shop-info). */
 export const SPECIAL_ORDER_CONFIG_REVALIDATE_SECONDS = 60;
+/** Talpyklos žymė: išvaloma po admin nustatymų ir produktų pakeitimų (žr. app/api/revalidate). */
+export const SPECIAL_ORDER_CONFIG_TAG = 'special-order-config' satisfies WebCacheTag;
 const SPECIAL_ORDER_CONFIG_TIMEOUT_MS = 3_000;
 
 /** Užklausos puslapio adresas (antraštė, pagrindinis puslapis, laiškai). */
@@ -11,7 +13,7 @@ export const SPECIAL_ORDER_PATH = '/specialus-uzsakymas';
 
 type Fetch = (
   input: string,
-  init?: RequestInit & { next?: { revalidate?: number } },
+  init?: RequestInit & { next?: { revalidate?: number; tags?: string[] } },
 ) => Promise<Response>;
 
 /** Minimali atsakymo patikra: be jos sugadintas atsakymas sulaužytų puslapį. */
@@ -55,7 +57,12 @@ export async function loadSpecialOrderConfig(
       headers: { Accept: 'application/json' },
       ...(options.fresh
         ? { cache: 'no-store' }
-        : { next: { revalidate: SPECIAL_ORDER_CONFIG_REVALIDATE_SECONDS } }),
+        : {
+            next: {
+              revalidate: SPECIAL_ORDER_CONFIG_REVALIDATE_SECONDS,
+              tags: [SPECIAL_ORDER_CONFIG_TAG],
+            },
+          }),
       signal: AbortSignal.timeout(SPECIAL_ORDER_CONFIG_TIMEOUT_MS),
     });
     if (!res.ok) return null;

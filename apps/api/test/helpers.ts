@@ -30,6 +30,11 @@ import {
   type SiteverifyClient,
   type SiteverifyRequest,
 } from '../src/turnstile/siteverify';
+import {
+  WEB_REVALIDATE_CLIENT,
+  type WebRevalidateClient,
+  type WebRevalidateRequest,
+} from '../src/web-revalidation/web-revalidation.client';
 
 const MINUTE = 60_000;
 const HOUR = 3_600_000;
@@ -44,6 +49,11 @@ export interface TestContext {
   /** Laiškai niekada nesiunčiami į Resend: visi lieka čia (siunčiami tik su RESEND_API_KEY). */
   emails: InMemoryEmailSender;
   notifications: OrderNotificationsService;
+  /**
+   * Web talpyklos revalidacijos (testuose į web nesikreipiama). Pakeisti elgesį (pvz., mesti
+   * klaidą) galima per `webRevalidate.impl`.
+   */
+  webRevalidate: { calls: WebRevalidateRequest[]; impl: WebRevalidateClient };
 }
 
 /**
@@ -68,6 +78,7 @@ export async function createTestContext(
   extra: Pick<ModuleMetadata, 'imports' | 'controllers'> & { siteverify?: SiteverifyClient } = {},
 ): Promise<TestContext> {
   const emails = new InMemoryEmailSender();
+  const webRevalidate: TestContext['webRevalidate'] = { calls: [], impl: async () => {} };
   const moduleRef = await Test.createTestingModule({
     imports: [AppModule, ...(extra.imports ?? [])],
     controllers: extra.controllers ?? [],
@@ -76,6 +87,11 @@ export async function createTestContext(
     .useValue(extra.siteverify ?? fakeSiteverify)
     .overrideProvider(EMAIL_SENDER)
     .useValue(emails)
+    .overrideProvider(WEB_REVALIDATE_CLIENT)
+    .useValue(((req) => {
+      webRevalidate.calls.push(req);
+      return webRevalidate.impl(req);
+    }) satisfies WebRevalidateClient)
     .compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
   configureApp(app);
@@ -95,6 +111,7 @@ export async function createTestContext(
     counterModel: app.get(getModelToken(Counter.name)),
     emails,
     notifications: app.get(OrderNotificationsService),
+    webRevalidate,
   };
 }
 

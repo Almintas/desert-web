@@ -16,6 +16,7 @@ import { SaleWindowsModule } from './sale-windows/sale-windows.module';
 import { SettingsModule } from './settings/settings.module';
 import { ShopInfoModule } from './settings/shop-info.module';
 import { SpecialOrdersModule } from './special-orders/special-orders.module';
+import { WebRevalidationModule } from './web-revalidation/web-revalidation.module';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { SpecialOrdersModule } from './special-orders/special-orders.module';
       }),
     }),
     RateLimitModule,
+    WebRevalidationModule,
     HealthModule,
     ProductsModule,
     SaleWindowsModule,

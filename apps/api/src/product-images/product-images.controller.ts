@@ -10,6 +10,7 @@ import { Body, Controller, Delete, HttpCode, Param, Post, Put, UseGuards } from 
 import { AdminAuthGuard } from '../admin-auth/admin-auth.guard';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { CloudinaryService } from './cloudinary.service';
+import { RevalidatesWeb } from '../web-revalidation/revalidates-web';
 import { ProductImagesService } from './product-images.service';
 
 /** Pasirašytas tiesioginis įkėlimas į Cloudinary. Abi rolės (owner ir staff). */
@@ -28,6 +29,7 @@ export class AdminUploadsController {
 /** Produkto nuotraukų valdymas. Abi rolės; archyvuotiems produktams taip pat. */
 @Controller('admin/products/:id/images')
 @UseGuards(AdminAuthGuard)
+@RevalidatesWeb('sale-windows', 'special-order-config')
 export class AdminProductImagesController {
   constructor(private readonly images: ProductImagesService) {}
 

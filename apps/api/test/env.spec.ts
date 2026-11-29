@@ -296,6 +296,18 @@ describe('validateEnv: laiškai (Resend)', () => {
     ).toThrow(/ADMIN_URL: ADMIN_URL must be an https:\/\/ URL in production/);
   });
 
+  it('produkcijoje http leidžiamas tik vietiniam adresui (e2e produkcijos režimu)', () => {
+    expect(
+      validateEnv({ ...production, ...emails, WEB_URL: 'http://localhost:50957' }).WEB_URL,
+    ).toBe('http://localhost:50957');
+    expect(
+      validateEnv({ ...production, ...emails, ADMIN_URL: 'http://127.0.0.1:3001' }).ADMIN_URL,
+    ).toBe('http://127.0.0.1:3001');
+    expect(() =>
+      validateEnv({ ...production, ...emails, WEB_URL: 'http://localhost.desertai.lt' }),
+    ).toThrow(/WEB_URL: WEB_URL must be an https:\/\/ URL in production/);
+  });
+
   it('netinkami adresai atmetami', () => {
     expect(() => validateEnv({ ...base, ORDER_NOTIFY_EMAIL: 'ne-adresas' })).toThrow(
       /ORDER_NOTIFY_EMAIL/,

@@ -1,12 +1,17 @@
 import 'server-only';
-import type { CurrentSaleWindowResponse, PublicSaleWindowDto } from '@desert-web/shared';
+import type {
+  CurrentSaleWindowResponse,
+  PublicSaleWindowDto,
+  WebCacheTag,
+} from '@desert-web/shared';
 import { apiFetch } from './api';
+import { isOutdated, withoutEnded } from './window-time';
 import { webEnv } from './env';
 
 /** Kiek sekundžių talpinamas langų vaizdas (pagrindinis puslapis, 404). */
 export const SALE_WINDOWS_REVALIDATE_SECONDS = 15;
 /** Talpyklos žymė: išvaloma po užsakymo ir admin pakeitimų (žr. revalidacijos endpointą). */
-export const SALE_WINDOWS_TAG = 'sale-windows';
+export const SALE_WINDOWS_TAG = 'sale-windows' satisfies WebCacheTag;
 const SALE_WINDOWS_TIMEOUT_MS = 5_000;
 
 /** Senesnis API grąžina tik `open`. */
@@ -34,6 +39,19 @@ export async function loadCachedCurrentWindows(): Promise<CurrentSaleWindowRespo
 }
 
 export { WINDOW_PARAM, windowHref } from './links';
+
+/**
+ * Pagrindiniam puslapiui: talpintas vaizdas (greita, o API trumpam nepasiekiamas: paskutinis
+ * geras). Jei jis jau prieštarauja laikrodžiui, kreipiamasi iš naujo; nepavykus rodomas
+ * talpintas be pasibaigusių langų. Likučius vis tiek tikrina API užsakant.
+ */
+export async function loadHomeWindows(now = Date.now()): Promise<CurrentSaleWindowResponse | null> {
+  const cached = await loadCachedCurrentWindows();
+  if (cached && !isOutdated(cached, now)) return cached;
+  const fresh = await loadCurrentWindows();
+  if (fresh) return fresh;
+  return cached ? withoutEnded(cached, now) : null;
+}
 
 /** Atidaryti ir artimiausias langas; null, jei API nepasiekiamas. */
 export async function loadCurrentWindows(): Promise<CurrentSaleWindowResponse | null> {

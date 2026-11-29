@@ -31,6 +31,7 @@ import {
 import { AdminAuthGuard } from '../admin-auth/admin-auth.guard';
 import { CurrentAdmin } from '../admin-auth/current-admin.decorator';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import { RevalidatesWeb } from '../web-revalidation/revalidates-web';
 import { AdminOrdersService } from './admin-orders.service';
 
 /** Užsakymų valdymas. Leidžiama ir owner, ir staff rolėms. */
@@ -89,8 +90,10 @@ export class AdminOrdersController {
     return this.orders.bulkChangeStatus(body.ids, body.status, admin);
   }
 
+  /** Atšaukus grąžinami kiekiai: svetainė turi matyti naujus likučius. */
   @Post(':id/cancel')
   @HttpCode(HttpStatus.OK)
+  @RevalidatesWeb('sale-windows')
   cancel(
     @Param('id') id: string,
     @Body(new ZodValidationPipe(adminCancelOrderInputSchema)) body: AdminCancelOrderInput,

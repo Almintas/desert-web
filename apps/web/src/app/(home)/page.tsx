@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { BakeryJsonLd } from '@/components/bakery-json-ld';
 import { Hero } from '@/components/hero';
 import { OrderSteps } from '@/components/order-steps';
 import { SpecialOrderTeaser } from '@/components/special-order-teaser';
@@ -6,9 +7,10 @@ import { Storefront, UpcomingProducts } from '@/components/storefront';
 import { WindowTabs } from '@/components/window-tabs';
 import { SHOP_DESCRIPTION, SHOP_NAME } from '@/lib/shop';
 import { getShopInfo } from '@/lib/shop-info';
-import { loadCurrentWindows, pickOpenWindow, WINDOW_PARAM } from '@/lib/window';
+import { loadHomeWindows, pickOpenWindow, WINDOW_PARAM } from '@/lib/window';
 
-// Lango būsena ir likučiai priklauso nuo laiko, todėl puslapis visada generuojamas iš naujo.
+// Puslapis generuojamas kiekvienai užklausai (`?langas=`), bet langai imami iš talpyklos
+// (15 s, išvaloma po užsakymo ir admin pakeitimų), žr. loadHomeWindows.
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
@@ -26,13 +28,20 @@ export const metadata: Metadata = {
 };
 
 // Antraščių tvarka visose būsenose: šūkis (h1) -> lango pavadinimas / pranešimas (h2) -> prekės (h3).
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+type HomeProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+export default function HomePage(props: HomeProps) {
+  return (
+    <>
+      <BakeryJsonLd />
+      <HomeContent {...props} />
+    </>
+  );
+}
+
+async function HomeContent({ searchParams }: HomeProps) {
   const [current, params, { pickup }] = await Promise.all([
-    loadCurrentWindows(),
+    loadHomeWindows(),
     searchParams,
     getShopInfo(),
   ]);

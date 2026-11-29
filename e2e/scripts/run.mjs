@@ -253,6 +253,8 @@ async function main() {
     MONGODB_URI: mongoUri,
     CORS_ORIGIN: `${webUrl},${adminUrl}`,
     INTERNAL_API_SECRET: internalSecret,
+    // Po admin pakeitimų API išvalo web talpyklą (POST ${webUrl}/api/revalidate).
+    WEB_URL: webUrl,
     CLOUDINARY_CLOUD_NAME: CLOUDINARY.cloudName,
     CLOUDINARY_API_KEY: CLOUDINARY.apiKey,
     CLOUDINARY_API_SECRET: CLOUDINARY.apiSecret,
