@@ -3,6 +3,8 @@
 import {
   canGiftWrap,
   formatEur,
+  formatPackages,
+  formatPhone,
   formatPickupDate,
   formatPickupSummary,
   PAYMENT_TEXT,
@@ -278,7 +280,9 @@ export function CheckoutForm({
                       {item.productName}
                       <span className="muted"> {item.variantName}</span>
                     </p>
-                    <p className="muted small">{formatEur(item.priceCents)} / vnt.</p>
+                    <p className="muted small">
+                      {line.quantity} × {formatEur(item.priceCents)}
+                    </p>
                     <div className="cart-line-controls">
                       <Stepper
                         label={line.label}
@@ -321,7 +325,7 @@ export function CheckoutForm({
                     <dd>{formatEur(cart.totals.itemsCents)}</dd>
                   </div>
                   <div>
-                    <dt>Dovanų pakavimas ({cart.totals.giftWrapCount} vnt.)</dt>
+                    <dt>Dovanų pakavimas ({formatPackages(cart.totals.giftWrapCount)})</dt>
                     <dd>{formatEur(cart.totals.giftWrapCents)}</dd>
                   </div>
                 </dl>
@@ -345,7 +349,9 @@ export function CheckoutForm({
                   Jei turite alergijų ar klausimų dėl sudėties, prieš užsakydami susisiekite:{' '}
                   {seller.email ? <a href={`mailto:${seller.email}`}>{seller.email}</a> : null}
                   {seller.email && seller.phone ? ' · ' : null}
-                  {seller.phone ? <a href={telHref(seller.phone)}>{seller.phone}</a> : null}
+                  {seller.phone ? (
+                    <a href={telHref(seller.phone)}>{formatPhone(seller.phone)}</a>
+                  ) : null}
                 </>
               ) : (
                 'Jei turite alergijų ar klausimų dėl sudėties, prieš užsakydami susisiekite su mumis.'

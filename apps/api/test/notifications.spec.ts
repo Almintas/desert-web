@@ -1,5 +1,5 @@
 import './env/emails';
-import { DEFAULT_SHOP_INFO, formatEur, SHOP_NAME } from '@desert-web/shared';
+import { DEFAULT_SHOP_INFO, formatEur, formatPhone, SHOP_NAME } from '@desert-web/shared';
 import { Logger } from '@nestjs/common';
 import request from 'supertest';
 import type { Order } from '../src/orders/order.schema';
@@ -185,7 +185,7 @@ describe('Užsakymų laiškai (visi įjungti)', () => {
       expect(toSeller.subject).toContain(order.orderNumber);
       for (const body of [toSeller.html, toSeller.text]) {
         expect(body).toContain(customer.name);
-        expect(body).toContain(customer.phone);
+        expect(body).toContain(formatPhone(customer.phone));
         expect(body).toContain(customer.email);
         expect(body).toContain('Atvažiuosiu 15 val.');
         expect(body).toContain(formatEur(2500));

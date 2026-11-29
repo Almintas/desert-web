@@ -183,7 +183,7 @@ test.describe('Specialus užsakymas (pirkėjas)', () => {
     );
     await expect(page.locator('.special-facts')).not.toContainText('el. paštu');
     const card = page.locator('.special-product').filter({ hasText: product.name });
-    await expect(card).toContainText('Mažiausias kiekis: 5 vnt.');
+    await expect(card).toContainText('Mažiausias kiekis: 5 pakuotės');
     await expect(card).toContainText('Alergenai: pienas');
 
     // „+“ nuo 0 iškart nustato mažiausią kiekį; suma skaičiuojama gyvai.
@@ -194,7 +194,9 @@ test.describe('Specialus užsakymas (pirkėjas)', () => {
     // Per mažas kiekis: klaida prie eilutės palikus laukelį.
     await quantityField(page, big).fill('2');
     await quantityField(page, big).blur();
-    await expect(card.getByText('Mažiausias kiekis: 5 vnt.', { exact: true }).last()).toBeVisible();
+    await expect(
+      card.getByText('Mažiausias kiekis: 5 pakuotės', { exact: true }).last(),
+    ).toBeVisible();
     await expect(quantityField(page, big)).toHaveAttribute('aria-invalid', 'true');
     await quantityField(page, big).fill('6');
     await expect(quantityField(page, big)).not.toHaveAttribute('aria-invalid', 'true');
@@ -299,7 +301,7 @@ test.describe('Specialus užsakymas (pirkėjas)', () => {
     await quantityField(page, label).fill('4');
     await quantityField(page, label).blur();
     const error = card.locator('.field-error');
-    await expect(error).toHaveText('Mažiausias kiekis: 10 vnt.');
+    await expect(error).toHaveText('Mažiausias kiekis: 10 pakuočių');
     await expect(quantityField(page, label)).toHaveAttribute('aria-invalid', 'true');
 
     // Pateikiant: lieka formoje, fokusas pirmame klaidingame lauke.

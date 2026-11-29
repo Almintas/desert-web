@@ -228,10 +228,10 @@ describe('Užsakymų laiškų šablonai', () => {
     });
     for (const email of [renderCustomerOrderReceived(gift), renderSellerNewOrder(gift)]) {
       for (const body of [email.html, email.text]) {
-        expect(body.match(/Supakuoti kaip dovaną: 2 vnt\./g)).toHaveLength(1);
+        expect(body.match(/Supakuoti kaip dovaną: 2 pakuotės/g)).toHaveLength(1);
         expect(body).not.toContain('Supakuoti kaip dovaną: 0');
         expect(body).toContain('Prekės');
-        expect(body).toContain('Dovanų pakavimas (2 vnt.)');
+        expect(body).toContain('Dovanų pakavimas (2 pakuotės)');
         expect(body).toContain(formatEur(1750));
         expect(body).toContain(formatEur(400));
         expect(body).toContain(formatEur(2150));
@@ -241,10 +241,10 @@ describe('Užsakymų laiškų šablonai', () => {
     expect(text).toContain(
       [
         `- Makaronai 6 vnt. × 3: ${formatEur(1500)}`,
-        '  Supakuoti kaip dovaną: 2 vnt.',
+        '  Supakuoti kaip dovaną: 2 pakuotės',
         `- Medaus tortas 1 kg × 1: ${formatEur(250)}`,
         `Prekės: ${formatEur(1750)}`,
-        `Dovanų pakavimas (2 vnt.): ${formatEur(400)}`,
+        `Dovanų pakavimas (2 pakuotės): ${formatEur(400)}`,
         `Iš viso: ${formatEur(2150)}`,
       ].join('\n'),
     );

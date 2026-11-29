@@ -36,7 +36,7 @@ test.describe('Dovanų pakavimas', () => {
     const toggle = section.getByLabel('Leisti supakuoti kaip dovaną');
     await expect(toggle).not.toBeChecked();
     // Išjungus kaina ir prekių stulpelis nerodomi.
-    await expect(section.getByLabel('Kaina už vienetą, €')).toHaveCount(0);
+    await expect(section.getByLabel('Kaina už pakuotę, €')).toHaveCount(0);
     await expect(page.getByLabel('Galima supakuoti kaip dovaną')).toHaveCount(0);
 
     await toggle.check();
@@ -44,7 +44,7 @@ test.describe('Dovanų pakavimas', () => {
     await page.getByRole('button', { name: 'Išsaugoti' }).click();
     await expect(section.getByText('Įvesk kainą')).toBeVisible();
 
-    await section.getByLabel('Kaina už vienetą, €').fill('2,50');
+    await section.getByLabel('Kaina už pakuotę, €').fill('2,50');
     await expect(section.getByText(/Pirkėjas mokės 2,50\s€/)).toBeVisible();
     const perItem = page.getByLabel('Galima supakuoti kaip dovaną');
     await expect(perItem).toHaveCount(2);
@@ -54,7 +54,7 @@ test.describe('Dovanų pakavimas', () => {
 
     await expect(page).toHaveURL(/done=saved/);
     await expect(page.locator('.summary')).toContainText('Dovanų pakavimas');
-    await expect(page.locator('.summary')).toContainText(`${eur(250)} / vnt.`);
+    await expect(page.locator('.summary')).toContainText(`${eur(250)} / pak.`);
     await expect(page.locator('.summary')).toContainText('ne visoms prekėms (1 iš 2)');
 
     const saved = await getWindow(draft.id);
@@ -66,7 +66,7 @@ test.describe('Dovanų pakavimas', () => {
 
     // Redaguojant vėl: kaina rodoma lt-LT formatu.
     await page.goto(`${env.adminUrl}/sale-windows/${draft.id}/edit`);
-    await expect(section.getByLabel('Kaina už vienetą, €')).toHaveValue('2,50');
+    await expect(section.getByLabel('Kaina už pakuotę, €')).toHaveValue('2,50');
   });
 
   test('pirkėjas supakuoja 2 iš 3: sumos, patvirtinimas ir admino užsakymas', async ({ page }) => {
@@ -87,7 +87,7 @@ test.describe('Dovanų pakavimas', () => {
 
     const line = page.locator('.cart-line').filter({ hasText: item.productName });
     const checkbox = line.getByRole('checkbox', { name: /Supakuoti kaip dovaną/ });
-    await expect(line).toContainText(`(+${eur(200)} už vnt.)`);
+    await expect(line).toContainText(`(+${eur(200)} už kiekvieną pakuotę)`);
     await expect(checkbox).not.toBeChecked();
     await expect(page.locator('.cart-subtotals')).toHaveCount(0);
 
@@ -95,14 +95,14 @@ test.describe('Dovanų pakavimas', () => {
     await checkbox.check();
     const count = line.getByRole('group', { name: `Kiek supakuoti kaip dovaną: ${label}` });
     await expect(count).toContainText('3 iš 3');
-    await expect(page.locator('.cart-subtotals')).toContainText('Dovanų pakavimas (3 vnt.)');
+    await expect(page.locator('.cart-subtotals')).toContainText('Dovanų pakavimas (3 pakuotės)');
 
     await count.getByRole('button', { name: `Supakuoti mažiau: ${label}` }).click();
     await expect(count).toContainText('2 iš 3');
     const subtotals = page.locator('.cart-subtotals');
     await expect(subtotals).toContainText('Prekės');
     await expect(subtotals).toContainText(eur(6000));
-    await expect(subtotals).toContainText('Dovanų pakavimas (2 vnt.)');
+    await expect(subtotals).toContainText('Dovanų pakavimas (2 pakuotės)');
     await expect(subtotals).toContainText(eur(400));
     await expect(page.locator('.cart-total')).toContainText(eur(6400));
 
@@ -115,7 +115,7 @@ test.describe('Dovanų pakavimas', () => {
     await line.getByRole('button', { name: `Mažinti kiekį: ${label}` }).click();
     await expect(checkbox).toBeChecked();
     await expect(count).toHaveCount(0);
-    await expect(page.locator('.cart-subtotals')).toContainText('Dovanų pakavimas (1 vnt.)');
+    await expect(page.locator('.cart-subtotals')).toContainText('Dovanų pakavimas (1 pakuotė)');
     // Atgal iki 3: pakuojamas lieka 1, padidinam iki 2.
     await line.getByRole('button', { name: `Didinti kiekį: ${label}` }).click();
     await line.getByRole('button', { name: `Didinti kiekį: ${label}` }).click();
@@ -130,8 +130,8 @@ test.describe('Dovanų pakavimas', () => {
 
     await expect(page).toHaveURL(/\/uzsakymas\/[A-Za-z0-9_-]{32}$/);
     const orderLines = page.locator('.order-lines');
-    await expect(orderLines).toContainText(`Supakuoti kaip dovaną: 2 vnt. × ${eur(200)}`);
-    await expect(page.locator('.cart-subtotals')).toContainText('Dovanų pakavimas (2 vnt.)');
+    await expect(orderLines).toContainText(`Supakuoti kaip dovaną: 2 × ${eur(200)}`);
+    await expect(page.locator('.cart-subtotals')).toContainText('Dovanų pakavimas (2 pakuotės)');
     await expect(page.locator('.cart-total')).toContainText(eur(6400));
     const orderNumber = (await page.getByRole('heading', { level: 1 }).textContent())!
       .replace('Užsakymas', '')
@@ -144,11 +144,11 @@ test.describe('Dovanų pakavimas', () => {
     await expect(row.locator('.badge.gift')).toHaveText('Dovana');
     await row.getByRole('link', { name: orderNumber }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Užsakymas ${orderNumber}`);
-    await expect(page.getByText(`Supakuoti kaip dovaną: 2 vnt. × ${eur(200)}`)).toBeVisible();
+    await expect(page.getByText(`Supakuoti kaip dovaną: 2 × ${eur(200)}`)).toBeVisible();
     const foot = page.locator('tfoot');
     await expect(foot).toContainText('Prekės');
     await expect(foot).toContainText(eur(6000));
-    await expect(foot).toContainText('Dovanų pakavimas (2 vnt.)');
+    await expect(foot).toContainText('Dovanų pakavimas (2 pakuotės)');
     await expect(foot).toContainText(eur(400));
     await expect(foot).toContainText(eur(6400));
   });
@@ -201,7 +201,7 @@ test.describe('Dovanų pakavimas', () => {
     // Vienas vienetas: tik varnelė, be skaičiuoklės.
     await cakeLine.getByRole('checkbox', { name: /Supakuoti kaip dovaną/ }).check();
     await expect(cakeLine.getByRole('group', { name: /Kiek supakuoti/ })).toHaveCount(0);
-    await expect(page.locator('.cart-subtotals')).toContainText('Dovanų pakavimas (1 vnt.)');
+    await expect(page.locator('.cart-subtotals')).toContainText('Dovanų pakavimas (1 pakuotė)');
   });
 
   test('adminas išjungė pakavimą, kol pirkėjas pildė formą: krepšelis pataisomas', async ({

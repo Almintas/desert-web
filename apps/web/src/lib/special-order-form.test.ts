@@ -97,8 +97,8 @@ describe('kiekiai', () => {
 
   it('quantityError: 0 nėra klaida, 1..min-1 klaida su minimumu', () => {
     expect(quantityError(0, 5)).toBeNull();
-    expect(quantityError(1, 5)).toBe('Mažiausias kiekis: 5 vnt.');
-    expect(quantityError(4, 5)).toBe('Mažiausias kiekis: 5 vnt.');
+    expect(quantityError(1, 5)).toBe('Mažiausias kiekis: 5 pakuotės');
+    expect(quantityError(4, 5)).toBe('Mažiausias kiekis: 5 pakuotės');
     expect(quantityError(5, 5)).toBeNull();
     expect(quantityError(SPECIAL_ORDER_MAX_QUANTITY + 1, 5)).toMatch(/^Daugiausia/);
     expect(quantityError(Number.NaN, 5)).toBe('Įveskite sveikąjį skaičių');
@@ -106,8 +106,8 @@ describe('kiekiai', () => {
 
   it('quantityErrors: pagal kiekvieno produkto minimumą', () => {
     expect(quantityErrors(PRODUCTS, { [V.small]: '3', [V.big]: '5', [V.box]: '9' })).toEqual({
-      [V.small]: 'Mažiausias kiekis: 5 vnt.',
-      [V.box]: 'Mažiausias kiekis: 10 vnt.',
+      [V.small]: 'Mažiausias kiekis: 5 pakuotės',
+      [V.box]: 'Mažiausias kiekis: 10 pakuočių',
     });
   });
 });
@@ -157,7 +157,7 @@ describe('validateSpecialOrder', () => {
   it('per mažas kiekis: klaida prie eilutės, ne prie sąrašo', () => {
     const result = validateSpecialOrder(VALUES, PRODUCTS, { [V.small]: '2' }, LIMITS);
     expect(result.ok).toBe(false);
-    expect(result.quantityErrors).toEqual({ [V.small]: 'Mažiausias kiekis: 5 vnt.' });
+    expect(result.quantityErrors).toEqual({ [V.small]: 'Mažiausias kiekis: 5 pakuotės' });
     expect(result.fieldErrors.items).toBeUndefined();
   });
 
@@ -209,7 +209,7 @@ describe('stateFromApiError', () => {
     expect(state).toEqual({
       status: 'error',
       message: QUANTITY_FIX_MESSAGE,
-      quantityErrors: { [V.small]: 'Mažiausias kiekis: 8 vnt.' },
+      quantityErrors: { [V.small]: 'Mažiausias kiekis: 8 pakuotės' },
       minimums: { [V.small]: 8 },
     });
   });

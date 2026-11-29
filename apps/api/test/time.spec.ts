@@ -1,6 +1,8 @@
 import {
   addCalendarDays,
   formatCalendarDate,
+  formatPackages,
+  formatPhone,
   formatRelativeShopTime,
   isShopToday,
   getShopYear,
@@ -190,4 +192,36 @@ describe('parsePickupHours', () => {
       expect(parsePickupHours(hours)).toBeNull();
     },
   );
+});
+
+describe('formatPackages (lietuviška daugiskaita)', () => {
+  it.each([
+    [1, '1 pakuotė'],
+    [2, '2 pakuotės'],
+    [9, '9 pakuotės'],
+    [10, '10 pakuočių'],
+    [11, '11 pakuočių'],
+    [20, '20 pakuočių'],
+    [21, '21 pakuotė'],
+    [22, '22 pakuotės'],
+    [101, '101 pakuotė'],
+    [111, '111 pakuočių'],
+  ])('%d -> %s', (n, text) => {
+    expect(formatPackages(n)).toBe(text);
+  });
+});
+
+describe('formatPhone (rodymui)', () => {
+  it.each([
+    ['+37061234567', '+370 612 34567'],
+    ['+370 612 34567', '+370 612 34567'],
+    ['861234567', '+370 612 34567'],
+    ['8 612 34567', '+370 612 34567'],
+    ['(8-612) 34567', '+370 612 34567'],
+    ['61234567', '+370 612 34567'],
+    ['+44 20 7946 0958', '+44 20 7946 0958'],
+    ['', ''],
+  ])('„%s“ -> „%s“', (input, expected) => {
+    expect(formatPhone(input)).toBe(expected);
+  });
 });

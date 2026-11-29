@@ -268,7 +268,7 @@ describe('Specialūs užsakymai (viešas API)', () => {
       ]);
 
       const one = await post(specialOrderBody([{ variantId: p.variantIds[0]!, quantity: 9 }]));
-      expect(one.body.message).toBe('Mažiausias kiekis specialiam užsakymui: 10 vnt.');
+      expect(one.body.message).toBe('Mažiausias kiekis specialiam užsakymui: 10 pakuočių');
       const exact = await post(specialOrderBody([{ variantId: p.variantIds[0]!, quantity: 10 }]));
       expect(exact.status).toBe(201);
     });

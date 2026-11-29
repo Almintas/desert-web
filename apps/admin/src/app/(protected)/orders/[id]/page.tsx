@@ -1,4 +1,9 @@
-import { formatEur, formatPickupDate, formatShopDateTime } from '@desert-web/shared';
+import {
+  formatEur,
+  formatPackages,
+  formatPickupDate,
+  formatShopDateTime,
+} from '@desert-web/shared';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { fetchOrder } from '../data';
@@ -146,7 +151,7 @@ export default async function OrderPage({
                     <span className="gift-line">
                       Supakuoti kaip dovaną:{' '}
                       <span className="nowrap">
-                        {i.giftWrapQuantity} vnt. × {formatEur(i.giftWrapUnitPriceCents)}
+                        {i.giftWrapQuantity} × {formatEur(i.giftWrapUnitPriceCents)}
                       </span>
                     </span>
                   ) : null}
@@ -168,8 +173,8 @@ export default async function OrderPage({
                 </tr>
                 <tr className="subtotal">
                   <th scope="row" colSpan={3}>
-                    Dovanų pakavimas ({order.items.reduce((sum, i) => sum + i.giftWrapQuantity, 0)}{' '}
-                    vnt.)
+                    Dovanų pakavimas (
+                    {formatPackages(order.items.reduce((sum, i) => sum + i.giftWrapQuantity, 0))})
                   </th>
                   <td className="nowrap">{formatEur(order.giftWrapTotalCents)}</td>
                 </tr>

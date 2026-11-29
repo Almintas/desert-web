@@ -169,7 +169,7 @@ export function OrdersTable({
                     {o.giftWrapQuantity > 0 ? (
                       <span
                         className="badge gift"
-                        title={`Supakuoti kaip dovaną: ${o.giftWrapQuantity} vnt.`}
+                        title={`Supakuoti kaip dovaną: ${o.giftWrapQuantity}`}
                       >
                         Dovana
                       </span>

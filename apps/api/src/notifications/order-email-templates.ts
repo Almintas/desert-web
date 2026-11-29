@@ -1,7 +1,9 @@
 import {
-  type FulfillmentMethod,
   formatEur,
+  formatPackages,
+  formatPhone,
   formatPickupLine,
+  type FulfillmentMethod,
   PAYMENT_TEXT,
   type PickupInfo,
   type SellerDetails,
@@ -78,7 +80,7 @@ const FOOTER_REASON = 'pateikėte užsakymą';
 // --- Pagalbinės funkcijos ---
 
 const giftWrapLine = (i: OrderEmailData['items'][number]) =>
-  i.giftWrapQuantity > 0 ? `Supakuoti kaip dovaną: ${i.giftWrapQuantity} vnt.` : null;
+  i.giftWrapQuantity > 0 ? `Supakuoti kaip dovaną: ${formatPackages(i.giftWrapQuantity)}` : null;
 
 const giftWrapCount = (data: OrderEmailData) =>
   data.items.reduce((sum, i) => sum + i.giftWrapQuantity, 0);
@@ -100,7 +102,11 @@ function totalRows(data: OrderEmailData): TotalRow[] {
   if (data.giftWrapTotalCents <= 0) return [total];
   return [
     ['Prekės', formatEur(data.itemsTotalCents), false],
-    [`Dovanų pakavimas (${giftWrapCount(data)} vnt.)`, formatEur(data.giftWrapTotalCents), false],
+    [
+      `Dovanų pakavimas (${formatPackages(giftWrapCount(data))})`,
+      formatEur(data.giftWrapTotalCents),
+      false,
+    ],
     total,
   ];
 }
@@ -304,7 +310,7 @@ export function renderSellerNewOrder(data: OrderEmailData): RenderedEmail {
 
   const html = layout({
     title: subject,
-    preheader: `${customer.name}, ${customer.phone}, ${formatEur(data.totalCents)}`,
+    preheader: `${customer.name}, ${formatPhone(customer.phone)}, ${formatEur(data.totalCents)}`,
     body: [
       h1(`Naujas užsakymas ${data.orderNumber}`),
       p(escapeHtml(intro)),

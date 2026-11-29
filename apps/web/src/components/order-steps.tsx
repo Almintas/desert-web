@@ -1,8 +1,9 @@
 import {
   formatPickupDates,
+  formatPickupDay,
   formatPickupInfo,
-  formatPickupLine,
   type PickupInfo,
+  pickupWeekday,
   type PublicSaleWindowDto,
 } from '@desert-web/shared';
 import { formatDateTime, formatOnDateTime } from '@/lib/format';
@@ -62,16 +63,23 @@ function PickupStep({ dates, pickup }: { dates: string[]; pickup: PickupInfo }) 
     );
   }
   if (dates.length === 1) {
+    const date = dates[0]!;
     return (
       <>
-        Atsiimkite <strong>{formatPickupLine(dates[0], pickup)}</strong>. Sumokėsite vietoje
+        Atsiimkite{' '}
+        <strong>
+          {formatPickupDay(date)} ({pickupWeekday(date)}),{' '}
+          <span className="nowrap">{pickup.hours}</span>
+        </strong>
+        , {pickup.location}. Sumokėsite vietoje
       </>
     );
   }
   return (
     <>
-      Atsiimkite <strong>{formatPickupDates(dates)}</strong> ({pickup.hours}), {pickup.location}.
-      Dieną pasirinksite užsakydami, sumokėsite vietoje
+      Atsiimkite <strong>{formatPickupDates(dates)}</strong> (
+      <span className="nowrap">{pickup.hours}</span>), {pickup.location}. Dieną pasirinksite
+      užsakydami, sumokėsite vietoje
     </>
   );
 }

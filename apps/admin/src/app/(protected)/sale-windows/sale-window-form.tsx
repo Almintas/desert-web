@@ -333,7 +333,7 @@ export function SaleWindowForm({ windowId, initial, products, pickup }: Props) {
         {giftWrapEnabled ? (
           <>
             <label className="narrow">
-              Kaina už vienetą, €
+              Kaina už pakuotę, €
               <input
                 name="giftWrap.price"
                 value={giftWrapPrice}
@@ -350,8 +350,8 @@ export function SaleWindowForm({ windowId, initial, products, pickup }: Props) {
             </label>
             <p className="hint" id="gift-wrap-hint">
               {giftWrapPriceCents && giftWrapPriceCents > 0
-                ? `Pirkėjas mokės ${formatEur(giftWrapPriceCents)} už kiekvieną supakuotą vienetą. `
-                : 'Pirkėjas mokės šią sumą už kiekvieną supakuotą vienetą. '}
+                ? `Pirkėjas mokės ${formatEur(giftWrapPriceCents)} už kiekvieną dovanų pakuotę. `
+                : 'Pirkėjas mokės šią sumą už kiekvieną dovanų pakuotę. '}
               Kurias prekes galima pakuoti, pažymėk prekių lentelėje. Pakeitimai galioja tik
               naujiems užsakymams.
             </p>

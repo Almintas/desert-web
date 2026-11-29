@@ -1,4 +1,4 @@
-import { type SellerDetails, sellerDisplayName, SHOP_NAME } from '@desert-web/shared';
+import { formatPhone, type SellerDetails, sellerDisplayName, SHOP_NAME } from '@desert-web/shared';
 
 /**
  * Bendros laiškų dalys (užsakymų ir specialių užsakymų šablonams): HTML su inline stiliais,
@@ -194,7 +194,7 @@ function sellerContactsHtml(seller: SellerDetails): string {
     seller.email
       ? `<a href="mailto:${escapeHtml(seller.email)}" style="color:${COLORS.muted};">${escapeHtml(seller.email)}</a>`
       : '',
-    seller.phone ? escapeHtml(seller.phone) : '',
+    seller.phone ? escapeHtml(formatPhone(seller.phone)) : '',
   ].filter(Boolean);
   return parts.length > 0 ? `${parts.join(' · ')}<br>\n` : '';
 }
@@ -223,7 +223,7 @@ export function customerContactRows(
       ['Vardas', escapeHtml(customer.name)],
       [
         'Telefonas',
-        `<a href="tel:${escapeHtml(phoneHref(customer.phone))}" style="color:${COLORS.accent};">${escapeHtml(customer.phone)}</a>`,
+        `<a href="tel:${escapeHtml(phoneHref(customer.phone))}" style="color:${COLORS.accent};">${escapeHtml(formatPhone(customer.phone))}</a>`,
       ],
       [
         'El. paštas',
@@ -233,7 +233,7 @@ export function customerContactRows(
     ],
     text: [
       ['Vardas', customer.name],
-      ['Telefonas', customer.phone],
+      ['Telefonas', formatPhone(customer.phone)],
       ['El. paštas', customer.email],
       ...(notes ? [['Pastabos', notes] as [string, string]] : []),
     ],
@@ -261,7 +261,7 @@ export function customerFooterText(seller: SellerDetails, reason: FooterReason):
   return [
     '--',
     sellerDisplayName(seller),
-    [seller.email, seller.phone].filter(Boolean).join(' · '),
+    [seller.email, seller.phone && formatPhone(seller.phone)].filter(Boolean).join(' · '),
     footerSentence(reason),
   ]
     .filter((line) => line.length > 0)

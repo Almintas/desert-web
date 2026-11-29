@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
+  formatPhone,
   SELLER_BUSINESS_ID_LABEL,
-  SHOP_NAME,
   sellerDisplayName,
+  SHOP_NAME,
   telHref,
 } from '@desert-web/shared';
 import { getShopInfo } from '@/lib/shop-info';
@@ -116,7 +117,7 @@ export default async function PrivacyPage() {
         {seller.phone ? (
           <>
             <br />
-            <a href={telHref(seller.phone)}>{seller.phone}</a>
+            <a href={telHref(seller.phone)}>{formatPhone(seller.phone)}</a>
           </>
         ) : null}
       </p>

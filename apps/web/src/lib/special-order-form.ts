@@ -1,6 +1,7 @@
 import {
   createSpecialOrderInputSchema,
   formatCalendarDay,
+  formatPackages,
   isCalendarDate,
   SPECIAL_ORDER_MAX_QUANTITY,
   type SpecialOrderProductDto,
@@ -87,9 +88,9 @@ export function stepDown(quantity: number, minQuantity: number): number {
 export function quantityError(quantity: number, minQuantity: number): string | null {
   if (Number.isNaN(quantity)) return 'Įveskite sveikąjį skaičių';
   if (quantity === 0) return null;
-  if (quantity < minQuantity) return `Mažiausias kiekis: ${minQuantity} vnt.`;
+  if (quantity < minQuantity) return `Mažiausias kiekis: ${formatPackages(minQuantity)}`;
   if (quantity > SPECIAL_ORDER_MAX_QUANTITY) {
-    return `Daugiausia ${SPECIAL_ORDER_MAX_QUANTITY.toLocaleString('lt-LT')} vnt.`;
+    return `Daugiausia ${formatPackages(SPECIAL_ORDER_MAX_QUANTITY)}`;
   }
   return null;
 }
@@ -287,7 +288,7 @@ export function stateFromApiError(error: ApiFailure): {
       const minimums: Record<string, number> = {};
       for (const item of detailItems(error.body)) {
         if (typeof item.variantId !== 'string' || typeof item.minimum !== 'number') continue;
-        quantityErrors[item.variantId] = `Mažiausias kiekis: ${item.minimum} vnt.`;
+        quantityErrors[item.variantId] = `Mažiausias kiekis: ${formatPackages(item.minimum)}`;
         minimums[item.variantId] = item.minimum;
       }
       return {

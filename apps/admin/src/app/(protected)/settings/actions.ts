@@ -3,7 +3,7 @@
 import {
   adminSettingsInputSchema,
   pickupInfoInputSchema,
-  shopInfoInputSchema,
+  shopInfoAdminInputSchema,
 } from '@desert-web/shared';
 import { redirect } from 'next/navigation';
 import { ApiError, apiFetch } from '@/lib/api';
@@ -73,7 +73,7 @@ export async function saveShopInfoAction(
   const token = await getSessionToken();
   if (!token) redirect('/login');
 
-  const parsed = shopInfoInputSchema.safeParse({
+  const parsed = shopInfoAdminInputSchema.safeParse({
     seller: {
       name: text(formData, 'shop.seller.name'),
       businessId: text(formData, 'shop.seller.businessId'),

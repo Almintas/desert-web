@@ -155,10 +155,25 @@ describe('Parduotuvės informacija (nustatymai ir GET /shop-info)', () => {
       ['tiktok', 'tiktok.com/@saldainis'], // be schemos
       ['tiktok', 'https://user:pass@tiktok.com/@x'],
       ['facebook', `https://facebook.com/${'a'.repeat(300)}`],
+      // Vien platformos pradžios puslapis (ne profilis).
+      ['facebook', 'https://www.facebook.com/'],
+      ['instagram', 'https://instagram.com'],
     ])('netinkamas %s adresas: %s', async (network, url) => {
       const res = await putShop(withField('social', network, url));
       expect(res.status).toBe(400);
       expect(issuePaths(res)).toContain(`shop.social.${network}`);
+    });
+
+    it('pradžios puslapis vietoj profilio: aiškus pranešimas', async () => {
+      const res = await putShop(withField('social', 'instagram', 'https://www.instagram.com/'));
+      expect(res.status).toBe(400);
+      expect(res.body.issues).toContainEqual(
+        expect.objectContaining({
+          path: 'shop.social.instagram',
+          message:
+            'Įvesk profilio adresą, pvz., https://www.instagram.com/vincentomacarons, arba palik tuščią',
+        }),
+      );
     });
 
     it.each(['ona', 'ona@', '@example.com', 'ona@example', 'ona example@x.lt'])(

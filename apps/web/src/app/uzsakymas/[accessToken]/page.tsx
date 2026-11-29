@@ -1,5 +1,7 @@
 import {
   formatEur,
+  formatPackages,
+  formatPhone,
   formatPickupDay,
   type OrderAccessDto,
   type OrderStatus,
@@ -144,7 +146,7 @@ export default async function OrderPage({ params }: { params: Promise<{ accessTo
               <span className="order-line-total">{formatEur(i.lineTotalCents)}</span>
               {i.giftWrapQuantity > 0 ? (
                 <span className="order-line-gift">
-                  Supakuoti kaip dovaną: {i.giftWrapQuantity} vnt. ×{' '}
+                  Supakuoti kaip dovaną: {i.giftWrapQuantity} ×{' '}
                   {formatEur(i.giftWrapUnitPriceCents)}
                 </span>
               ) : null}
@@ -159,8 +161,8 @@ export default async function OrderPage({ params }: { params: Promise<{ accessTo
             </div>
             <div>
               <dt>
-                Dovanų pakavimas ({order.items.reduce((sum, i) => sum + i.giftWrapQuantity, 0)}{' '}
-                vnt.)
+                Dovanų pakavimas (
+                {formatPackages(order.items.reduce((sum, i) => sum + i.giftWrapQuantity, 0))})
               </dt>
               <dd>{formatEur(order.giftWrapTotalCents)}</dd>
             </div>
@@ -197,7 +199,7 @@ export default async function OrderPage({ params }: { params: Promise<{ accessTo
           <br />
           {order.customer.email}
           <br />
-          {order.customer.phone}
+          {formatPhone(order.customer.phone)}
         </p>
         {order.fulfillment.notes ? (
           <p className="muted">Pastabos: {order.fulfillment.notes}</p>

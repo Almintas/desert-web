@@ -1,6 +1,7 @@
 import {
   formatCalendarDate,
   formatEur,
+  formatPhone,
   formatPickupRange,
   PAYMENT_TEXT,
   type SellerDetails,
@@ -350,7 +351,7 @@ export function renderSellerNewSpecialOrder(data: SpecialOrderEmailData): Render
 
   const html = layout({
     title: subject,
-    preheader: `${customer.name}, ${customer.phone}, ${date}`,
+    preheader: `${customer.name}, ${formatPhone(customer.phone)}, ${date}`,
     body: [
       h1(`Nauja speciali užklausa ${num}`),
       p(escapeHtml(intro)),

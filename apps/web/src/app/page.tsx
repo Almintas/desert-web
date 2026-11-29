@@ -56,7 +56,7 @@ export default async function HomePage({
   if (open) {
     return (
       <>
-        <Hero />
+        <Hero compact />
         <WindowTabs windows={openWindows} activeId={open.id} />
         <header className="window-header">
           <p className="eyebrow">Prekyba vyksta</p>

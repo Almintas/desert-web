@@ -56,8 +56,9 @@ export const DEFAULT_SHOP_INFO: ShopInfo = {
     phone: '',
   },
   social: {
-    facebook: 'https://www.facebook.com/',
-    instagram: 'https://www.instagram.com/',
+    // Rodomi tik profilių adresai: kol nenurodyta, tinklų ikonų nėra.
+    facebook: '',
+    instagram: '',
     tiktok: '',
   },
   texts: {
@@ -141,4 +142,20 @@ export function sellerDisplayName(seller: SellerDetails): string {
 /** `tel:` nuoroda iš rodomo telefono numerio („+370 600 12345“ → „tel:+37060012345“). */
 export function telHref(phone: string): string {
   return `tel:${phone.replace(/[^\d+]/g, '')}`;
+}
+
+/**
+ * Lietuviškas telefono numeris rodymui: „+370 612 34567“ (iš „+37061234567“, „861234567“,
+ * „8 612 34567“ ir pan.). Kiti numeriai grąžinami tokie, kokie įvesti. Nuorodai: telHref.
+ */
+export function formatPhone(phone: string): string {
+  const raw = phone.trim();
+  const digits = raw.replace(/\D/g, '');
+  let national: string | null = null;
+  if (digits.startsWith('370') && digits.length === 11) national = digits.slice(3);
+  else if (digits.startsWith('8') && digits.length === 9 && !raw.startsWith('+')) {
+    national = digits.slice(1);
+  } else if (digits.length === 8 && !raw.startsWith('+')) national = digits;
+  if (!national) return raw;
+  return `+370 ${national.slice(0, 3)} ${national.slice(3)}`;
 }

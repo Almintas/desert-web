@@ -448,9 +448,9 @@ describe('Dovanų pakavimas', () => {
       expect(ctx.emails.sent).toHaveLength(2);
       for (const email of ctx.emails.sent) {
         for (const body of [email.html, email.text]) {
-          expect(body).toContain('Supakuoti kaip dovaną: 2 vnt.');
+          expect(body).toContain('Supakuoti kaip dovaną: 2 pakuotės');
           expect(body).toContain('Prekės');
-          expect(body).toContain('Dovanų pakavimas (2 vnt.)');
+          expect(body).toContain('Dovanų pakavimas (2 pakuotės)');
           expect(body).toContain(formatEur(400));
           expect(body).toContain(formatEur(6400));
         }

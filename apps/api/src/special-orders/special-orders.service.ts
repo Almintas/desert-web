@@ -4,15 +4,16 @@ import {
   type CreateSpecialOrderInput,
   type CreateSpecialOrderResponse,
   formatCalendarDate,
+  formatPackages,
   getShopYear,
   normalizeEmail,
   normalizePhone,
   type PaymentMethod,
+  shopToday,
   type SpecialOrderConfigDto,
   type SpecialOrderDto,
   type SpecialOrderQuantityProblemDto,
   type SpecialOrderSettings,
-  shopToday,
 } from '@desert-web/shared';
 import {
   BadRequestException,
@@ -280,7 +281,7 @@ export class SpecialOrdersService {
         BadRequestException,
         'QUANTITY_BELOW_MINIMUM',
         belowMinimum.length === 1
-          ? `Mažiausias kiekis specialiam užsakymui: ${belowMinimum[0]!.minimum} vnt.`
+          ? `Mažiausias kiekis specialiam užsakymui: ${formatPackages(belowMinimum[0]!.minimum)}`
           : 'Kai kurių prekių kiekis mažesnis nei leidžiamas specialiam užsakymui.',
         { details: { items: belowMinimum } },
       );

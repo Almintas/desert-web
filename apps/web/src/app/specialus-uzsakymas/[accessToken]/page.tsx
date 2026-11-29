@@ -1,6 +1,7 @@
 import {
   formatCalendarDate,
   formatEur,
+  formatPhone,
   formatPickupRange,
   PAYMENT_TEXT,
   type SpecialOrderDto,
@@ -242,7 +243,7 @@ export default async function SpecialOrderStatusPage({
           <br />
           {request.customer.email}
           <br />
-          {request.customer.phone}
+          {formatPhone(request.customer.phone)}
         </p>
       </section>
 

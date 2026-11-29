@@ -51,7 +51,7 @@ export function Stepper({ label, value, max, onChange, labels, valueSuffix, comp
         className="stepper-button"
         aria-label={text.increase}
         aria-disabled={!canIncrease}
-        title={canIncrease ? undefined : `Daugiausia ${max} vnt.`}
+        title={canIncrease ? undefined : `Daugiau nebėra (likutis: ${max})`}
         onClick={() => canIncrease && onChange(value + 1)}
       >
         <span aria-hidden="true">+</span>

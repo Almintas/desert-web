@@ -3,6 +3,7 @@ import {
   DEFAULT_SHOP_INFO,
   formatCalendarDate,
   formatEur,
+  formatPhone,
   formatPickupRange,
   SHOP_NAME,
 } from '@desert-web/shared';
@@ -141,7 +142,7 @@ describe('Specialių užsakymų laiškai', () => {
       expect(toSeller.subject).toContain(created.requestNumber);
       for (const body of [toSeller.html, toSeller.text]) {
         expect(body).toContain(customer.name);
-        expect(body).toContain(customer.phone);
+        expect(body).toContain(formatPhone(customer.phone));
         expect(body).toContain(customer.email);
         expect(body).toContain(date);
         expect(body).toContain('Makaronai 6 vnt.');

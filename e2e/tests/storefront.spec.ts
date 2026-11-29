@@ -48,6 +48,18 @@ test.describe('Parduotuvė ir užsakymas', () => {
     await expect(page.getByRole('group', { name: `Kiekis: ${itemLabel(item)}` })).toContainText(
       '3',
     );
+
+    // Antraštės krepšelio indikatorius (langų sąrašas antraštėje talpinamas, todėl perkraunam).
+    const headerCart = page
+      .locator('.site-header')
+      .getByRole('link', { name: 'Krepšelis: 3 prekės' });
+    await expect(async () => {
+      await page.reload();
+      await expect(headerCart).toBeVisible({ timeout: 1_000 });
+    }).toPass({ timeout: 40_000, intervals: [1_000, 3_000] });
+    await expect(headerCart).toHaveAttribute('href', '/uzsakymas');
+    await headerCart.click();
+    await expect(page).toHaveURL(/\/uzsakymas$/);
   });
 
   test('aprašymas kortelėje, alergenai pasirinkus prekę ir krepšelyje', async ({ page }) => {

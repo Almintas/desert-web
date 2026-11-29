@@ -4,6 +4,8 @@ import {
   formatCalendarDate,
   formatCalendarDay,
   formatEur,
+  formatPackages,
+  formatPhone,
   type SellerDetails,
   type SpecialOrderConfigDto,
   type SpecialOrderProductDto,
@@ -251,7 +253,7 @@ export function SpecialOrderForm({
                   <div className="special-product-info">
                     <h3 className="special-product-name">{product.name}</h3>
                     <p className="special-product-min">
-                      Mažiausias kiekis: {product.minQuantity} vnt.
+                      Mažiausias kiekis: {formatPackages(product.minQuantity)}
                     </p>
                     {product.description ? (
                       <p className="special-product-description">{product.description}</p>
@@ -274,9 +276,7 @@ export function SpecialOrderForm({
                       >
                         <label className="special-variant-text" htmlFor={inputId}>
                           <span className="special-variant-name">{variant.name}</span>
-                          <span className="muted small">
-                            {formatEur(variant.priceCents)} / vnt.
-                          </span>
+                          <span className="muted small">{formatEur(variant.priceCents)}</span>
                         </label>
                         <QuantityInput
                           id={inputId}
@@ -318,7 +318,7 @@ export function SpecialOrderForm({
             </p>
             <p className="muted small">
               {lines.length > 0
-                ? `${lines.length} ${plural(lines.length, ['eilutė', 'eilutės', 'eilučių'])}, ${unitCount} vnt. `
+                ? `${lines.length} ${plural(lines.length, ['eilutė', 'eilutės', 'eilučių'])}, ${formatPackages(unitCount)}. `
                 : 'Dar nieko nepasirinkote. '}
               Galutinę kainą patvirtins pardavėjas.
             </p>
@@ -422,7 +422,7 @@ export function SpecialOrderForm({
             Klausimų? Susisiekite:{' '}
             {seller.email ? <a href={`mailto:${seller.email}`}>{seller.email}</a> : null}
             {seller.email && seller.phone ? ' · ' : null}
-            {seller.phone ? <a href={telHref(seller.phone)}>{seller.phone}</a> : null}
+            {seller.phone ? <a href={telHref(seller.phone)}>{formatPhone(seller.phone)}</a> : null}
           </p>
         ) : null}
       </div>

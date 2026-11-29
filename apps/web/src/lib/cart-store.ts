@@ -226,3 +226,29 @@ export function useCart(saleWindow: PublicSaleWindowDto): UseCart {
     dismissLoadChanges: () => setLoadChanges([]),
   };
 }
+
+/**
+ * Pirmas netuščias krepšelis iš nurodytų langų (antraštės indikatoriui): „<windowId>|<kiekis>“
+ * arba '' (eilutė, kad useSyncExternalStore gautų stabilią reikšmę). Atsinaujina pasikeitus
+ * krepšeliui ir kitame skirtuke.
+ */
+export function useFirstCartCount(windowIds: readonly string[]): {
+  windowId: string;
+  count: number;
+} | null {
+  const key = windowIds.join(',');
+  const snapshot = useSyncExternalStore(
+    subscribe,
+    () => {
+      for (const id of key.split(',').filter(Boolean)) {
+        const count = load(id).reduce((sum, l) => sum + l.quantity, 0);
+        if (count > 0) return `${id}|${count}`;
+      }
+      return '';
+    },
+    () => '',
+  );
+  if (!snapshot) return null;
+  const [windowId, count] = snapshot.split('|') as [string, string];
+  return { windowId, count: Number(count) };
+}

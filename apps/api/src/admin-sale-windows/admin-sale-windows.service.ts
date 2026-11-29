@@ -2,6 +2,7 @@ import {
   type AdminSaleWindowDto,
   type AdminSaleWindowInput,
   formatCalendarDay,
+  formatPackages,
   getSaleWindowPhase,
   objectIdSchema,
   pickupDateBeforeClose,
@@ -199,7 +200,7 @@ export class AdminSaleWindowsService {
         throw windowError(
           ConflictException,
           'QUANTITY_BELOW_SOLD',
-          `Kiekis negali būti mažesnis nei jau parduota (${sold} vnt.)`,
+          `Kiekis negali būti mažesnis nei jau parduota (${formatPackages(sold)})`,
           { variantId: i.variantId, sold, requestedTotal: i.quantityTotal },
         );
       }

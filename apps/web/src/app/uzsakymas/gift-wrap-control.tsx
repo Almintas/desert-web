@@ -37,7 +37,7 @@ export function GiftWrapControl({
         />
         <span>
           Supakuoti kaip dovaną{' '}
-          <span className="gift-wrap-price">(+{formatEur(priceCents)} už vnt.)</span>
+          <span className="gift-wrap-price">(+{formatEur(priceCents)} už kiekvieną pakuotę)</span>
           <span className="visually-hidden">: {label}</span>
         </span>
       </label>

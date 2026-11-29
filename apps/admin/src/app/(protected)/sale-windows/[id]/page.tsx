@@ -1,5 +1,6 @@
 import {
   formatEur,
+  formatPackages,
   formatPickupDate,
   formatPickupInfo,
   formatShopDateTime,
@@ -81,7 +82,7 @@ export default async function SaleWindowPage({
         <div>
           <dt>Parduota</dt>
           <dd>
-            {sold} / {total} vnt.
+            {sold} iš {formatPackages(total)}
           </dd>
         </div>
         <div>
@@ -112,7 +113,7 @@ export default async function SaleWindowPage({
           <dd>
             {w.giftWrap.enabled ? (
               <>
-                {formatEur(w.giftWrap.priceCents)} / vnt.
+                {formatEur(w.giftWrap.priceCents)} / pak.
                 {w.items.some((i) => !i.giftWrapAllowed) ? (
                   <span className="muted small">
                     ne visoms prekėms ({w.items.filter((i) => i.giftWrapAllowed).length} iš{' '}

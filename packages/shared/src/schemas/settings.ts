@@ -83,6 +83,15 @@ export function isSocialUrl(network: SocialNetwork, value: string): boolean {
   );
 }
 
+/**
+ * Ar `value` yra profilio adresas (tinklo domene ir su keliu po domeno, pvz.,
+ * instagram.com/vincentomacarons). Vien platformos pradžios puslapis profiliu nelaikomas.
+ */
+export function isSocialProfileUrl(network: SocialNetwork, value: string): boolean {
+  if (!isSocialUrl(network, value)) return false;
+  return new URL(value).pathname.replace(/\/+$/, '').length > 1;
+}
+
 const socialUrl = (network: SocialNetwork) =>
   text(SHOP_INFO_MAX_LENGTHS.url, 'Adresas').refine(
     (v) => v === '' || isSocialUrl(network, v),
@@ -109,6 +118,25 @@ export const shopInfoInputSchema = z.object({
   }),
 });
 export type ShopInfoInput = z.infer<typeof shopInfoInputSchema>;
+
+const socialProfileUrl = (network: SocialNetwork) =>
+  text(SHOP_INFO_MAX_LENGTHS.url, 'Adresas').refine(
+    (v) => v === '' || isSocialProfileUrl(network, v),
+    `Įvesk profilio adresą, pvz., https://www.${SOCIAL_DOMAINS[network]}/vincentomacarons, arba palik tuščią`,
+  );
+
+/**
+ * Admin įvestis (PUT /admin/settings): socialiniai tinklai tik profilio adresais. Viešam
+ * skaitymui lieka švelnesnė shopInfoInputSchema, kad seniau išsaugoti pradžios puslapiai
+ * nesugadintų parduotuvės informacijos (svetainė jų tiesiog nerodo).
+ */
+export const shopInfoAdminInputSchema = shopInfoInputSchema.extend({
+  social: z.object({
+    facebook: socialProfileUrl('facebook'),
+    instagram: socialProfileUrl('instagram'),
+    tiktok: socialProfileUrl('tiktok'),
+  }),
+});
 
 // --- Atsiėmimas ---
 
@@ -151,7 +179,7 @@ export interface ShopInfoDto extends ShopInfoWithPickup {
 export const adminSettingsInputSchema = z
   .object({
     specialOrders: specialOrderSettingsInputSchema.optional(),
-    shop: shopInfoInputSchema.optional(),
+    shop: shopInfoAdminInputSchema.optional(),
     pickup: pickupInfoInputSchema.optional(),
   })
   .refine((s) => s.specialOrders !== undefined || s.shop !== undefined || s.pickup !== undefined, {
