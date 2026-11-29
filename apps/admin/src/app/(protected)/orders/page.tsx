@@ -18,7 +18,7 @@ const ALL_WINDOWS = 'all';
 interface SearchParams {
   window?: string;
   /** Pickup day "YYYY-MM-DD" (only days of the selected window). */
-  diena?: string;
+  day?: string;
   status?: string;
   q?: string;
   page?: string;
@@ -39,7 +39,7 @@ export default async function OrdersPage({
       ? undefined
       : (windows.find((w) => w.id === params.window) ?? defaultWindow)?.id;
   const windowDates = windows.find((w) => w.id === windowId)?.pickupDates ?? [];
-  const pickupDate = windowDates.includes(params.diena ?? '') ? params.diena : undefined;
+  const pickupDate = windowDates.includes(params.day ?? '') ? params.day : undefined;
   const status = ORDER_STATUSES.includes(params.status as OrderStatus)
     ? (params.status as OrderStatus)
     : undefined;
@@ -60,7 +60,7 @@ export default async function OrdersPage({
   const href = (patch: Partial<Record<keyof SearchParams, string | undefined>>) => {
     const next: Record<string, string | undefined> = {
       window: windowId ?? ALL_WINDOWS,
-      diena: pickupDate,
+      day: pickupDate,
       status,
       q: q || undefined,
       ...patch,
@@ -77,7 +77,7 @@ export default async function OrdersPage({
         <h1>Užsakymai</h1>
         {windowId ? (
           <Link
-            href={`/sale-windows/${windowId}/pickup${pickupDate ? `?diena=${pickupDate}` : ''}`}
+            href={`/sale-windows/${windowId}/pickup${pickupDate ? `?day=${pickupDate}` : ''}`}
             className="button secondary"
           >
             Atsiėmimo sąrašas
@@ -100,7 +100,7 @@ export default async function OrdersPage({
         {windowDates.length > 1 ? (
           <label>
             Atsiėmimo diena
-            <select name="diena" defaultValue={pickupDate ?? ''}>
+            <select name="day" defaultValue={pickupDate ?? ''}>
               <option value="">Visos dienos</option>
               {windowDates.map((d) => (
                 <option key={d} value={d}>

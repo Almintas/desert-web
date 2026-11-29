@@ -11,27 +11,27 @@ import { PickupList } from './pickup-list';
 
 export const metadata: Metadata = { title: 'Atsiėmimo sąrašas' };
 
-/** `?diena=visos`: orders of all days. */
-const ALL_DAYS = 'visos';
+/** `?day=all`: orders of all days. */
+const ALL_DAYS = 'all';
 
 export default async function PickupPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ diena?: string }>;
+  searchParams: Promise<{ day?: string }>;
 }) {
-  const [{ id }, { diena }] = await Promise.all([params, searchParams]);
+  const [{ id }, { day }] = await Promise.all([params, searchParams]);
   const w = await fetchSaleWindow(id);
   const dates = w.pickupDates ?? [];
   // Several days: the default is the nearest (today or later), otherwise the last one.
   const selected =
     dates.length <= 1
       ? (dates[0] ?? null)
-      : diena === ALL_DAYS
+      : day === ALL_DAYS
         ? null
-        : dates.includes(diena ?? '')
-          ? diena!
+        : dates.includes(day ?? '')
+          ? day!
           : defaultPickupDate(dates, shopToday());
   const [orders, pickup] = await Promise.all([
     fetchPickupList(id, dates.length > 1 ? (selected ?? undefined) : undefined),
@@ -56,7 +56,7 @@ export default async function PickupPage({
           {dates.map((d) => (
             <Link
               key={d}
-              href={`/sale-windows/${w.id}/pickup?diena=${d}`}
+              href={`/sale-windows/${w.id}/pickup?day=${d}`}
               className={selected === d ? 'tab active' : 'tab'}
               aria-current={selected === d ? 'page' : undefined}
             >
@@ -64,7 +64,7 @@ export default async function PickupPage({
             </Link>
           ))}
           <Link
-            href={`/sale-windows/${w.id}/pickup?diena=${ALL_DAYS}`}
+            href={`/sale-windows/${w.id}/pickup?day=${ALL_DAYS}`}
             className={selected === null ? 'tab active' : 'tab'}
             aria-current={selected === null ? 'page' : undefined}
           >
